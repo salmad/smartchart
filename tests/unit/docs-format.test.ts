@@ -73,3 +73,26 @@ test('*italic* round-trips through the file', () => {
   const text = '---\ntitle: T\n---\n\nIt is *very* ***clear***.\n'
   expect(serializeDoc(parseDoc(text).doc)).toBe(text)
 })
+
+test('a Markdown pipe table becomes a table figure', () => {
+  const { doc, errors } = parseDoc('| Plan | Price | Seats |\n|---|---|---|\n| Starter | £9 | 1 |\n| Team | £29 | 5 |\n')
+  expect(errors).toEqual([])
+  expect(doc.blocks).toEqual([{ type: 'figure', kind: 'table', id: 'table-1', body: { table: {
+    columns: [{ label: 'Plan' }, { label: 'Price' }, { label: 'Seats' }],
+    rows: [{ cells: ['Starter', '£9', '1'] }, { cells: ['Team', '£29', '5'] }],
+  } } }])
+})
+
+test('a pipe table reads alignment, pads short rows, keeps extra cells and escaped pipes', () => {
+  const { doc } = parseDoc('| A | B | C | D |\n|:--|:-:|--:|---|\n| x |\n| a \\| b | 2 | 3 | 4 | 5 |')
+  const b = doc.blocks[0]
+  if (b.type !== 'figure') throw new Error('not a figure')
+  expect(b.body.table?.columns).toEqual([{ label: 'A', align: 'left' }, { label: 'B', align: 'centre' }, { label: 'C', align: 'right' }, { label: 'D' }])
+  expect(b.body.table?.rows).toEqual([{ cells: ['x', '', '', ''] }, { cells: ['a | b', '2', '3', '4', '5'] }])
+})
+
+test('pipe lines with no alignment row stay a paragraph; a table right after a paragraph is its own block', () => {
+  expect(parseDoc('| not | a table |\n| just text |').doc.blocks).toEqual([{ type: 'paragraph', text: '| not | a table | | just text |' }])
+  const { doc } = parseDoc('Prices:\n| Plan | Price |\n| --- | --- |\n| Starter | £9 |')
+  expect(doc.blocks.map((b) => b.type)).toEqual(['paragraph', 'figure'])
+})

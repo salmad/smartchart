@@ -30,6 +30,29 @@ function parseList(lines: string[], at: number): { list: ListBlock; next: number
   return { list: nested.some((n) => n) ? { ...list, nested } : list, next: i }
 }
 
+/** The cells of one pipe-table line: outer pipes dropped, split on each `|` not escaped, `\\|` read as a literal pipe. */
+const cellsOf = (line: string): string[] =>
+  line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'))
+const ALIGN_ROW = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/
+const ALIGN: Record<string, 'left' | 'centre' | 'right'> = { l: 'left', c: 'centre', r: 'right' }
+
+/** The Markdown pipe table whose header is `lines[at]`, as a table figure: header cells are the column labels, the
+    alignment row's colons their align, and each later `|` line a row as written (short rows padded with '', extra
+    cells kept for validation to report). Null when `lines[at + 1]` is no alignment row. */
+export function readPipeTable(lines: string[], at: number): { block: Block; next: number } | null {
+  if (!/^\s*\|/.test(lines[at] ?? '') || !ALIGN_ROW.test(lines[at + 1] ?? '') || !lines[at + 1].includes('-')) return null
+  const aligns = cellsOf(lines[at + 1]).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'c' : c.endsWith(':') ? 'r' : c.startsWith(':') ? 'l' : ''))
+  const columns = cellsOf(lines[at]).map((label, k) => (ALIGN[aligns[k]] ? { label, align: ALIGN[aligns[k]] } : { label }))
+  const rows: { cells: string[] }[] = []
+  let i = at + 2
+  for (; i < lines.length && /^\s*\|/.test(lines[i]); i++) {
+    const cells = cellsOf(lines[i])
+    while (cells.length < columns.length) cells.push('')
+    rows.push({ cells })
+  }
+  return { block: { type: 'figure', kind: 'table', id: '', body: { table: { columns, rows } } }, next: i }
+}
+
 /** A line that starts a block of its own (so it ends a paragraph). */
 const starts = (l: string) => FENCE.test(l) || /^#/.test(l) || l.trim() === '---' || /^>/.test(l) || ITEM.test(l) || NUM.test(l)
 
@@ -113,10 +136,12 @@ export function parseDoc(text: string): Parsed {
       const r = parseList(lines, i)
       doc.blocks.push(r.list); i = r.next; continue
     }
+    const table = readPipeTable(lines, i)
+    if (table) { doc.blocks.push(table.block); i = table.next; continue }
     // A paragraph: its first line as written (a leading \ says "this is text"), then lines up to a blank or a block.
     const parts = [line.trim().replace(/^\\/, '')]
     i++
-    while (i < lines.length && lines[i].trim() && !starts(lines[i])) parts.push(lines[i++].trim())
+    while (i < lines.length && lines[i].trim() && !starts(lines[i]) && !readPipeTable(lines, i)) parts.push(lines[i++].trim())
     doc.blocks.push({ type: 'paragraph', text: parts.join(' ') })
   }
   doc.blocks = giveIds(doc.blocks)

@@ -106,6 +106,22 @@ test('"## " makes a section heading; a pasted \\## x stays words, and is saved e
   await expect(page.locator('.doc .sec-body p').filter({ hasText: '## not a heading' })).toHaveCount(1)
 })
 
+test('a pasted Markdown pipe table becomes a table figure, saved as one', async ({ page }) => {
+  await seed(page)
+  await edit(page)
+  await para(page).click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await paste(page, '| Plan | Price |\n|---|--:|\n| Starter | £9 |\n| Team | £29 |')
+  await expect(page.locator('.doc-editing table')).toHaveCount(1)
+  await page.keyboard.press(`${mod}+s`)
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
+  const text = (await saved(page)).text
+  expect(text).toContain('```occam:table')
+  expect(text).toMatch(/"align": ?"right"/)
+  await expect(page.locator('.doc table td').filter({ hasText: '£29' })).toHaveCount(1)
+})
+
 test('bold, and a link from ⌘K', async ({ page }) => {
   await seed(page)
   await edit(page)

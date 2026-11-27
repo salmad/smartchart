@@ -99,6 +99,13 @@ describe('parseText', () => {
     expect(parseText('  ')).toMatch(/at least one block/)
     expect(parseText('# Title')).toMatch(/^markdown: line/)
   })
+
+  it('takes a pipe table as a table figure, but still refuses an occam: fence', () => {
+    const d = doc(), r = ok(createText(d, 'end', '| Plan | Price |\n|---|---|\n| Starter | £9 |'))
+    const last = r.doc.blocks.at(-1)
+    expect(last?.type === 'figure' && last.kind).toBe('table')
+    expect(parseText('```occam:chart\n{}\n```')).toMatch(/not text/)
+  })
 })
 
 describe('freshErrors', () => {

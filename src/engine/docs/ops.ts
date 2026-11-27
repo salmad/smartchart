@@ -27,13 +27,15 @@ export function identify(doc: Doc): { id: string; block: Block }[] {
 
 const GONE = (id: string) => `No block ${id} in this doc. Read the doc again (get_doc): a text block's id changes when its words do.`
 
-/** The blocks a Markdown fragment is, or why it is not text. New headings get their ids. */
+/** The blocks a Markdown fragment is, or why it is not text (an occam: fence). New headings get their ids; a pipe table
+    is a table figure. */
 export function parseText(markdown: string): Block[] | string {
   if (!markdown.trim()) return 'markdown: write at least one block.'
   const { doc, errors } = parseDoc(`---\ntitle: x\n---\n\n${markdown}\n`)
   if (errors.length) return `markdown: ${errors[0]}`
-  if (doc.blocks.some((b) => b.type === 'figure' || b.type === 'raw')) return 'markdown: a figure is not text. Add figures with create_block and its figure field.'
-  return doc.blocks
+  if (/^`{3,}occam:/m.test(markdown) || doc.blocks.some((b) => b.type === 'raw')) return 'markdown: a figure is not text. Add figures with create_block and its figure field.'
+  // A pipe table is a table figure; its id is given against the doc it lands in.
+  return doc.blocks.map((b) => (b.type === 'figure' ? { ...b, id: '' } : b))
 }
 
 const indexOf = (doc: Doc, id: string) => identify(doc).findIndex((x) => x.id === id)

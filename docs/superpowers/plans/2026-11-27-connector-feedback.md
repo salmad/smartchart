@@ -28,10 +28,11 @@
 | Fix: get_issue "upstream" error (SQL parameters `$2/$3` → `$1/$2` in `api/_lib/db-roadmaps.ts`) | Done, pushed, live | `1ddebd1` |
 | 1. Issue keys | Done. Keys are resolved once in `api/_lib/roadmap-service.ts` `run()` via `withIssueIds` (`roadmap-view.ts`), not per tool; the new issue tools in Task 7 get it for free. | `b1ab714` |
 | 2. Italics everywhere | Done; see the notes under Task 2 | `9e3b507` |
-| 3–10 | Not started. Next: Task 3. | |
+| 3. Pipe tables | Done; see the notes under Task 3 | (this commit) |
+| 4–10 | Not started. Next: Task 4. | |
 
-- **Not pushed:** `b1ab714` and `9e3b507` are on local `main`, ahead of `origin/main`. Ask the user before pushing.
-- **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks.
+- **Not pushed:** `b1ab714`, `9e3b507` and the Task 3 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
+- **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests can fail under load and pass alone; which ones changes run to run.
 - **Pre-existing lint errors:** only in the untracked `.agents/` folder and `scripts/generate-og.mjs`. Use `npx eslint src api tests` to lint this work.
 - **Working style:** execute inline, task by task, and stop at each task boundary for the user's go-ahead. Review every visual change at full size and log critiques in `docs/temp/apple-bar-review.md`.
 - **Checks per task:** `npx vitest run`, `npm run build`, `npx eslint src api tests`, `npm run test:browser`. Use the dev preview `dev` (port 5173): `/src/dev/docs.html` for docs, `/src/dev/review.html?only=<i>&full=1` for slides.
@@ -124,17 +125,22 @@
 **Interfaces:**
 - Produces: a pipe table in any Markdown an agent or a paste gives (create_block, write_doc_text, create_doc, write_issue_body) is a table figure. The file saves it as an `occam:table` fence, as it does any figure.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - A 3×2 pipe table parses to a table figure with 3 column labels and 2 rows.
   - `|:--|:-:|--:|` gives `align` `left`, `centre`, `right`.
   - A short row is padded.
   - `a \| b` in a cell is `a | b`.
   - A paragraph line directly followed by a table gives two blocks.
   - `createText(doc, 'end', table)` succeeds, while an `occam:chart` fence in markdown is still refused.
-- [ ] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/docs-format.test.ts tests/unit/docs-ops.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement** `readPipeTable` and the two call sites.
-- [ ] **Step 4: Run them and see them pass, then the full suite.** Run `npm test`. Expected: PASS.
-- [ ] **Step 5: Commit.** Message: `Docs: Markdown tables become table figures`.
+- [x] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/docs-format.test.ts tests/unit/docs-ops.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement** `readPipeTable` and the two call sites.
+- [x] **Step 4: Run them and see them pass, then the full suite.** Run `npm test`. Expected: PASS.
+- [x] **Step 5: Commit.** Message: `Docs: Markdown tables become table figures`.
+
+**Done (2026-11-27), with three changes from the plan:**
+- **A `|` line ends a paragraph only when a real table starts there** (a header plus an alignment row), so a stray line starting with `|` stays words in its paragraph.
+- **`parseText` refuses `occam:` fences by their text**, not by "any figure", and clears a pasted table's id so it is given against the doc it lands in (no clash with an existing `table-1`).
+- **Pasted figures get a fresh editor key each** (`paste-<uuid>`), so two pasted tables don't share one. A browser test pastes a table, saves, and checks the `occam:table` fence.
 
 ### Task 4: Doc tables with no fixed cap, scrolling inside a fixed space
 
