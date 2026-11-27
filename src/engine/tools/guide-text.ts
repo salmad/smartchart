@@ -48,7 +48,7 @@ A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` se
 - Give every figure a caption that says what it shows, and a source in \`source\` (or a \`footnote\`) when it shows figures. Link the source: \`[FCA report](https://…)\`.
 - A chart, table or number figure carries the user's figures exactly as given. Never invent a figure or a source; leave \`source\` out and tell the user instead.
 - One element stands out per figure (a focus series, card, step, column or row). Bars sorted largest first unless the order means something; time runs oldest to newest. Units in \`format\`; at most two units on one chart.
-- A table may run to 20 rows. Has/lacks and degree judgements (Yes, No, Partly) read faster as marks (✓ ✗ or Harvey balls) than as words.
+- Has/lacks and degree judgements (Yes, No, Partly) read faster as marks (✓ ✗ or Harvey balls) than as words.
 - A callout is \`{ tone: "note" | "decision" | "risk", text }\`: one or two sentences, for what a reader must not miss.
 - Pictures (image, team, logos) need a src from add_image, and docs cannot take uploads yet: leave them out and say so.`,
   `# When to stop and ask

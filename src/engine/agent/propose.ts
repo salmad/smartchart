@@ -5,7 +5,7 @@ import { identify } from '../docs/ops.js'
 import { readabilityChecks } from '../docs/readability.js'
 import { checkKey, type DocCheck } from '../docs/checks.js'
 import { checkProposal, MAX_PROPOSAL_LABEL, type DocProposal, type ProposalMode } from '../docs/proposals.js'
-import { CALLOUT_FIELDS } from '../docs/validate.js'
+import { CALLOUT_FIELDS, DOC_LIMITS } from '../docs/validate.js'
 import { FIGURE_KINDS, type Block, type Doc, type FigureBody, type FigureKind } from '../docs/types.js'
 
 export type CompleteFn = typeof defaultComplete
@@ -49,11 +49,12 @@ function catalogue(): string {
       const max = CALLOUT_FIELDS.text.max ?? 240
       return `callout: boxed note; text max ${max} characters; tones note | decision | risk`
     }
-    const c = card(kind as Parameters<typeof card>[0], 'consulting')
+    const c = card(kind as Parameters<typeof card>[0], 'consulting', DOC_LIMITS)
+    const rules = kind === 'table' ? c.rules.filter((r) => !/^(Budget|Cells):/.test(r)) : c.rules
     const extra = kind === 'table'
-      ? 'Up to 20 rows. Prefer grouped tables: use group rows when rows fall into categories. Table cells max 40 characters (80 in the last column).'
+      ? 'As many rows and columns as the content needs; a long or wide table scrolls. Prefer grouped tables: use group rows when rows fall into categories. Keep cells short (80 characters at most reads best).'
       : kind === 'steps' ? '2–5 steps.' : kind === 'cards' ? '2–4 cards.' : ''
-    return `${kind}: ${MENU[kind].summary}. ${[...c.rules, extra].filter(Boolean).join(' ')}`
+    return `${kind}: ${MENU[kind].summary}. ${[...rules, extra].filter(Boolean).join(' ')}`
   }).join('\n')
 }
 

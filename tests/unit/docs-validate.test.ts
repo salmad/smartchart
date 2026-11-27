@@ -24,13 +24,13 @@ test('a valid doc has no errors', () => {
 })
 
 test('figure errors carry the figure id', () => {
-  const columns = Array.from({ length: 6 }, (_, i) => ({ label: `C${i}` }))
+  const columns = Array.from({ length: 13 }, (_, i) => ({ label: `C${i}` }))
   const r = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'cmp', body: { table: { columns, rows: [{ cells: columns.map(() => 'x') }] } } }]))
   expect(r.errors.some((e) => e.startsWith('#cmp.table.columns'))).toBe(true)
 })
 
 test('relaxed validation keeps Save unblocked', () => {
-  const table = { columns: [{ label: 'Country' }, { label: 'Status' }], rows: rows(21) }
+  const table = { columns: [{ label: 'Country' }, { label: 'Status' }], rows: rows(201) }
   const strict = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'reg', body: { table } }]))
   expect(strict.errors.join(' ')).toMatch(/#reg\.table/)
   const relaxed = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'reg', body: { table } }]), { strict: false })
@@ -38,13 +38,23 @@ test('relaxed validation keeps Save unblocked', () => {
   expect(relaxed.warnings.join(' ')).toMatch(/#reg\.table/)
 })
 
-test('a doc table takes 20 rows, a slide table 8', () => {
-  const table = { columns: [{ label: 'Country' }, { label: 'Status' }], rows: rows(12) }
+test('a doc table takes 200 rows, a slide table 8', () => {
+  const table = { columns: [{ label: 'Country' }, { label: 'Status' }], rows: rows(40) }
   const r = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'reg', body: { caption: 'Regulation by country', table } }]))
   expect(r.errors).toEqual([])
   expect(validate({ template: 'table', kicker: 'K', title: 'Twelve markets regulate SME credit cards in four different ways', table }).errors.join(' ')).toMatch(/at most 8/)
-  const over = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'reg', body: { table: { ...table, rows: rows(21) } } }]))
+  const over = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'reg', body: { table: { ...table, rows: rows(201) } } }]))
   expect(over.errors.join(' ')).toMatch(/#reg\.table/)
+})
+
+test('a 40 × 9 doc table with one long cell has no errors, and warns about its width and the cell', () => {
+  const columns = Array.from({ length: 9 }, (_, i) => ({ label: `Col ${i + 1}` }))
+  const rows = Array.from({ length: 40 }, (_, i) => ({ cells: columns.map((_, j) => (j === 0 ? `Market ${i + 1}` : `${i * j}`)) }))
+  rows[3].cells[2] = 'x'.repeat(120)
+  const r = validateDoc(doc([{ type: 'figure', kind: 'table', id: 'wide', body: { caption: 'Forty markets on nine measures', source: 'Occam research', table: { columns, rows } } }]))
+  expect(r.errors).toEqual([])
+  expect(r.warnings.join(' ')).toMatch(/9 columns; it scrolls sideways/)
+  expect(r.warnings.join(' ')).toMatch(/rows\[3\]\.cells\[2\]: 120 characters/)
 })
 
 test('caption is allowed on any figure', () => {

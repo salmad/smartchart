@@ -31,10 +31,11 @@
 | 1. Issue keys | Done. Keys are resolved once in `api/_lib/roadmap-service.ts` `run()` via `withIssueIds` (`roadmap-view.ts`), not per tool; the new issue tools in Task 7 get it for free. | `b1ab714` |
 | 2. Italics everywhere | Done; see the notes under Task 2 | `9e3b507` |
 | 3. Pipe tables | Done; see the notes under Task 3 | (this commit) |
-| 4–10 | Not started. Next: Task 4. | |
+| 4. Tables scroll, no cap | Done; see the notes under Task 4 | (this commit) |
+| 5–10 | Not started. Next: Task 5. | |
 
-- **Not pushed:** `b1ab714`, `9e3b507` and the Task 3 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
-- **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests can fail under load and pass alone; which ones changes run to run.
+- **Not pushed:** `b1ab714`, `9e3b507`, `daca32d`, `af72ee9` and the Task 4 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
+- **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests (and once `doc-done.spec.ts`) can fail under load and pass alone; which ones changes run to run.
 - **Pre-existing lint errors:** only in the untracked `.agents/` folder and `scripts/generate-og.mjs`. Use `npx eslint src api tests` to lint this work.
 - **Working style:** execute inline, task by task, and stop at each task boundary for the user's go-ahead. Review every visual change at full size and log critiques in `docs/temp/apple-bar-review.md`.
 - **Checks per task:** `npx vitest run`, `npm run build`, `npx eslint src api tests`, `npm run test:browser`. Use the dev preview `dev` (port 5173): `/src/dev/docs.html` for docs, `/src/dev/review.html?only=<i>&full=1` for slides.
@@ -174,17 +175,25 @@ The caps live in three places, and all three move together.
 **Interfaces:**
 - Produces: `Limits { tableRows; tableCols; fixedHeight; cellError }`, `FIG_MAX_H`, `TABLE_COL_MIN`, `tableWidth()`.
 
-- [ ] **Step 1: Spike sticky headers in the scaled canvas.** On `/src/dev/docs.html` with a 40×9 table, try `position: sticky` on the table header row and first column inside the `transform: scale()` canvas, with the frame as the scroll container, in Chromium and Safari. If it holds in both, the sticky rules go in `components.css` under `.doc-fig .tbl` (inside the canvas, so not `doc.css`). If it fails in either, there are no sticky rules, and the edge fades plus the existing expand dialog carry it. Record the result in the commit message.
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1: Spike sticky headers in the scaled canvas.** On `/src/dev/docs.html` with a 40×9 table, try `position: sticky` on the table header row and first column inside the `transform: scale()` canvas, with the frame as the scroll container, in Chromium and Safari. If it holds in both, the sticky rules go in `components.css` under `.doc-fig .tbl` (inside the canvas, so not `doc.css`). If it fails in either, there are no sticky rules, and the edge fades plus the existing expand dialog carry it. Record the result in the commit message.
+- [x] **Step 2: Write the failing tests.**
   - A doc table of 40 rows × 9 columns with one 120-character cell validates with no errors and two warnings (columns, cell).
   - The same body as a slide still errors at 8 rows.
   - `get_template({ style: 'doc', template: 'table' })` contains neither "at most 8" nor "6th column", and does contain "scrolls".
   - Browser: the frame has `scrolls`, `scrollHeight > clientHeight` and `scrollWidth > clientWidth`. Text at 9 columns is the same computed size as at 3 (the scale didn't shrink).
-- [ ] **Step 3: Run them and see them fail.** Run `npx vitest run tests/unit/docs-validate.test.ts tests/unit/docs-figure-check.test.ts tests/unit/tools-guide.test.ts && npm run test:browser`. Expected: FAIL.
-- [ ] **Step 4: Implement** the limits, the card, `tableWidth`, the mount changes and the CSS.
-- [ ] **Step 5: Run them and see them pass.** Same commands. Expected: PASS.
-- [ ] **Step 6: Look at it at full size** (memory: review every figure at full size). Check `/src/dev/docs.html` with the 40×9 table, in both themes, at `?width=390`, in print preview and in an issue description. Check: nothing clipped, fades only where more is hidden, and the whole table in print.
-- [ ] **Step 7: Commit.** Message: `Docs: long and wide tables scroll inside the figure, no fixed cap`.
+- [x] **Step 3: Run them and see them fail.** Run `npx vitest run tests/unit/docs-validate.test.ts tests/unit/docs-figure-check.test.ts tests/unit/tools-guide.test.ts && npm run test:browser`. Expected: FAIL.
+- [x] **Step 4: Implement** the limits, the card, `tableWidth`, the mount changes and the CSS.
+- [x] **Step 5: Run them and see them pass.** Same commands. Expected: PASS.
+- [x] **Step 6: Look at it at full size** (memory: review every figure at full size). Check `/src/dev/docs.html` with the 40×9 table, in both themes, at `?width=390`, in print preview and in an issue description. Check: nothing clipped, fades only where more is hidden, and the whole table in print.
+- [x] **Step 7: Commit.** Message: `Docs: long and wide tables scroll inside the figure, no fixed cap`.
+
+**Done (2026-11-27), with these changes from the plan:**
+- **No sticky headers.** The spike failed: inside the scaled, absolute canvas, sticky headers and a sticky first column scroll away (Chromium). The edge fades and Expand carry a long table.
+- **`componentFields`** in `schema.ts` builds a doc figure's fields at the doc's limits, and both validation and the agent's card (`describe(id, style, limits)`) read it, so the card can't drift from the checks. The card drops the slide's `Budget:` and `Cells:` rules. The doc guide's "20 rows" sentence and the proposal prompt's "20 rows, 40 characters" are gone too.
+- **The cell warning fires past 80 characters, not 40.** 40 is a slide's budget; in a doc, 80 is where a row starts to grow tall.
+- **No phone floor for tables.** `tableWidth` is `max(frame / DOC_SCALE, cols × 220)`, not `max(widthOf(…), …)`. A table on a phone wraps at the doc's size instead of shrinking to about 0.33, and scrolls only when its columns need it.
+- **Only tables scroll.** A tall cards or steps figure still grows.
+- **Print** scales a wide table to the page: in `mountFigure` when print media matches, and on `beforeprint` / `afterprint`.
 
 ### Task 5: Write results carry only what changed
 

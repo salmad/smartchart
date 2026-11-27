@@ -117,6 +117,19 @@ ol.doc-list > li > .doc-list { grid-column: 2; }
 .doc-fig { position: relative; margin: 40px 0 0; max-width: var(--measure); }
 .doc-fig:is([data-kind="callout"], [data-kind="code"]) { margin-top: 24px; }
 .fig-frame { position: relative; overflow: hidden; }
+/* A long or wide table scrolls inside a frame of fixed height; the edges fade only where more is hidden (data-more, set
+   on scroll). The fade is a mask, so it is the page's own background showing through, in either theme. */
+.fig-frame.scrolls {
+  --ft: 0px; --fb: 0px; --fl: 0px; --fr: 0px;
+  max-height: 560px; overflow: auto; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--ft), #000 calc(100% - var(--fb)), transparent), linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.fig-frame.scrolls[data-more~="top"] { --ft: 24px; }
+.fig-frame.scrolls[data-more~="bottom"] { --fb: 40px; }
+.fig-frame.scrolls[data-more~="left"] { --fl: 24px; }
+.fig-frame.scrolls[data-more~="right"] { --fr: 40px; }
+.fig-sizer { pointer-events: none; }
 .fig {
   position: absolute; top: 0; left: 0; width: var(--w, 1440px); transform-origin: 0 0; transform: scale(var(--s, .5));
   display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--text); font-size: var(--body);
@@ -165,6 +178,7 @@ ol.doc-list > li > .doc-list { grid-column: 2; }
 .fig-dialog::backdrop { background: var(--bg); }
 .fig-scroll { height: 100%; overflow: auto; padding: 64px 16px 32px; }
 .fig-dialog .fig-frame { width: var(--measure); }
+.fig-dialog .fig-frame.scrolls { max-height: none; }
 .fig-close {
   position: fixed; top: 12px; right: 12px; z-index: 1; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; cursor: pointer;
   border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg);
@@ -220,4 +234,6 @@ ol.doc-list > li > .doc-list { grid-column: 2; }
   .doc-toc, .doc-toc-mini, .fold, .fig-expand { display: none !important; }
   .doc-sec.folded > .sec-body { display: block; }
   .doc-fig { break-inside: avoid; }
+  .doc-fig:has(.scrolls) { break-inside: auto; }
+  .fig-frame.scrolls { max-height: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 }

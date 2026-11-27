@@ -7,8 +7,9 @@ import { plain } from '../slides/schema.js'
 import { depthOf } from './nest.js'
 import { MAX_LIST_DEPTH, type Doc } from './types.js'
 
-/** A doc table may run to 20 rows (twelve markets need more than a slide's 8); a figure takes its own height. */
-export const DOC_LIMITS: Limits = { tableRows: 20, fixedHeight: false }
+/** A doc figure takes its own height and a table scrolls in its frame, so the caps only stop a runaway table (200 rows,
+    12 columns) and a long cell is advice. */
+export const DOC_LIMITS: Limits = { tableRows: 200, tableCols: 12, fixedHeight: false, cellError: false }
 export const CALLOUT_FIELDS: Record<string, FieldDef> = {
   tone: { type: 'enum', desc: '`note`: context to keep in mind. `decision`: what was decided. `risk`: what could go wrong.', required: true, values: ['note', 'decision', 'risk'] },
   label: { type: 'text', desc: 'Optional label in place of Note, Decision or Risk.', max: 24 },

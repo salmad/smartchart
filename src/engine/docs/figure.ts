@@ -25,6 +25,14 @@ export const isText = (kind: string): boolean => kind === 'callout' || kind === 
 export const MIN_CANVAS = 1200
 /** The canvas's design width for a frame; words (a callout, code) always reflow at the doc's size. */
 export const widthOf = (kind: string, frame: number): number => (isText(kind) ? frame / DOC_SCALE : Math.max(MIN_CANVAS, frame / DOC_SCALE))
+/** A figure taller than this (css px) scrolls in its frame; the frame keeps this height. */
+export const FIG_MAX_H = 560
+/** A table column's narrowest design width: past the frame's width, more columns widen the canvas and the frame scrolls
+    sideways rather than the words shrinking. */
+export const TABLE_COL_MIN = 220
+/** A table's canvas width: the frame's at the doc's scale (no phone floor: a table wraps to the frame), or its columns'
+    narrowest when that is wider. A table is never drawn smaller than DOC_SCALE. */
+export const tableWidth = (cols: number, frame: number): number => Math.max(frame / DOC_SCALE, cols * TABLE_COL_MIN)
 /** The extra split class per kind, as the slide body sets it. */
 const SPLIT: Partial<Record<FigureKind, string>> = { chart: 'grow', table: 'with-table', image: 'grow with-pic', pair: 'grow' }
 

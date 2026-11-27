@@ -5,7 +5,7 @@ import type { Theme } from '../types.js'
 import { allocate } from '../slides/colours.js'
 import { alignHalves, drawIcons, fitPictures, fitValues, sizeTable, stackIcons } from '../components/fit.js'
 import { drawCharts } from '../components/charts/hosts.js'
-import { asSlide, canvas, figureCanvasHTML, isText, MIN_CANVAS, DOC_SCALE, widthOf } from './figure.js'
+import { asSlide, canvas, figureCanvasHTML, FIG_MAX_H, isText, MIN_CANVAS, DOC_SCALE, tableWidth, widthOf } from './figure.js'
 import { DEFAULT_THEME, docHTML } from './render.js'
 import type { Doc, FigureBlock } from './types.js'
 
@@ -16,15 +16,37 @@ export const loadFaces = (): Promise<unknown> => Promise.all(['800 100px Archivo
 /** Under this frame width the notes leave the canvas, and the figure can be expanded. */
 const NARROW = MIN_CANVAS * DOC_SCALE
 
-/** Give the frame the canvas's height at its scale. */
-const size = (frame: HTMLElement, fig: HTMLElement) => frame.style.setProperty('height', `${fig.offsetHeight * frame.clientWidth / fig.offsetWidth}px`)
+/** Which edges of a scrolling frame have more beyond them, for the fades (doc.css). */
+const more = (frame: HTMLElement) => {
+  const { scrollTop: t, scrollLeft: l, scrollHeight: h, scrollWidth: w, clientHeight: ch, clientWidth: cw } = frame
+  frame.dataset.more = [t > 1 && 'top', t + ch < h - 1 && 'bottom', l > 1 && 'left', l + cw < w - 1 && 'right'].filter(Boolean).join(' ')
+}
+
+/** Give the frame the canvas's size at its scale (--s). A table wider than the frame or taller than FIG_MAX_H scrolls
+    inside it: the canvas is absolute, so a sizer in flow gives the frame its scroll extent and its height. */
+const size = (frame: HTMLElement, fig: HTMLElement) => {
+  const k = Number(fig.style.getPropertyValue('--s')) || frame.clientWidth / fig.offsetWidth
+  const w = fig.offsetWidth * k, h = fig.offsetHeight * k
+  const scrolls = fig.classList.contains('k-table') && (w > frame.clientWidth + 1 || h > FIG_MAX_H)
+  let sizer = frame.querySelector<HTMLElement>(':scope > .fig-sizer')
+  frame.classList.toggle('scrolls', scrolls)
+  if (!scrolls) { sizer?.remove(); delete frame.dataset.more; frame.style.setProperty('height', `${h}px`); return }
+  if (!sizer) { sizer = document.createElement('div'); sizer.className = 'fig-sizer'; frame.append(sizer) }
+  sizer.style.setProperty('width', `${w}px`); sizer.style.setProperty('height', `${h}px`)
+  frame.style.removeProperty('height')
+  if (!frame.dataset.fades) { frame.dataset.fades = ''; frame.addEventListener('scroll', () => more(frame), { passive: true }) }
+  more(frame)
+}
 
 /** Lay out one figure: the canvas for its frame's width (notes beside, or below on a narrow frame), its colours,
     the component fitters and charts as on a slide, then its scale. `f` is null for code. */
 export function mountFigure(frame: HTMLElement, f: FigureBlock | null, theme: Theme, accent: string | undefined): void {
   const fig = frame.querySelector<HTMLElement>(':scope > .fig'), w = frame.clientWidth
   if (!fig || !w) return
-  const kind = f?.kind ?? 'code', width = widthOf(kind, w), k = w / width, beside = w >= NARROW
+  // A table keeps the doc's scale and grows wider than its frame instead of shrinking (the frame scrolls), except on paper,
+  // where it cannot scroll; every other figure is scaled to fit its frame.
+  const kind = f?.kind ?? 'code', table = kind === 'table', beside = w >= NARROW, paper = matchMedia('print').matches
+  const width = table ? tableWidth(f?.body.table?.columns?.length ?? 0, w) : widthOf(kind, w), k = table && !paper ? DOC_SCALE : Math.min(DOC_SCALE, w / width)
   if (f?.body.notes?.length) fig.innerHTML = figureCanvasHTML(f, beside)
   frame.dataset.mode = beside ? 'beside' : 'narrow'
   frame.closest('.doc-fig')?.classList.toggle('narrow', !beside)
@@ -65,6 +87,13 @@ export function mountDoc(root: HTMLElement, doc: Doc, key: string): { destroy():
   const blockOf = (frame: HTMLElement) => blocks.get(frame.closest<HTMLElement>('.doc-fig')?.dataset.block ?? '') ?? null
 
   const sizes = fitFigures(root, blockOf, theme, doc.accent)
+
+  // Print: a wide table is scaled down to the page's width for the print (it cannot scroll on paper), then put back.
+  const wide = () => [...root.querySelectorAll<HTMLElement>('.doc-fig > .fig-frame.scrolls')].flatMap((frame) => { const fig = frame.querySelector<HTMLElement>(':scope > .fig'); return fig ? [{ frame, fig }] : [] })
+  let printed: { frame: HTMLElement; fig: HTMLElement }[] = []
+  const toPaper = () => { printed = wide(); printed.forEach(({ frame, fig }) => { fig.style.setProperty('--s', String(Math.min(DOC_SCALE, frame.clientWidth / fig.offsetWidth))); size(frame, fig) }) }
+  const toScreen = () => { printed.forEach(({ frame, fig }) => { fig.style.setProperty('--s', String(DOC_SCALE)); size(frame, fig) }); printed = [] }
+  window.addEventListener('beforeprint', toPaper); window.addEventListener('afterprint', toScreen)
 
   // Expand: on a narrow frame a figure opens at a desktop figure's size, in a dialog that scrolls sideways.
   root.querySelectorAll<HTMLElement>('.doc-fig').forEach((el) => {
@@ -131,5 +160,5 @@ export function mountDoc(root: HTMLElement, doc: Doc, key: string): { destroy():
   window.addEventListener('scroll', onScroll, { passive: true })
   spy()
 
-  return { destroy() { sizes.disconnect(); root.removeEventListener('click', click); root.removeEventListener('keydown', esc); window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame) } }
+  return { destroy() { sizes.disconnect(); root.removeEventListener('click', click); root.removeEventListener('keydown', esc); window.removeEventListener('scroll', onScroll); window.removeEventListener('beforeprint', toPaper); window.removeEventListener('afterprint', toScreen); if (frame) cancelAnimationFrame(frame) } }
 }

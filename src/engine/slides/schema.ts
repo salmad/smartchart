@@ -663,12 +663,13 @@ function view(def: FieldDef, style: Style): FieldView {
 }
 
 /** The template card body for one entry and style: resolved fields and rules. */
-export function describe(id: TemplateId, style: Style = "consulting"): TemplateCard {
+/** A template's card; with a host's `limits` (a doc), its fields as that host checks them (componentFields). */
+export function describe(id: TemplateId, style: Style = "consulting", limits?: Limits): TemplateCard {
   const t = MENU[id];
   const caps = (t.capabilities ?? []).filter((c) => !c.styles || c.styles.includes(style)).map(({ name, use, avoid, sample }) => ({ name, use, avoid, sample }));
   return {
     template: id, summary: t.summary, use: t.use,
-    fields: Object.fromEntries(Object.entries(fieldsFor(id, style)).map(([k, v]) => [k, view(v, style)])),
+    fields: Object.fromEntries(Object.entries(limits ? componentFields(id, style, limits) : fieldsFor(id, style)).map(([k, v]) => [k, view(v, style)])),
     rules: [...(t.rules || []).flatMap((r) => typeof r === "string" ? [r] : r.styles.includes(style) ? [r.text] : []), `Markup: ${MARKUP.map((m) => `${m.syntax} = ${m.effect}`).join("; ")}. ${MARKUP_NOTE}`],
     ...(caps.length ? { capabilities: caps } : {}),
     ...(t.shapes ? { shapes: t.shapes } : {}),
@@ -1013,7 +1014,8 @@ function checkGrid(t: Partial<Table>, base: string, style: Style, out: Out, half
   if (!half) rows.forEach((r, i) => (r?.cells || []).forEach((c, j) => {
     const v = obj(c) ? obj(c)?.value : c, max = style === "consulting" && n === 2 && j === 1 && r.style !== "group" ? WIDE_CELL_MAX : CELL_MAX;
     const len = v === undefined || v === null ? 0 : plain(String(v)).length;
-    if (len > max && max < WIDE_CELL_MAX) out.errors.push(`${base}.rows[${i}].cells[${j}]: ${len} characters; at most ${max} here (${WIDE_CELL_MAX} only in the second column of a two-column consulting table). Shorten it.`);
+    if (!limits.cellError) { if (len > WIDE_CELL_MAX) out.warnings.push(`${base}.rows[${i}].cells[${j}]: ${len} characters; its row grows tall. A cell reads best at ${WIDE_CELL_MAX} or fewer.`); }
+    else if (len > max && max < WIDE_CELL_MAX) out.errors.push(`${base}.rows[${i}].cells[${j}]: ${len} characters; at most ${max} here (${WIDE_CELL_MAX} only in the second column of a two-column consulting table). Shorten it.`);
   }));
   cols.forEach((c, j) => { if (c?.muted && c.focus) out.errors.push(`${base}.columns[${j}]: muted or focus, not both.`); });
   cols.forEach((c, j) => { if (j > 0 && c && !c.label) out.errors.push(`${base}.columns[${j}].label: required. Header text.`); });
@@ -1169,7 +1171,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       // A 6th column fits only a grid of short figures (prices × limits); beside a side column, which leaves the table two
       // thirds of the slide, 4 columns, or that same grid of 6.
       const short = (t.rows || []).every((r) => r?.style === "group" || (r?.cells || []).slice(1).every((c) => plain(String(typeof c === "object" && c ? c.value ?? "" : c ?? "")).length <= 8));
-      if (n > 5 && !short && !(s.notes?.length || s.flow)) out.errors.push(`table.columns: ${n} columns; a 6th column only when every cell after the first is at most 8 characters. Drop a column or shorten the cells.`);
+      if (limits.fixedHeight && n > 5 && !short && !(s.notes?.length || s.flow)) out.errors.push(`table.columns: ${n} columns; a 6th column only when every cell after the first is at most 8 characters. Drop a column or shorten the cells.`);
       if (s.notes?.length || s.flow) {
         if (n > (short ? 6 : 4)) out.errors.push(`table.columns: ${n} columns; beside ${s.flow ? "a flow" : "notes"} at most ${short ? 6 : "4 (6 when every cell after the first is at most 8 characters)"}. Drop a column${short ? "" : ", shorten the cells"} or the ${s.flow ? "flow" : "notes"}.`);
         (t.rows || []).forEach((r, i) => { if (r?.style === "group") return; const c = r?.cells?.[0], v = typeof c === "object" ? c?.value : c;
@@ -1304,9 +1306,10 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
   }
 }
 
-/** What a host has room for. A slide is 1080px tall, so a table's rows are budgeted; a doc figure takes its own height. */
-export interface Limits { tableRows: number; fixedHeight: boolean }
-export const SLIDE_LIMITS: Limits = { tableRows: 8, fixedHeight: true };
+/** What a host has room for. A slide is 1080px tall, so a table's rows are budgeted and its cells capped; a doc figure
+    takes its own height and scrolls, so its caps only guard against a runaway table, and a long cell is advice. */
+export interface Limits { tableRows: number; tableCols: number; fixedHeight: boolean; cellError: boolean }
+export const SLIDE_LIMITS: Limits = { tableRows: 8, tableCols: 6, fixedHeight: true, cellError: true };
 
 /** A field this style no longer offers, on a slide made before: it still renders, and the maker is told. */
 const retired = (path: string, style: Style) => `${path}: no longer offered in ${style} decks; the slide still shows, but move it to another layout when you next change it.`;
@@ -1325,13 +1328,23 @@ export function checkFields(fields: Record<string, FieldDef>, obj: unknown, styl
 /* A component outside a slide (a doc figure): the template's body fields with the figure furniture every figure
    carries (a chart's caption and notes, the frame's source, footnote and takeaway), never the slide's head. */
 const HEAD = ["title", "subtitle", "kicker", "talk"], FURNITURE = ["caption", "notes", "notesTitle", "source", "footnote", "takeaway"];
-export function validateComponent(template: TemplateId, body: unknown, style: Style, limits: Limits = SLIDE_LIMITS): Validation {
+/** A component's fields outside a slide: the body's own and the figure furniture, with a table's caps and wording moved
+    to the host's limits when it takes its own height. What validation checks and what the agent's card shows. */
+export function componentFields(template: TemplateId, style: Style, limits: Limits = SLIDE_LIMITS): Record<string, FieldDef> {
   const chart = fieldsFor("chart", style), own = fieldsFor(template, style);
   const fields: Record<string, FieldDef> = { ...Object.fromEntries(FURNITURE.filter((k) => chart[k]).map((k) => [k, chart[k]])), ...Object.fromEntries(Object.entries(own).filter(([k]) => !HEAD.includes(k))) };
-  const table = fields.table?.fields;
-  // A doc table may run longer than a slide's: the row cap moves with the limit, group headings on top as before.
-  if (template === "table" && table?.rows && limits.tableRows !== SLIDE_LIMITS.tableRows)
-    fields.table = { ...fields.table, fields: { ...table, rows: { ...table.rows, items: { ...table.rows.items, max: limits.tableRows + 6 } } } };
+  const table = fields.table?.fields, row = table?.rows?.of, rowFields = row?.fields;
+  if (template !== "table" || limits.fixedHeight || !table?.columns || !table.rows || !row || !rowFields?.cells) return fields;
+  const cells: FieldDef = { ...rowFields.cells, desc: `${CELLS_DESC} Keep a cell short: past ${WIDE_CELL_MAX} characters its row grows tall.`, of: { type: "cell", desc: "Cell." } };
+  fields.table = { ...fields.table, fields: { ...table,
+    columns: { ...table.columns, desc: `Column headers, left to right. The first column is usually the row label. Up to ${limits.tableCols}; a table wider than the page scrolls sideways.`, items: { min: 2, max: limits.tableCols } },
+    rows: { ...table.rows, desc: `Rows, top to bottom, plus group headings: up to ${limits.tableRows}, and a long table scrolls in its frame.`, items: { min: 1, max: limits.tableRows + 6 }, of: { ...row, fields: { ...rowFields, cells } } },
+  } };
+  return fields;
+}
+
+export function validateComponent(template: TemplateId, body: unknown, style: Style, limits: Limits = SLIDE_LIMITS): Validation {
+  const fields = componentFields(template, style, limits);
   const out = checkFields(fields, body, style);
   // Target lines and heat are drawn by slide fitters and measured at slide size; a doc figure does not have them yet.
   if (!limits.fixedHeight && template === "table" && body && typeof body === "object") {
@@ -1340,7 +1353,8 @@ export function validateComponent(template: TemplateId, body: unknown, style: St
     if (t?.key) out.errors.push("table.key: not in a doc figure yet; slides only. Remove it.");
     // A doc figure draws notes beside a table, never a flow (docs/figure.ts).
     for (const k of ["flow", "flowSide"] as const) if ((body as Partial<Slide>)[k] !== undefined) out.errors.push(`${k}: not in a doc figure yet; slides only. Use notes, or remove it.`);
-    if ((t?.columns || []).length > 5) out.errors.push(`table.columns: ${(t?.columns || []).length} columns; a doc figure takes at most 5. Drop a column.`);
+    const n = (t?.columns || []).length;
+    if (n > 8) out.warnings.push(`table.columns: ${n} columns; it scrolls sideways. Fewer reads at a glance.`);
   }
   if (body && typeof body === "object" && !Array.isArray(body)) checkRules({ ...(body as Partial<Slide>), template, title: "" } as Slide, style, out, limits);
   return out;

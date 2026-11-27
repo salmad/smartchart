@@ -4,7 +4,7 @@ import { accountTools } from '../../src/engine/tools/account'
 import { ctxFor } from './tool-ctx'
 import { must } from './must'
 import type { AnyTool } from '../../src/engine/tools/types'
-import { guideText } from '../../src/engine/tools/guide-text'
+import { docGuideText, guideText } from '../../src/engine/tools/guide-text'
 
 describe('guideText', () => {
   it('carries the shared rules and the style, not the in-app parts', () => {
@@ -31,5 +31,14 @@ describe('guide and account tools', () => {
     const r = (await run(guideTools, 'get_template', { template: 'chart', style: 'pitch' })).result as { card: { template: string }; example: { template: string } }
     expect(r.card.template).toBe('chart')
     expect(r.example.template).toBe('chart')
+  })
+  it('the doc table card and guide give the doc limits, not the slide caps', async () => {
+    const result = (await run(guideTools, 'get_template', { template: 'table', style: 'doc' })).result as { card: { fields: { table: { fields: Record<string, { items: { max: number } }> } } } }
+    const card = JSON.stringify(result)
+    for (const slide of ['at most 8', '6th column', 'Budget:', 'at most 40 characters', '20 rows']) expect(card).not.toContain(slide)
+    expect(result.card.fields.table.fields.columns.items.max).toBe(12)
+    expect(result.card.fields.table.fields.rows.items.max).toBeGreaterThanOrEqual(200)
+    expect(card).toContain('scrolls')
+    expect(docGuideText()).not.toContain('20 rows')
   })
 })
