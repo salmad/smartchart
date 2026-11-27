@@ -47,7 +47,7 @@ describe('doc tools', () => {
     const end = await ok('get_doc', { docId })
     roundTrips(String(end.markdown))
     expect((end.blocks as Blocks)[0].blockId).toBe(fig.changed[0])
-    expect(upd.blocks.length).toBe(3)
+    expect(upd.blocks.map((b) => b.type)).toEqual(['paragraph', 'figure'])
     expect(end.outline).toEqual([{ blockId: 'where-each-one-wins', level: 2, text: 'Where each one wins' }])
   })
 
@@ -142,6 +142,40 @@ describe('doc tools', () => {
     expect(r.checks[0]).toMatchObject({ id: 'D7', ok: false })
     expect(jev.calls).toHaveLength(0)
     expect(r.next).toContain('Walls of text first')
+  })
+})
+
+describe('a write returns what changed, the doc’s shape and every problem', () => {
+  // 30 blocks: a ## heading, then 4 paragraphs, six times. Block 2 holds a readability problem (_x_ for italics).
+  const markdown = Array.from({ length: 6 }, (_, s) => [`## Section ${s + 1}`, ...Array.from({ length: 4 }, (_, p) => (s === 0 && p === 0 ? 'Paragraph one has _stray_ underscores.' : `Paragraph ${s + 1}.${p + 1} says something about the market in a plain sentence.`))].join('\n\n')).join('\n\n')
+  const thirty = async () => {
+    const w = world(), docId = String((await w.ok('create_doc', { title: 'Thirty' })).docId)
+    const full = await w.ok('create_block', { docId, after: 'end', markdown })
+    const blocks = (await w.ok('get_doc', { docId })).blocks as Blocks
+    return { ...w, docId, blocks, full }
+  }
+
+  it('a text write returns the block and its neighbours, the count and the whole outline', async () => {
+    const { ok, docId, blocks } = await thirty()
+    expect(blocks).toHaveLength(30)
+    const r = await ok('write_doc_text', { docId, blockId: blocks[14].blockId, markdown: 'A new fifteenth block.' }) as { blocks: Blocks; count: number; outline: unknown[]; changed: string[] }
+    expect(r.blocks.map((b) => b.preview)).toEqual([blocks[13].preview, 'A new fifteenth block.', blocks[15].preview])
+    expect(r.count).toBe(30)
+    expect(r.outline).toHaveLength(6)
+  })
+
+  it('create_block at the start returns it and the block after it', async () => {
+    const { ok, docId, blocks } = await thirty()
+    const r = await ok('create_block', { docId, after: 'start', markdown: 'First words.' }) as { blocks: Blocks }
+    expect(r.blocks.map((b) => b.preview)).toEqual(['First words.', blocks[0].preview])
+  })
+
+  it('a problem in block 2 is still reported after a write to block 28, and the result is under half the old size', async () => {
+    const { ok, docId, blocks, full } = await thirty()
+    const r = await ok('write_doc_text', { docId, blockId: blocks[27].blockId, markdown: 'Block twenty-eight, rewritten.' }) as { suggestions?: string[] }
+    expect((r.suggestions ?? []).some((x) => x.startsWith(`${blocks[1].blockId}:`))).toBe(true)
+    // The write that made all 30 blocks shows them all; a one-block write on the same doc is less than half that.
+    expect(JSON.stringify(r).length).toBeLessThan(JSON.stringify(full).length / 2)
   })
 })
 

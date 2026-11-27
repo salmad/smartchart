@@ -24,9 +24,10 @@ interface Msg { role: 'system' | 'user' | 'assistant' | 'tool'; content: string 
 
 async function chat(messages: Msg[]): Promise<Msg> {
   for (let attempt = 0; ; attempt++) {
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, messages, tools: TOOLS.map(openAiView), tool_choice: 'auto', temperature: 0.3, max_tokens: 6000 }) })
-    const j = await r.json() as { choices?: { message: Msg }[]; error?: unknown }
+    // A dropped connection is retried like a model error (it says nothing about the doc tools).
+    const j = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, messages, tools: TOOLS.map(openAiView), tool_choice: 'auto', temperature: 0.3, max_tokens: 6000 }), signal: AbortSignal.timeout(180_000) })
+      .then((r) => r.json() as Promise<{ choices?: { message: Msg }[]; error?: unknown }>).catch((e: unknown) => ({ error: String(e) }))
     if (j.choices?.[0]) return j.choices[0].message
     if (attempt >= 2) throw new Error(`model: ${JSON.stringify(j.error ?? j).slice(0, 200)}`)
     await new Promise((ok) => setTimeout(ok, 2000 * (attempt + 1)))

@@ -25,14 +25,24 @@ const preview = (b: Block): string => {
     default: return plain(b.text).slice(0, 80);
   }
 };
-const blocksOf = (doc: Doc) => identify(doc).map(({ id, block }) => ({ blockId: id, type: block.type, ...(block.type === "figure" ? { kind: block.kind } : {}), ...(block.type === "heading" ? { level: block.level } : {}), preview: preview(block) }));
+export const blocksOf = (doc: Doc) => identify(doc).map(({ id, block }) => ({ blockId: id, type: block.type, ...(block.type === "figure" ? { kind: block.kind } : {}), ...(block.type === "heading" ? { level: block.level } : {}), preview: preview(block) }));
+
+/** The blocks a write made or changed, each run of them with the block before and after it, in doc order: enough to
+    place the next block, without repeating every untouched block on every write (get_doc has them all). */
+export function blocksAround(doc: Doc, ids: string[]): ReturnType<typeof blocksOf> {
+  const all = blocksOf(doc), changed = new Set(ids), keep = new Set<number>()
+  all.forEach((b, i) => { if (changed.has(b.blockId)) for (const j of [i - 1, i, i + 1]) if (j >= 0 && j < all.length) keep.add(j) })
+  return all.filter((_, i) => keep.has(i))
+}
+
+const outlineOf = (doc: Doc) => identify(doc).flatMap(({ id, block }) => (block.type === "heading" ? [{ blockId: id, level: block.level, text: plain(block.text) }] : []));
 
 function docView(ctx: ToolContext, file: DocFile, rev: number): Record<string, unknown> {
   const doc = file.doc, editing = ctx.docPresence.editing && ctx.docPresence.editing.until > ctx.now() ? ctx.docPresence.editing : null;
   const { theme, accent } = ctx.userLook;
   return { docId: file.id, title: doc.title, ...(doc.subtitle !== undefined ? { subtitle: doc.subtitle } : {}), theme, ...(accent ? { accent } : {}), rev,
     links: { edit: ctx.links?.edit ?? "" }, ...(editing ? { presence: { editing } } : {}),
-    outline: identify(doc).flatMap(({ id, block }) => (block.type === "heading" ? [{ blockId: id, level: block.level, text: plain(block.text) }] : [])),
+    outline: outlineOf(doc),
     blocks: blocksOf(doc), markdown: serializeDoc(doc) };
 }
 
@@ -44,13 +54,14 @@ const object = (v: unknown, what: string): Record<string, unknown> => {
   return x as Record<string, unknown>;
 };
 
-/** What a write returns: the new blocks, which ones it made or changed, the doc's warnings, and what to do next. */
+/** What a write returns: which blocks it made or changed and the blocks around them, the doc's size and outline, and every
+    problem in the whole doc (warnings and suggestions are never cut to the changed blocks), and what to do next. */
 function written(ctx: ToolContext, file: DocFile, e: Edit, extra: Record<string, unknown> = {}): HandlerOut {
   if (typeof e === "string") throw refuse(e);
   const v = validateDoc(e.doc), next = file.doc.blocks.length < 2 && e.doc.blocks.length < 2 ? "" : "When the doc says what the user asked, check_doc judges it.";
   const read = v.errors.length ? [] : readabilityChecks(e.doc).filter((c) => !c.ok);
   const suggestions = v.errors.length ? [] : [...read.map((c) => `${c.blockId}: [${c.id}] ${c.msg}`), ...figureSuggestions(e.doc, e.ids)];
-  return { result: { applied: true, rev: ctx.rev, changed: e.ids, blocks: blocksOf(e.doc), ...(v.warnings.length ? { warnings: v.warnings } : {}), ...(suggestions.length ? { suggestions } : {}), ...extra, ...(next ? { next } : {}) }, file: { ...file, doc: e.doc } };
+  return { result: { applied: true, rev: ctx.rev, changed: e.ids, blocks: blocksAround(e.doc, e.ids), count: e.doc.blocks.length, outline: outlineOf(e.doc), ...(v.warnings.length ? { warnings: v.warnings } : {}), ...(suggestions.length ? { suggestions } : {}), ...extra, ...(next ? { next } : {}) }, file: { ...file, doc: e.doc } };
 }
 
 export const docTools = [

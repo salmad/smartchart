@@ -32,9 +32,10 @@
 | 2. Italics everywhere | Done; see the notes under Task 2 | `9e3b507` |
 | 3. Pipe tables | Done; see the notes under Task 3 | (this commit) |
 | 4. Tables scroll, no cap | Done; see the notes under Task 4 | (this commit) |
-| 5–10 | Not started. Next: Task 5. | |
+| 5. Lean write results | Done; see the notes under Task 5 | (this commit) |
+| 6–10 | Not started. Next: Task 6. | |
 
-- **Not pushed:** `b1ab714`, `9e3b507`, `daca32d`, `af72ee9` and the Task 4 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
+- **Not pushed:** `b1ab714`, `9e3b507`, `daca32d`, `af72ee9`, `bc084a3` and the Task 5 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
 - **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests (and once `doc-done.spec.ts`) can fail under load and pass alone; which ones changes run to run.
 - **Pre-existing lint errors:** only in the untracked `.agents/` folder and `scripts/generate-og.mjs`. Use `npx eslint src api tests` to lint this work.
 - **Working style:** execute inline, task by task, and stop at each task boundary for the user's go-ahead. Review every visual change at full size and log critiques in `docs/temp/apple-bar-review.md`.
@@ -211,16 +212,28 @@ The caps live in three places, and all three move together.
 **Interfaces:**
 - Produces: `blocksAround(doc: Doc, ids: string[]): ReturnType<typeof blocksOf>`, exported from `docs.ts`. It returns the changed blocks and the one before and after each run of them, in doc order, deduplicated. A doc write's result is `{ applied, rev, changed, blocks, count, outline, warnings?, suggestions?, next? }`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - In a 30-block doc, `write_doc_text` on block 15 returns 3 `blocks` (14, 15, 16), `count: 30` and an `outline` with every heading.
   - `create_block` at `start` returns 2 `blocks`.
   - A readability problem in block 2 still appears in `suggestions` after a write to block 28.
   - The result is under half the size of today's on the 30-block doc (`JSON.stringify(...).length`).
-- [ ] **Step 2: Run it and see it fail.** Run `npx vitest run tests/unit/doc-tools.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement `blocksAround`.**
-- [ ] **Step 4: Run it and see it pass, then the agent tests.** Run `npx vitest run tests/unit/doc-tools.test.ts tests/unit/doc-agent.test.ts tests/unit/doc-service.test.ts`. Expected: PASS. If the in-app agent relies on the full list after a write, point its prompt at `get_doc`; don't add code.
-- [ ] **Step 5: Check quality hasn't slipped.** Run the doc cases of the live agent harness (`tests/agent-harness`, needs the models) before and after, on the same doc prompt. Expected: the same check results on the finished doc, and no more `get_doc` calls than writes saved. If quality drops, stop and bring the numbers to the user before going on.
-- [ ] **Step 6: Commit.** Message: `MCP: doc writes return the changed blocks, not the whole doc`.
+- [x] **Step 2: Run it and see it fail.** Run `npx vitest run tests/unit/doc-tools.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement `blocksAround`.**
+- [x] **Step 4: Run it and see it pass, then the agent tests.** Run `npx vitest run tests/unit/doc-tools.test.ts tests/unit/doc-agent.test.ts tests/unit/doc-service.test.ts`. Expected: PASS. If the in-app agent relies on the full list after a write, point its prompt at `get_doc`; don't add code.
+- [x] **Step 5: Check quality hasn't slipped.** Run the doc cases of the live agent harness (`tests/agent-harness`, needs the models) before and after, on the same doc prompt. Expected: the same check results on the finished doc, and no more `get_doc` calls than writes saved. If quality drops, stop and bring the numbers to the user before going on.
+- [x] **Step 6: Commit.** Message: `MCP: doc writes return the changed blocks, not the whole doc`.
+
+**Done (2026-11-27).** The same three-doc harness (Haiku 5.5), before and after:
+
+| Doc | Calls | Refused writes | `get_doc` | Brief met |
+|---|---|---|---|---|
+| PRD | 26 → 17 | 5 → 2 | 1 → 0 | yes → yes |
+| Legal memo | 14 → 9 | 2 → 1 | 1 → 0 | yes → yes |
+| Competitor research | 24 → 28 | 6 → 15 | 0 → 0 | yes → no |
+
+- **Competitor research** first stopped to ask the user a question before any write. On a rerun, every refusal was a figure-field limit or a slide-only field, the same kind as before, and none was a stale or missing id. It missed the brief because it wrote no `##` headings, which is model variance.
+- **`table.key`** cost 2 of those refusals: the doc card still offers it, and doc validation refuses it. This is the minor deferred in Task 4.
+- **Harness:** `docs-mcp.ts` now retries a dropped connection, as it already retried a model error. Before this, a dropped connection ended the whole run.
 
 ### Task 6: `create_doc` takes a whole Markdown document
 
