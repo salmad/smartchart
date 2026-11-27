@@ -21,6 +21,21 @@
 
 **Decided:** italics everywhere: slides, docs and issue descriptions share one markup, so `*x*` means the same thing in all of them. Leaner writes never cost quality: every write still reports every problem in the whole doc.
 
+## Status (resume here)
+
+| Task | State | Commit |
+|---|---|---|
+| Fix: get_issue "upstream" error (SQL parameters `$2/$3` → `$1/$2` in `api/_lib/db-roadmaps.ts`) | Done, pushed, live | `1ddebd1` |
+| 1. Issue keys | Done. Keys are resolved once in `api/_lib/roadmap-service.ts` `run()` via `withIssueIds` (`roadmap-view.ts`), not per tool; the new issue tools in Task 7 get it for free. | `b1ab714` |
+| 2. Italics everywhere | Done; see the notes under Task 2 | `9e3b507` |
+| 3–10 | Not started. Next: Task 3. | |
+
+- **Not pushed:** `b1ab714` and `9e3b507` are on local `main`, ahead of `origin/main`. Ask the user before pushing.
+- **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks.
+- **Pre-existing lint errors:** only in the untracked `.agents/` folder and `scripts/generate-og.mjs`. Use `npx eslint src api tests` to lint this work.
+- **Working style:** execute inline, task by task, and stop at each task boundary for the user's go-ahead. Review every visual change at full size and log critiques in `docs/temp/apple-bar-review.md`.
+- **Checks per task:** `npx vitest run`, `npm run build`, `npx eslint src api tests`, `npm run test:browser`. Use the dev preview `dev` (port 5173): `/src/dev/docs.html` for docs, `/src/dev/review.html?only=<i>&full=1` for slides.
+
 ## Global Constraints
 
 - No `any`, no inline styles (CLAUDE.md). Pill and frame styling go in `doc.css`; table internals stay in `components.css`.
@@ -53,11 +68,11 @@
 **Interfaces:**
 - Produces: `resolveIssueId(roadmap: Roadmap, issues: readonly Issue[], idOrKey: string): string | null`. It returns the issue's id for an id, or for a key `<prefix>-<number>` (prefix case-insensitive), and `null` otherwise. Soft-deleted issues resolve too: `get_issue` opens them.
 
-- [ ] **Step 1: Write the failing tests.** `get_issue` with `issueId: 'SME-2'` returns the same `id` as with the real id. `'sme-2'` works too. `'XYZ-2'` and `'SME-999'` give `not_found` "No such issue.". `update_issue` and `move_issue` with keys change those issues.
-- [ ] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/roadmap-tools.test.ts`. Expected: the key cases FAIL.
-- [ ] **Step 3: Implement `resolveIssueId` and call it first in each tool listed.** `ISSUE_ID.description` becomes `'An issue id or its key (SME-11), from get_roadmap or list_issues.'`.
-- [ ] **Step 4: Run them and see them pass.** Same command. Expected: PASS.
-- [ ] **Step 5: Commit.** Message: `Roadmaps: issue tools take a key (SME-11) as well as an id`.
+- [x] **Step 1: Write the failing tests.** `get_issue` with `issueId: 'SME-2'` returns the same `id` as with the real id. `'sme-2'` works too. `'XYZ-2'` and `'SME-999'` give `not_found` "No such issue.". `update_issue` and `move_issue` with keys change those issues.
+- [x] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/roadmap-tools.test.ts`. Expected: the key cases FAIL.
+- [x] **Step 3: Implement `resolveIssueId` and call it first in each tool listed.** `ISSUE_ID.description` becomes `'An issue id or its key (SME-11), from get_roadmap or list_issues.'`.
+- [x] **Step 4: Run them and see them pass.** Same command. Expected: PASS.
+- [x] **Step 5: Commit.** Message: `Roadmaps: issue tools take a key (SME-11) as well as an id`.
 
 ### Task 2: Italics in the shared markup, the read view and the editor
 
@@ -75,7 +90,7 @@
 **Interfaces:**
 - Produces: `Mark` includes `"i"`. `serialize` writes italics as `*…*`, and bold and italic as `***…***`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `parse("a *b* c")` gives `b` the `["i"]` mark.
   - `serialize(parse("***x***")) === "***x***"`, and `md("***x***") === "<strong><em>x</em></strong>"`.
   - `md("2 * 3 * 4") === "2 * 3 * 4"` and `md("5*") === "5*"`.
@@ -83,11 +98,11 @@
   - `parseDoc` of `"* one\n* two"` gives `bullets` with 2 items.
   - `parseDoc` of `"a _b_ c"` keeps `"a _b_ c"`, and readability suggests `*b*`. `"file_name_here"` and `"__init__"` get no suggestion.
   - A prose round trip of the italic mark gives `*x*`.
-- [ ] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/markup.test.ts tests/unit/docs-format.test.ts tests/unit/docs-prose.test.ts tests/unit/docs-readability.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Italic flanking rule: `/(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])/g`, run after the triple and double passes.
-- [ ] **Step 4: Run them and see them pass, then run the full suite.** Run `npm test`. Expected: PASS, with no existing slide output changed except where `*x*` was literally written.
-- [ ] **Step 5: Check the editor in the browser.** In the dev app, type `*word*` in a doc and press `Mod-i` on a selection, then do the same in an issue description (`IssueBodyEditor` uses the same `DocEditor`). Expected: italic on screen, `*word*` in the saved file.
-- [ ] **Step 6: Commit.** Message: `Docs: italics as *x*, in the read view, the editor and the file`.
+- [x] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/markup.test.ts tests/unit/docs-format.test.ts tests/unit/docs-prose.test.ts tests/unit/docs-readability.test.ts`. Expected: FAIL.
+- [x] **Step 3: Implement.** Italic flanking rule: `/(?<![*\w])\*(?=[^\s*])(.+?)(?<=[^\s*])\*(?![*\w])/g`, run after the triple and double passes.
+- [x] **Step 4: Run them and see them pass, then run the full suite.** Run `npm test`. Expected: PASS, with no existing slide output changed except where `*x*` was literally written.
+- [x] **Step 5: Check the editor in the browser.** In the dev app, type `*word*` in a doc and press `Mod-i` on a selection, then do the same in an issue description (`IssueBodyEditor` uses the same `DocEditor`). Expected: italic on screen, `*word*` in the saved file.
+- [x] **Step 6: Commit.** Message: `Docs: italics as *x*, in the read view, the editor and the file`.
 
 **Done (2026-11-27), with three changes from the plan:**
 - **A CommonMark reader instead of regexes.** `src/engine/slides/emphasis.ts` implements CommonMark's rules for `*` (flanking runs, the rule of three). It is the one reader for the markup, `md()` and `plain()`. Chained regexes broke on strings `serialize` can write, such as `**a*b***`. `serialize` also keeps emphasis off edge spaces, and a 500-case random round-trip test pins this.
