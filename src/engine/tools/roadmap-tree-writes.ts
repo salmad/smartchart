@@ -2,7 +2,7 @@
 import type { FieldDef } from '../roadmaps/types.js'
 import { NO_ISSUE } from '../roadmaps/tree.js'
 import type { Issue } from '../roadmaps/types.js'
-import { loaded, requireRequest } from './roadmap-input.js'
+import { ISSUE_ID, loaded, requireRequest } from './roadmap-input.js'
 import { DESTRUCTIVE, IDEMPOTENT, ToolError, WRITE, tool, type JsonSchema } from './types.js'
 
 const NULLABLE_STRING: JsonSchema = { oneOf: [{ type: 'string' }, { type: 'null' }] }
@@ -37,7 +37,7 @@ export const moveIssueTool = tool<{
     required: ['roadmapId', 'parentId', 'issueId', 'request'],
     properties: {
       roadmapId: { type: 'string' },
-      issueId: { type: 'string' },
+      issueId: ISSUE_ID,
       parentId: NULLABLE_STRING,
       request: { type: 'string' },
       before: { type: 'string' },
@@ -81,7 +81,7 @@ export const roadmapTailWriteTools = [
       required: ['roadmapId', 'issueId', 'request'],
       properties: {
         roadmapId: { type: 'string' },
-        issueId: { type: 'string' },
+        issueId: ISSUE_ID,
         request: { type: 'string' },
       },
     },

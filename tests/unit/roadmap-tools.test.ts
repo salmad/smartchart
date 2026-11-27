@@ -95,6 +95,24 @@ describe('roadmap tools', () => {
     expect(await ok('get_issue', { roadmapId, issueId: 'c' }, bob)).toMatchObject({ id: 'c', body: '# Brief' })
   })
 
+  it('takes an issue key (PLN-4) wherever it takes an issue id', async () => {
+    const { ok, call, db, acme } = await world()
+    const roadmapId = String((await ok('create_roadmap', { name: 'P', prefix: 'PLN', request: 'add', workspaceId: acme })).roadmapId)
+    await db.writeRoadmap(ann.id, roadmapId, { op: 'create', issues: [
+      { id: 'p', parentId: null, title: 'P' },
+      { id: 'q', parentId: null, title: 'Q' },
+    ] }, 'app')
+    expect(await ok('get_issue', { roadmapId, issueId: 'PLN-2' })).toMatchObject({ id: 'q', key: 'PLN-2' })
+    expect(await ok('get_issue', { roadmapId, issueId: 'pln-2' })).toMatchObject({ id: 'q' })
+    expect(await call('get_issue', { roadmapId, issueId: 'XYZ-2' })).toMatchObject({ ok: false, error: { code: 'not_found', message: 'No such issue.' } })
+    expect(await call('get_issue', { roadmapId, issueId: 'PLN-99' })).toMatchObject({ ok: false, error: { code: 'not_found', message: 'No such issue.' } })
+    await ok('update_issue', { roadmapId, issueId: 'PLN-1', set: { status: 'done' }, request: 'PLN-1 is done' })
+    await ok('move_issue', { roadmapId, issueId: 'PLN-2', parentId: 'PLN-1', request: 'put Q under P' })
+    const q = await ok('get_issue', { roadmapId, issueId: 'q' })
+    expect(q).toMatchObject({ parentId: 'p' })
+    expect(await ok('get_issue', { roadmapId, issueId: 'p' })).toMatchObject({ status: 'done' })
+  })
+
   it('list_changes returns rows since the date and rejects a bad since', async () => {
     const { ok, call, db, acme } = await world()
     const roadmapId = String((await ok('create_roadmap', { name: 'P', prefix: 'PLN', request: 'add', workspaceId: acme })).roadmapId)

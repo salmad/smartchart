@@ -6,7 +6,7 @@ import { PREFIX, STATUSES, type IssueEvent } from '../roadmaps/types.js'
 import type { Chip } from '../roadmaps/view.js'
 import { pageArg, pageSchema, type PageArg } from './pages.js'
 import { issueView, matchingIssues, todayUtc } from './roadmap-view.js'
-import { loaded, requireRequest } from './roadmap-input.js'
+import { ISSUE_ID, loaded, requireRequest } from './roadmap-input.js'
 import { moveIssueTool, roadmapTailWriteTools } from './roadmap-tree-writes.js'
 import { roadmapWriteTools } from './roadmap-writes.js'
 import { READ, ToolError, WRITE, tool, type JsonSchema } from './types.js'
@@ -14,7 +14,7 @@ import { READ, ToolError, WRITE, tool, type JsonSchema } from './types.js'
 const ROADMAP_ID = { type: 'string', description: 'The roadmap id from list_roadmaps or create_roadmap.' } as const
 const WORKSPACE_ID = { type: 'string', description: 'A workspaceId from list_workspaces. Leave it out for the workspace the user opened most recently.' } as const
 const PREFIX_BAD = 'Prefix must be 2–6 uppercase letters or digits, starting with a letter.'
-const ISSUE_ID = { type: 'string', description: 'An issue id from get_roadmap or list_issues.' } as const
+
 const NULLABLE_STRING: JsonSchema = { oneOf: [{ type: 'string' }, { type: 'null' }] }
 const CHIP_SCHEMA: JsonSchema = {
   oneOf: [

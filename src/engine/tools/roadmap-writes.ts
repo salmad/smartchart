@@ -3,7 +3,7 @@ import type { IssueProps } from '../roadmaps/ops.js'
 import { keyOf } from '../roadmaps/fields.js'
 import { ISSUE_CYCLE, NO_ISSUE } from '../roadmaps/tree.js'
 import { STATUSES, type FieldValue, type Issue, type Status } from '../roadmaps/types.js'
-import { loaded, requireRequest } from './roadmap-input.js'
+import { ISSUE_ID, loaded, requireRequest } from './roadmap-input.js'
 import { DESTRUCTIVE, ToolError, WRITE, tool, type JsonSchema, type ToolContext } from './types.js'
 
 const REF = /^[\w-]{1,64}$/
@@ -206,7 +206,7 @@ export const roadmapWriteTools = [
       required: ['roadmapId', 'issueId', 'set', 'request'],
       properties: {
         roadmapId: { type: 'string' },
-        issueId: { type: 'string' },
+        issueId: ISSUE_ID,
         set: { type: 'object', additionalProperties: true },
         request: { type: 'string' },
       },

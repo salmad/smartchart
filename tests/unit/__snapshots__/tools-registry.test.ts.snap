@@ -1676,7 +1676,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "additionalProperties": false,
       "properties": {
         "issueId": {
-          "description": "An issue id from get_roadmap or list_issues.",
+          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
           "type": "string",
         },
         "roadmapId": {
@@ -1820,6 +1820,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "additionalProperties": false,
       "properties": {
         "issueId": {
+          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
           "type": "string",
         },
         "request": {
@@ -1863,6 +1864,7 @@ exports[`registry > the three views agree (published contract: only additions al
           "type": "string",
         },
         "issueId": {
+          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
           "type": "string",
         },
         "parentId": {
@@ -1935,6 +1937,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "additionalProperties": false,
       "properties": {
         "issueId": {
+          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
           "type": "string",
         },
         "request": {

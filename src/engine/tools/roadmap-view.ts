@@ -4,6 +4,28 @@ import { buildIndex, type IssueIndex } from '../roadmaps/index.js'
 import type { FieldValue, Issue, Roadmap, Status } from '../roadmaps/types.js'
 import { matchesChips, type Chip } from '../roadmaps/view.js'
 
+/** An issue's id from its id or its key (`SME-11`, the prefix in any case), or null. Soft-deleted issues count: get_issue opens them. */
+export function resolveIssueId(roadmap: Roadmap, issues: readonly Issue[], idOrKey: string): string | null {
+  if (issues.some((i) => i.id === idOrKey)) return idOrKey
+  const m = idOrKey.trim().match(/^([A-Za-z][A-Za-z0-9]*)-(\d+)$/)
+  if (!m || m[1].toUpperCase() !== roadmap.prefix.toUpperCase()) return null
+  return issues.find((i) => i.number === Number(m[2]))?.id ?? null
+}
+
+/** The input fields that name an issue. */
+const ISSUE_REFS = ['issueId', 'parentId', 'before', 'after'] as const
+
+/** A tool's input with every issue key swapped for its id; anything that is neither is left for the tool to refuse. */
+export function withIssueIds<T>(roadmap: Roadmap, issues: readonly Issue[], input: T): T {
+  if (!input || typeof input !== 'object') return input
+  const out: Record<string, unknown> = { ...(input as Record<string, unknown>) }
+  for (const k of ISSUE_REFS) {
+    const v = out[k]
+    if (typeof v === 'string') out[k] = resolveIssueId(roadmap, issues, v) ?? v
+  }
+  return out as T
+}
+
 export function todayUtc(now: number): string {
   return new Date(now).toISOString().slice(0, 10)
 }

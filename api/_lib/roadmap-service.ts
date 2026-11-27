@@ -2,7 +2,7 @@ import { keyOf } from '../../src/engine/roadmaps/fields.js'
 import { NO_EDIT } from '../../src/engine/pages/tree.js'
 import { buildIndex } from '../../src/engine/roadmaps/index.js'
 import type { RoadmapOp } from '../../src/engine/roadmaps/ops.js'
-import { checksTouched, issueView, todayUtc } from '../../src/engine/tools/roadmap-view.js'
+import { checksTouched, issueView, todayUtc, withIssueIds } from '../../src/engine/tools/roadmap-view.js'
 import { ToolError, type AccountPort, type AnyTool, type ToolContext } from '../../src/engine/tools/types.js'
 import type { UserLook } from '../../src/engine/look.js'
 import type { JevFn } from '../../src/engine/agent/llm.js'
@@ -66,7 +66,9 @@ async function run(e: RoadmapEnv): Promise<ToolReply> {
     ctx = { ...ctx, roadmap: loaded, links: { edit: `${origin}/r/${roadmapId}`, share: null } }
   } else if (t.scope === 'createRoadmap') ctx = { ...ctx, links: { edit: '', share: null } }
 
-  const out = await t.run(ctx, e.input)
+  // An agent may name an issue by its key (SME-11): every tool sees the id.
+  const input = ctx.roadmap ? withIssueIds(ctx.roadmap.roadmap, ctx.roadmap.issues, e.input) : e.input
+  const out = await t.run(ctx, input)
   if (out.roadmapCreate) {
     const id = String((out.result as { roadmapId?: string }).roadmapId ?? '')
     const workspaceId = out.workspaceId ?? (out.parent ? undefined : (await e.workspaces())[0]?.id)
