@@ -19,6 +19,8 @@
 8. Links: select words and paste a URL → the words become a link. Paste a bare URL → it shows as a pill.
 9. The formatting rules are stated to the agent in one concise line, aligned to Markdown.
 
+**Decided:** Markdown in, one shape stored: whatever an agent or a paste gives (a pipe table, later perhaps other Markdown), Occam keeps it as its own block, so every table is a figure with an id, edited by path and judged by the same checks. The agent is told once, in `FORMAT` (Task 9).
+
 **Decided:** italics everywhere: slides, docs and issue descriptions share one markup, so `*x*` means the same thing in all of them. Leaner writes never cost quality: every write still reports every problem in the whole doc.
 
 ## Status (resume here)
@@ -296,7 +298,7 @@ The caps live in three places, and all three move together.
 
 **Interfaces:**
 - Produces: `FORMAT`, exactly:
-  `Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider, | pipe | tables |. Occam adds [[focus]] for the one phrase to look at.`
+  `Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider; a | pipe | table becomes a table figure (change it with update_block). Occam adds [[focus]] for the one phrase to look at.`
 
 - [ ] **Step 1: Write the failing tests.** Each of the five descriptions contains `FORMAT`. The doc guide contains it exactly once. `instructions.length < 2000`.
 - [ ] **Step 2: Run them and see them fail.** Run `npx vitest run tests/unit/tools-guide.test.ts tests/unit/mcp.test.ts`. Expected: FAIL.
