@@ -1,20 +1,26 @@
 /* A markup field as characters with marks (spec 4.1): hand editing works in plain-text offsets and writes the
    markup string back, so the string stays the truth and the marks keep their place around the text that changed. */
-export type Mark = "b" | "f" | "neg" | "pos" | `link:${string}`;
+import { emphasis } from "./emphasis.js";
+
+export type Mark = "b" | "i" | "f" | "neg" | "pos" | `link:${string}`;
 export interface Char { ch: string; marks: Mark[] }
 
-type Plain = "b" | "f" | "neg" | "pos";
-const ORDER: Plain[] = ["b", "f", "neg", "pos"];
-const TOKENS: Record<Plain, [string, string]> = { b: ["**", "**"], f: ["[[", "]]"], neg: ["[-", "-]"], pos: ["[+", "+]"] };
+type Plain = "b" | "i" | "f" | "neg" | "pos";
+const ORDER: Plain[] = ["b", "i", "f", "neg", "pos"];
+const TOKENS: Record<Plain, [string, string]> = { b: ["**", "**"], i: ["*", "*"], f: ["[[", "]]"], neg: ["[-", "-]"], pos: ["[+", "+]"] };
 const LINK = /\[([^\][]+)\]\((https?:\/\/[^\s)]+|#[\w-]+)\)/g;
 const open = (m: Mark) => (m.startsWith("link:") ? "[" : TOKENS[m as Plain][0]);
 const close = (m: Mark) => (m.startsWith("link:") ? `](${m.slice(5)})` : TOKENS[m as Plain][1]);
-// The same pairs md() draws, so a string means the same thing here and on the slide.
-const PAIRS: [Plain, RegExp][] = [["b", /\*\*(.+?)\*\*/g], ["f", /\[\[(.+?)\]\]/g], ["neg", /\[-(.+?)-\]/g], ["pos", /\[\+(.+?)\+\]/g]];
+// The same pairs md() draws, so a string means the same thing here and on the slide. Bold and italic are emphasis.ts's.
+const PAIRS: [Plain, RegExp][] = [["f", /\[\[(.+?)\]\]/g], ["neg", /\[-(.+?)-\]/g], ["pos", /\[\+(.+?)\+\]/g]];
 
 export function parse(markup: string): Char[] {
   const token = new Array<boolean>(markup.length).fill(false);
   const marks = Array.from({ length: markup.length }, () => new Set<Mark>());
+  for (const e of emphasis(markup)) {
+    for (const [a, b] of [e.open, e.close]) for (let i = a; i < b; i++) token[i] = true;
+    for (let i = e.open[1]; i < e.close[0]; i++) marks[i].add(e.mark);
+  }
   for (const [mark, re] of PAIRS) for (const m of markup.matchAll(re)) {
     const start = m.index ?? 0, end = start + m[0].length, o = TOKENS[mark][0].length, c = TOKENS[mark][1].length;
     for (let i = start; i < start + o; i++) token[i] = true;
@@ -33,8 +39,26 @@ export function parse(markup: string): Char[] {
   return out;
 }
 
+/** Bold and italic never start or end on a space (Markdown would not read `**a **` as bold): a space at the edge of
+    such a run is written outside it, which looks the same. Spaces inside a run keep it. */
+function edgeSpaces(chars: Char[]): Char[] {
+  const out = chars.map((c) => ({ ch: c.ch, marks: c.marks.slice() }));
+  const drop = (i: number, m: Mark) => { out[i].marks = out[i].marks.filter((x) => x !== m); };
+  for (const m of ["b", "i"] as const) {
+    for (let changed = true; changed;) {
+      changed = false;
+      out.forEach((c, i) => {
+        if (!/\s/.test(c.ch) || !c.marks.includes(m)) return;
+        if (!out[i - 1]?.marks.includes(m) || !out[i + 1]?.marks.includes(m)) { drop(i, m); changed = true; }
+      });
+    }
+  }
+  return out;
+}
+
 /** Characters back to markup: a mark opens where a run starts having it and closes where it stops. */
-export function serialize(chars: Char[]): string {
+export function serialize(input: Char[]): string {
+  const chars = edgeSpaces(input);
   let out = "";
   const opened: Mark[] = [];
   const closeTo = (keep: number) => { while (opened.length > keep) out += close(opened.pop() as Mark); };

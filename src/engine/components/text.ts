@@ -1,13 +1,14 @@
 /* Text, the bits every component is written with: escaping, inline markup, display text, captions, bullet lists, and the
    data attributes hand editing reads. Shared by slides and docs. */
 
+import { emphasisHTML } from "../slides/emphasis.js";
+
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 export const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, (c) => ENTITIES[c]);
 /** A link, in any text field: `[FCA report](https://…)` is the words with a small arrow (kept on the last word's line),
     and a click goes to the page. */
 const EXT = `<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>`;
-export const md = (s: unknown): string => esc(s)
-  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+export const md = (s: unknown): string => emphasisHTML(esc(s))
   .replace(/\[\[(.+?)\]\]/g, '<span class="hl-focus">$1</span>')
   .replace(/\[-(.+?)-\]/g, '<span class="hl-neg">$1</span>')
   .replace(/\[\+(.+?)\+\]/g, '<span class="hl-pos">$1</span>')

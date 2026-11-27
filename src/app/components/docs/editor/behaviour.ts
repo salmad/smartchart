@@ -84,7 +84,7 @@ export const Behaviour = Extension.create<BehaviourOptions>({
     const flat = (fn: (list: Keyed[], index: number, offset: number) => Op | null) => applyBlocks(ed(), o().originals(), fn)
     const move = (dir: -1 | 1) => () => flat((list, i): Op | null => { const to = i + dir; if (to < 0 || to >= list.length) return null; const key = list[i].key; return { list: moveBlock(list, key, to), focus: list[i].block.type === 'figure' || list[i].block.type === 'divider' ? { key, select: true } : { key, at: caretIn(ed())?.offset ?? 0 } } })
     return {
-      'Mod-i': () => true, 'Mod-u': () => true,
+      'Mod-u': () => true,
       // The file has no line breaks inside a block.
       'Shift-Enter': () => true,
       'Alt-Shift-ArrowUp': move(-1), 'Alt-Shift-ArrowDown': move(1),

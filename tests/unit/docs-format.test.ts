@@ -63,3 +63,13 @@ test('no front matter', () => {
   expect(doc.title).toBe('')
   expect(doc.blocks).toEqual([{ type: 'paragraph', text: 'Hello' }])
 })
+
+test('* and + start a bullet list, as - does', () => {
+  const { doc } = parseDoc('---\ntitle: T\n---\n\n* one\n* two\n\n+ three\n')
+  expect(doc.blocks).toEqual([{ type: 'bullets', items: ['one', 'two'] }, { type: 'bullets', items: ['three'] }])
+})
+
+test('*italic* round-trips through the file', () => {
+  const text = '---\ntitle: T\n---\n\nIt is *very* ***clear***.\n'
+  expect(serializeDoc(parseDoc(text).doc)).toBe(text)
+})

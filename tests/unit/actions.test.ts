@@ -11,9 +11,11 @@ const starter = (id: string, style: Style = 'consulting') => starterSlide(must(S
 const ids = (t: Target, s: Slide, style: Style = 'consulting') => actionsFor(t, s, style).map((a) => a.id)
 const run = (t: Target, s: Slide, id: string, style: Style = 'consulting') => must(actionsFor(t, s, style).find((a) => a.id === id)).run()
 
-test('a text selection in a markup field offers Bold and Focus; in a plain field, nothing', () => {
+test('a text selection in a markup field offers Bold, Italic and Focus; in a plain field, nothing', () => {
   const s = starter('cards-icon')
-  expect(ids({ kind: 'text', path: 'title', from: 0, to: 3 }, s)).toEqual(expect.arrayContaining(['bold', 'focus']))
+  expect(ids({ kind: 'text', path: 'title', from: 0, to: 3 }, s)).toEqual(expect.arrayContaining(['bold', 'italic', 'focus']))
+  const it = run({ kind: 'text', path: 'title', from: 0, to: 3 }, s, 'italic')
+  expect(String(it.set.title)).toMatch(/^\*[^*]/)
   expect(ids({ kind: 'text', path: 'cards[0].label', from: 0, to: 0 }, s)).not.toContain('bold')
   const r = run({ kind: 'text', path: 'title', from: 0, to: 3 }, s, 'bold')
   expect(String(r.set.title)).toMatch(/^\*\*/)

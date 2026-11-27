@@ -1,14 +1,14 @@
 // src/app/edit/ActionBar.tsx
-/* The floating bar over a selection: its few main actions (Bold and Focus on text or on a range of cells). It reads the
+/* The floating bar over a selection: its few main actions (Bold, Italic and Focus on text or on a range of cells). It reads the
    same actions as the context menu, so the two never differ. */
-import { Bold, Highlighter } from 'lucide-react'
+import { Bold, Highlighter, Italic } from 'lucide-react'
 import { actionsFor } from '@/engine/slides/actions'
 import type { Style } from '@/engine/types'
 import { rectOf } from './selection'
 import type { SlideEdit } from './useSlideEdit'
 import type { Surface } from './surface'
 
-const ICON = { bold: Bold, focus: Highlighter } as const
+const ICON = { bold: Bold, italic: Italic, focus: Highlighter } as const
 
 export function ActionBar({ edit, surface, deckStyle }: { edit: SlideEdit; surface: Surface | null; deckStyle: Style }) {
   const slide = surface?.slide

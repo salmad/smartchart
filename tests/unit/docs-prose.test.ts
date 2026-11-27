@@ -65,3 +65,14 @@ test('words typed as formatting that the editor did not turn into a mark are cau
   expect(literalMarkup(doc('a [-red-] word', [{ type: 'bold' }]))).toBeNull()
   expect(literalMarkup(doc('plain words, [brackets] and (parens)'))).toBeNull()
 })
+
+test('the italic mark is the editor\'s italic, and back to *x*', () => {
+  const nodes = inline('a *b* ***c***')
+  expect(nodes).toEqual([
+    { type: 'text', text: 'a ' },
+    { type: 'text', text: 'b', marks: [{ type: 'italic' }] },
+    { type: 'text', text: ' ' },
+    { type: 'text', text: 'c', marks: [{ type: 'bold' }, { type: 'italic' }] },
+  ])
+  expect(markupOf(nodes)).toBe('a *b* ***c***')
+})

@@ -89,6 +89,12 @@
 - [ ] **Step 5: Check the editor in the browser.** In the dev app, type `*word*` in a doc and press `Mod-i` on a selection, then do the same in an issue description (`IssueBodyEditor` uses the same `DocEditor`). Expected: italic on screen, `*word*` in the saved file.
 - [ ] **Step 6: Commit.** Message: `Docs: italics as *x*, in the read view, the editor and the file`.
 
+**Done (2026-11-27), with three changes from the plan:**
+- **A CommonMark reader instead of regexes.** `src/engine/slides/emphasis.ts` implements CommonMark's rules for `*` (flanking runs, the rule of three). It is the one reader for the markup, `md()` and `plain()`. Chained regexes broke on strings `serialize` can write, such as `**a*b***`. `serialize` also keeps emphasis off edge spaces, and a 500-case random round-trip test pins this.
+- **Real italic faces.** Geist and Archivo italics are now self-hosted (`src/fonts.css`, `public/fonts/*-italic.woff2`). Slides set `font-synthesis: none`, so without them italics would have drawn upright. The dev pages now load `fonts.css`, as the app does, instead of Google Fonts, so they measure with production's faces.
+- **Italic correction.** A run of italics ends with `.06em` of room (`components.css` for slides and figures, `doc.css` for docs), because condensed display italics lean into the next space.
+- **Also:** slides got Italic in the selection bar and ⌘I, through the shared `actionsFor`.
+
 ### Task 3: Markdown pipe tables become table figures
 
 **Files:**

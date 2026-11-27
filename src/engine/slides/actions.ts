@@ -57,7 +57,7 @@ function markActions(slide: Slide, t: Target): Action[] {
     id, label, group: "text", bar: true, shortcut, checked: all.every((s) => hasMark(s.markup, s.from, s.to, mark)),
     run: () => { const next = toggleSpans(all, mark); return { set: Object.fromEntries(all.map((s, i) => [s.path, next[i]])) }; },
   });
-  return [make("b", "bold", "Bold", "Mod+B"), make("f", "focus", "Focus", "Mod+Shift+H")];
+  return [make("b", "bold", "Bold", "Mod+B"), make("i", "italic", "Italic", "Mod+I"), make("f", "focus", "Focus", "Mod+Shift+H")];
 }
 
 function itemActions(slide: Slide, style: Style, item: string, prefix = ""): Action[] {

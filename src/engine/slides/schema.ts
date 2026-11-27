@@ -13,6 +13,7 @@
 import { timelineLines } from "../components/charts/timeline-rows.js";
 import { waterfall } from "../components/charts/chart-math.js";
 import { markKinds, markOf } from "./marks.js";
+import { emphasis, stripEmphasis } from "./emphasis.js";
 import { groupLayout, roomOf } from "./groups.js";
 import { iconsMayStack } from "./head-icons.js";
 import { columnAlign, figureOf } from "./align.js";
@@ -685,8 +686,10 @@ export const headline = (s: Partial<Slide> | null | undefined): string => plain(
 export const LINK_RE = /\[([^\][]+)\]\((https?:\/\/[^\s)]+|#[\w-]+)\)/g;
 /** Fields that state the point or name a part: a link there would pull the eye off the claim. Links go anywhere else. */
 const UNLINKED = new Set(["title", "subtitle", "kicker", "takeaway", "caption", "notesTitle", "label"]);
-export const plain = (s: unknown): string => String(s).replace(LINK_RE, "$1").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[\[(.+?)\]\]/g, "$1").replace(/\[-(.+?)-\]/g, "$1").replace(/\[\+(.+?)\+\]/g, "$1");
+export const plain = (s: unknown): string => stripEmphasis(String(s).replace(LINK_RE, "$1")).replace(/\[\[(.+?)\]\]/g, "$1").replace(/\[-(.+?)-\]/g, "$1").replace(/\[\+(.+?)\+\]/g, "$1");
 const MARKUP_RE = /\*\*|\[\[|\]\]|\[-|-\]|\[\+|\+\]/;
+/** Markup in a field that takes plain text: a token, or stars that pair as emphasis. */
+const hasMarkup = (s: string) => MARKUP_RE.test(s) || emphasis(s).length > 0;
 
 type Out = Validation;
 /** Fields of an object value the validator walks; the value is unvalidated input. */
@@ -704,7 +707,7 @@ function check(def: FieldDef, value: unknown, path: string, style: Style, out: O
     case "markup": {
       if (typeof value !== "string") { out.errors.push(`${path}: must be a string.`); return; }
       if (/<[a-z/][^>]*>/i.test(value)) out.errors.push(`${path}: HTML is not allowed. Use the markup syntax instead.`);
-      if (def.type === "text" && MARKUP_RE.test(value)) out.errors.push(`${path}: plain text only; remove the markup.`);
+      if (def.type === "text" && hasMarkup(value)) out.errors.push(`${path}: plain text only; remove the markup.`);
       if (new RegExp(LINK_RE.source).test(value) && UNLINKED.has(path.split(".").pop() ?? "")) out.errors.push(`${path}: no links here. Link the words in the body, the source or the footnote.`);
       const len = plain(value).length;
       if (max && len > max) out.errors.push(`${path}: ${len} characters, limit ${max} (${len - max} too many). Shorten this field only.`);
@@ -1242,7 +1245,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
           if (!c) return;
           if (!c.label) out.errors.push(`cards[${i}].label: required for framed cards.`);
           if (c.icon || c.value || c.logo) out.errors.push(`cards[${i}]: framed cards have no icon, value or logo; remove it.`);
-          if (c.title && MARKUP_RE.test(c.title)) out.errors.push(`cards[${i}].title: framed titles are plain text.`);
+          if (c.title && hasMarkup(c.title)) out.errors.push(`cards[${i}].title: framed titles are plain text.`);
           if (c.title && plain(c.title).length > 14) out.errors.push(`cards[${i}].title: ${plain(c.title).length} characters; framed titles are at most 14 (a 2-word headline).`);
         });
       } else {

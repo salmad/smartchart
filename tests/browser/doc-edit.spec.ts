@@ -484,11 +484,13 @@ test('rich text pasted from elsewhere comes in as the doc’s own blocks and mar
     dt.setData('text/plain', 'Big One slanted strong mono a b cell')
     document.querySelector('.ProseMirror')?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
   })
-  await expect(page.locator('.doc-editing em, .doc-editing code, .doc-editing table, .doc-editing h1 ~ h1')).toHaveCount(0)
+  await expect(page.locator('.doc-editing code, .doc-editing table, .doc-editing h1 ~ h1')).toHaveCount(0)
+  await expect(page.locator('.doc-editing em')).toHaveText('slanted')
   await saveDoc(page)
   const t = (await saved(page)).text
   expect(t).toContain('**strong**')
-  expect(t).not.toMatch(/\*slanted\*|`mono`/)
+  expect(t).toContain('*slanted*')
+  expect(t).not.toMatch(/`mono`/)
   expect(t).toContain('- a\n  - b')
 })
 
@@ -501,6 +503,23 @@ test('typing [-x-] makes the red mark as it is typed, so what is on screen is wh
   await expect(page.locator('.doc-editing .hl-neg')).toHaveText('more')
   await saveDoc(page)
   expect((await saved(page)).text).toContain('costs [-more-] now')
+})
+
+test('typing *x* makes italics as it is typed, ⌘I toggles it, and the file says *x*', async ({ page }) => {
+  await seed(page)
+  await edit(page)
+  await para(page).click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' grows *fast* now')
+  await expect(page.locator('.doc-editing em')).toHaveText('fast')
+  await page.keyboard.type(' and ')
+  await page.keyboard.press('ControlOrMeta+i')
+  await page.keyboard.type('steady')
+  await page.keyboard.press('ControlOrMeta+i')
+  await page.keyboard.type(' too')
+  await expect(page.locator('.doc-editing em')).toHaveText(['fast', 'steady'])
+  await saveDoc(page)
+  expect((await saved(page)).text).toContain('grows *fast* now and *steady* too')
 })
 
 test('an open figure keeps its unsaved edit while the text around it changes shape', async ({ page }) => {

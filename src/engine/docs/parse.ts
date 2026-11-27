@@ -4,9 +4,9 @@ import { plain } from '../slides/schema.js'
 import { FIGURE_KINDS, type Block, type Doc, type FigureBody, type FigureKind, type ListBlock, type Parsed } from './types.js'
 
 const FRONT = ['title', 'subtitle', 'theme', 'accent'] as const
-const FENCE = /^(`{3,})(.*)$/, HEADING = /^(#+)\s+(.*?)(?:\s*\{#([\w-]+)\})?\s*$/, ITEM = /^- (.*)$/, NUM = /^\d+\. (.*)$/
+const FENCE = /^(`{3,})(.*)$/, HEADING = /^(#+)\s+(.*?)(?:\s*\{#([\w-]+)\})?\s*$/, ITEM = /^[-*+] (.*)$/, NUM = /^\d+\. (.*)$/
 const isKind = (k: string): k is FigureKind => (FIGURE_KINDS as readonly string[]).includes(k)
-const LIST_LINE = /^( *)(?:- |(\d+)\. )(.*)$/
+const LIST_LINE = /^( *)(?:[-*+] |(\d+)\. )(.*)$/
 
 /** The list whose first line is `lines[at]`, at that line's own indent: its items, and under an item the more
     indented list that follows it. A line that is indented and no item continues the item before it. Another kind of

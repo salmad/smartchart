@@ -50,3 +50,11 @@ describe('readabilityChecks', () => {
     expect(cs.some((c) => c.id === 'D5' && !c.ok)).toBe(false)
   })
 })
+
+describe('underscore italics', () => {
+  const doc = (text: string): Doc => ({ title: 'T', blocks: [{ type: 'paragraph', text }] })
+  it('suggests *x* for _x_, and leaves snake_case and __init__ alone', () => {
+    expect(readabilityChecks(doc('it is _very_ clear')).find((c) => c.id === 'D8')).toMatchObject({ ok: false, msg: 'Underscores are not italics here; write *very*' })
+    for (const t of ['file_name_here', 'call __init__ first', 'a_b c_d']) expect(readabilityChecks(doc(t)).some((c) => c.id === 'D8')).toBe(false)
+  })
+})

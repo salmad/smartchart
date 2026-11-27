@@ -1,4 +1,5 @@
-/* Doc readability checks D4–D7: walls of prose without exhibits. Code only; they warn and never rewrite. */
+/* Doc readability checks D4–D8: walls of prose without exhibits, and underscores meant as italics. Code only; they warn
+   and never rewrite. */
 import { plain } from '../slides/schema.js'
 import { identify } from './ops.js'
 import type { DocCheck } from './checks.js'
@@ -13,6 +14,10 @@ const wordsIn = (text: string) => {
   const t = plain(text).trim()
   return t ? t.split(/\s+/).filter(Boolean).length : 0
 }
+
+/** `_words_` between spaces or punctuation: Markdown italics elsewhere, plain text here (snake_case and __x__ are not it). */
+const UNDERSCORE = /(?<![\w_])_(?=[^\s_])([^_]+?)(?<=[^\s_])_(?![\w_])/
+const textsOf = (b: Block): string[] => b.type === 'paragraph' || b.type === 'heading' || b.type === 'quote' ? [b.text] : b.type === 'bullets' || b.type === 'numbered' ? b.items : []
 
 const isExhibit = (b: Block) => b.type === 'figure' && b.kind !== 'callout'
 const breaksRun = (b: Block) => b.type === 'figure' || b.type === 'bullets' || b.type === 'numbered' || b.type === 'quote'
@@ -33,6 +38,11 @@ export function readabilityChecks(doc: Doc): DocCheck[] {
       if (n > LONG_PARAGRAPH) out.push({ blockId: id, id: 'D4', ok: false, msg: `This paragraph has ${n} words; shorten it or break it into bullets (max ${LONG_PARAGRAPH})` })
     }
   })
+
+  for (const { id, block } of ids) {
+    const hit = textsOf(block).map((t) => t.match(UNDERSCORE)).find(Boolean)
+    if (hit) out.push({ blockId: id, id: 'D8', ok: false, msg: `Underscores are not italics here; write *${hit[1]}*` })
+  }
 
   let run = 0, runStart: string | null = null
   const flushRun = () => {

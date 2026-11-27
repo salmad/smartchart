@@ -33,6 +33,7 @@ export function useEditKeys(edit: SlideEdit, style: Style, { grid, discard, save
       const find = (id: string) => acts.find((a) => a.id === id || a.id === `row-${id}` || a.id === `col-${id}`)
       let a = null
       if (mod && e.key.toLowerCase() === 'b') a = find('bold')
+      else if (mod && !e.shiftKey && e.key.toLowerCase() === 'i') a = find('italic')
       else if (mod && e.shiftKey && e.key.toLowerCase() === 'h') a = find('focus')
       else if (e.altKey && e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowLeft')) a = t.kind === 'cells' && e.key === 'ArrowLeft' ? acts.find((x) => x.id === 'col-move-earlier') : find('move-earlier')
       else if (e.altKey && e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowRight')) a = t.kind === 'cells' && e.key === 'ArrowRight' ? acts.find((x) => x.id === 'col-move-later') : find('move-later')

@@ -1,6 +1,6 @@
 /* The doc editor's schema: exactly what the format can hold, drawn as the read view draws it (section.doc-sec > h2 +
    div.sec-body), so doc.css and components.css apply unchanged. Every container says what the Block union says it may
-   hold, and nothing the file cannot write is offered: no italic, no code marks, no hard breaks, one quote text. */
+   hold, and nothing the file cannot write is offered: no code marks, no hard breaks, one quote text. */
 import { InputRule, Mark, markInputRule, Node, textblockTypeInputRule } from '@tiptap/core'
 import { Fragment, type DOMOutputSpec } from '@tiptap/pm/model'
 import { ChevronDown } from 'lucide'
@@ -28,6 +28,14 @@ const span = (name: string, cls: string, rule?: RegExp, key?: string) => Mark.cr
 export const Focus = span('focus', 'hl-focus', /(?:\[\[)([^\]]+)(?:\]\])$/, 'Mod-Shift-h')
 export const Neg = span('neg', 'hl-neg', /(?:\[-)([^\]]+?)(?:-\])$/)
 export const Pos = span('pos', 'hl-pos', /(?:\[\+)([^\]]+?)(?:\+\])$/)
+/** Italic, written `*words*` in the file. Typed `*words*` (not `**`) becomes it at once; ⌘I toggles it. */
+export const Italic = Mark.create({
+  name: 'italic',
+  parseHTML: () => [{ tag: 'em' }, { tag: 'i' }],
+  renderHTML: () => ['em', 0],
+  addInputRules() { return [markInputRule({ find: /(?:^|[^*\w])\*([^*\s](?:[^*]*[^*\s])?)\*$/, type: this.type })] },
+  addKeyboardShortcuts() { return { 'Mod-i': () => this.editor.commands.toggleMark('italic') } },
+})
 
 // The title is the doc's name (the sidebar, the breadcrumb, the doc list): plain words.
 export const DocTitle = Node.create({ name: 'docTitle', content: 'inline*', marks: '', defining: true, parseHTML: () => [{ tag: 'h1.doc-title' }], renderHTML: () => ['h1', { class: 'doc-title' }, 0] })
@@ -84,7 +92,7 @@ export const Section = Node.create({
 /** The base nodes and marks, in the shape of the Block union. */
 export const schemaExtensions = () => [
   Document.extend({ content: 'docTitle docSubtitle block* section*' }),
-  Paragraph, Text, Bold, Focus, Neg, Pos,
+  Paragraph, Text, Bold, Italic, Focus, Neg, Pos,
   Link.configure({ autolink: false, linkOnPaste: false, openOnClick: false, isAllowedUri: (url) => LINK_URI.test(url), HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' } }).extend({
     // `[words](address)`, typed, becomes the link at once.
     addInputRules() {

@@ -4,15 +4,16 @@
    fromProse is toProse's inverse; a block the editor did not change comes back as the very Block it started from, so
    opening a doc and saving it writes the same file. */
 import { parse, serialize, type Char, type Mark } from '../slides/markup.js'
+import { emphasis } from '../slides/emphasis.js'
 import type { Block, ListBlock } from './types.js'
 
 export interface ProseMark { type: string; attrs?: { href: string } }
 export interface ProseNode { type: string; attrs?: Record<string, unknown>; content?: ProseNode[]; text?: string; marks?: ProseMark[] }
 export interface Head { title: string; subtitle: string; blocks: Block[] }
 
-const MARK: Record<string, Mark> = { bold: 'b', focus: 'f', neg: 'neg', pos: 'pos' }
-const NAME: Record<string, string> = { b: 'bold', f: 'focus', neg: 'neg', pos: 'pos' }
-const ORDER = ['bold', 'focus', 'neg', 'pos', 'link']
+const MARK: Record<string, Mark> = { bold: 'b', italic: 'i', focus: 'f', neg: 'neg', pos: 'pos' }
+const NAME: Record<string, string> = { b: 'bold', i: 'italic', f: 'focus', neg: 'neg', pos: 'pos' }
+const ORDER = ['bold', 'italic', 'focus', 'neg', 'pos', 'link']
 
 /** Markup as text nodes: a run of characters with the same marks is one node. */
 export function inline(markup: string): ProseNode[] {
@@ -115,13 +116,20 @@ export function fromProse(doc: ProseNode, originals: readonly Block[] = []): Hea
   return { title: title ? textOf(title) : '', subtitle: subtitle ? textOf(subtitle) : '', blocks }
 }
 
-const TOKENS = /\*\*.+?\*\*|\[\[.+?\]\]|\[-.+?-\]|\[\+.+?\+\]|\[[^\][]+\]\((?:https?:\/\/[^\s)]+|#[\w-]+)\)/
+const TOKENS = /\[\[.+?\]\]|\[-.+?-\]|\[\+.+?\+\]|\[[^\][]+\]\((?:https?:\/\/[^\s)]+|#[\w-]+)\)/
+
+/** The first piece of `text` the file would read as formatting: paired stars (bold, italic) or a token. */
+const literalIn = (text: string): string | null => {
+  const e = emphasis(text).sort((a, b) => a.open[0] - b.open[0])[0], m = text.match(TOKENS)
+  if (e && (!m || e.open[0] <= (m.index ?? 0))) return text.slice(e.open[0], e.close[1])
+  return m ? m[0] : null
+}
 
 /** The first words typed as plain text that the file would read as formatting (the format has no escape for these), or
     null. The editor turns `**x**` and `[[x]]` into marks as they are typed; this is for the rest. */
 export function literalMarkup(doc: ProseNode): string | null {
   const walk = (n: ProseNode): string | null => {
-    if (n.type === 'text') return !n.marks?.length && n.text && TOKENS.test(n.text) ? (n.text.match(TOKENS) as RegExpMatchArray)[0] : null
+    if (n.type === 'text') return !n.marks?.length && n.text ? literalIn(n.text) : null
     if (n.type === 'figure') return null
     for (const c of n.content ?? []) { const r = walk(c); if (r) return r }
     return null

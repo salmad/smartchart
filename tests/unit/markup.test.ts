@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest'
-import { applyText, hasMark, parse, plainOf, serialize, toggle } from '@/engine/slides/markup'
+import { applyText, hasMark, parse, plainOf, serialize, toggle, type Char, type Mark } from '@/engine/slides/markup'
 import { md } from '@/engine/components/text'
 import { STARTERS } from '@/engine/starters'
 import type { Slide } from '@/engine/types'
@@ -85,4 +85,46 @@ test('a link keeps its address through hand editing, and only its words count as
   expect(serialize(parse(m))).toBe(m)
   expect(applyText(m, 'ONS, FCA reports 2026')).toBe('ONS, [FCA reports](https://fca.org.uk/r?a=1) 2026')
   expect(applyText(m, 'Source, FCA report 2026')).toBe('Source, [FCA report](https://fca.org.uk/r?a=1) 2026')
+})
+
+test('italics: *x* is the italic mark, ***x*** is bold and italic, and a lone or spaced * stays text', () => {
+  expect(parse('a *b* c').find((c) => c.ch === 'b')?.marks).toEqual(['i'])
+  expect(plainOf('a *b* c')).toBe('a b c')
+  expect(serialize(parse('***x***'))).toBe('***x***')
+  expect(parse('***x***')[0].marks).toEqual(['b', 'i'])
+  expect(serialize(parse('**bold** and *it*'))).toBe('**bold** and *it*')
+  expect(md('*x*')).toBe('<em>x</em>')
+  expect(md('***x***')).toBe('<em><strong>x</strong></em>')
+  expect(md('a*b*c')).toBe('a<em>b</em>c')
+  expect(md('**a** *b*')).toBe('<strong>a</strong> <em>b</em>')
+  for (const s of ['2 * 3 * 4', '5*', '* not this *', 'file_name_here', '_under_']) {
+    expect(md(s)).toBe(s)
+    expect(plainOf(s)).toBe(s)
+  }
+})
+
+test('italics toggle over a range like bold', () => {
+  expect(toggle('make it lean', 5, 7, 'i')).toBe('make *it* lean')
+  expect(hasMark('make *it* lean', 5, 7, 'i')).toBe(true)
+  expect(toggle('make *it* lean', 5, 7, 'i')).toBe('make it lean')
+})
+
+test('any mix of bold and italic over words reads back as written', () => {
+  let seed = 7
+  const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n }
+  const sets: Mark[][] = [[], ['b'], ['i'], ['b', 'i']]
+  for (let t = 0; t < 500; t++) {
+    const chars: Char[] = []
+    const words = 1 + rnd(5)
+    for (let w = 0; w < words; w++) {
+      const marks = sets[rnd(4)], word = 'abcde'.slice(0, 1 + rnd(4))
+      for (const ch of word) chars.push({ ch, marks })
+      if (w < words - 1) { const gap = rnd(3) === 0 ? marks : []; chars.push({ ch: ' ', marks: gap }) }
+    }
+    const back = parse(serialize(chars))
+    expect(back.map((c) => c.ch).join('')).toBe(chars.map((c) => c.ch).join(''))
+    // A space at the edge of a run is written outside it; every letter keeps exactly its marks.
+    const letters = (cs: Char[]) => cs.flatMap((c) => (c.ch === ' ' ? [] : [c.marks.join('+')]))
+    expect(letters(back)).toEqual(letters(chars))
+  }
 })

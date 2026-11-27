@@ -20,6 +20,8 @@
 .style-pitch      { --t-size: 150px; --body: 38px; --pull: 50px; --lbl: 30px; --lbl-s: 24px; }
 /* ═════════════ Reset and text ═════════════ */
 .slide, .slide *, .fig, .fig * { box-sizing: border-box; margin: 0; padding: 0; }
+/* Italic correction: a slanted run leans into the space after it, so it ends with a hair more room. */
+.slide em, .fig em { padding-inline-end: .06em; }
 /* A link reads as the text around it does, underlined, with a small arrow; it is live only where the slide is shown whole.
    The arrow is inline whatever the host page's reset says about svg. */
 .slide a, .fig a { color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; pointer-events: none; }

@@ -1,5 +1,6 @@
 /* Dev review page: every example (or the stress deck) in both styles, validated and measured for overflow.
    Query: style=both|consulting|pitch, theme=ink|paper, stress=1, only=<index>, full=1. Sets window.__fit. */
+import '@/fonts.css'
 import '@/engine/slides/slides.css'
 import { MENU, catalogue, describe, validateDeck } from '@/engine/slides/schema'
 import { contexts, mountSlide } from '@/engine/slides/render'
@@ -96,5 +97,5 @@ document.querySelectorAll<HTMLElement>('.seg').forEach((seg) => seg.querySelecto
   render()
 })))
 // Load every face before measuring; otherwise charts and headlines lay out in the fallback font.
-void Promise.all(['800 100px Archivo', '900 100px Archivo', '400 30px Geist', '600 30px Geist', "500 20px 'Geist Mono'"].map((f) => document.fonts.load(f)))
+void Promise.all(['800 100px Archivo', '900 100px Archivo', '400 30px Geist', '600 30px Geist', 'italic 400 30px Geist', 'italic 600 30px Geist', 'italic 800 100px Archivo', "500 20px 'Geist Mono'"].map((f) => document.fonts.load(f)))
   .then(() => document.fonts.ready).then(render)
