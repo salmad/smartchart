@@ -2,6 +2,7 @@
    data attributes hand editing reads. Shared by slides and docs. */
 
 import { emphasisHTML } from "../slides/emphasis.js";
+import { iconSVG } from "./icons.js";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 export const esc = (s: unknown): string => String(s).replace(/[&<>"]/g, (c) => ENTITIES[c]);
@@ -23,6 +24,29 @@ function linkWords(label: string, tail: string): string {
   const cut = label.search(/\S+\s*$/)
   return `${label.slice(0, cut)}<span class="nw">${label.slice(cut)}${tail}</span>`
 }
+/** A bare web address in prose: not a written link's address (`](`) or label (`[`), not inside a word or a path, and
+    without the punctuation that ends a sentence after it. Brackets around it stay outside. */
+export const BARE_URL = /(?<!\]\(|\[|[\w/])https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"]/g;
+const PAGE = /^\/(d|r|doc)\/([\w-]+)\/?$/, KIND: Record<string, string> = { d: "deck", r: "roadmap", doc: "doc" };
+/** A bare address drawn as a pill: a link icon, the host without www and at most 28 characters of the path. An address
+    of a page in this app (`origin`) names it in data-page (kind:id), so the doc can show the page's name. */
+export function renderPill(href: string, origin: string | undefined = globalThis.location?.origin): string {
+  let shown = href, page = "";
+  try {
+    const u = new URL(href), path = `${u.pathname === "/" ? "" : u.pathname}${u.search}${u.hash}`;
+    const cut = path.length > 28 ? `${path.slice(0, 28).replace(/\/+$/, "")}…` : path;
+    shown = `${u.host.replace(/^www\./, "")}${cut}`;
+    const m = origin && u.origin === origin ? u.pathname.match(PAGE) : null;
+    if (m) page = ` data-page="${KIND[m[1]]}:${esc(m[2])}"`;
+  } catch { /* not a URL a browser reads: the address as written */ }
+  return `<a class="pill" href="${esc(href)}" title="${esc(href)}" target="_blank" rel="noopener noreferrer"${page}>${iconSVG("link-2")}<span class="pill-t">${esc(shown)}</span></a>`;
+}
+/** A doc's prose: md, with each bare address drawn as a pill. Slides and figures keep md. */
+export const prose = (s: unknown): string => {
+  const urls: string[] = [];
+  const marked = String(s).replace(BARE_URL, (u) => `\uE000${urls.push(u) - 1}\uE000`);
+  return urls.length ? md(marked).replace(/\uE000(\d+)\uE000/g, (_, i: string) => renderPill(urls[Number(i)])) : md(s);
+};
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 /** Display text: hyphenated compounds ("5-hospital", "well-known") never break at the hyphen. Text only, not tags. */
 export const display = (s: string) => md(s).split(/(<[^>]+>)/).map((part) => (part.startsWith("<") ? part

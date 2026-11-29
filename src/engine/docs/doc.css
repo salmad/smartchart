@@ -17,6 +17,9 @@
 @media (min-width: 1180px) {
   :is(.doc-body, .sec-body) > p,
   :is(.doc-body, .sec-body) > blockquote p { text-align: justify; hyphens: auto; }
+  /* A link pill never breaks, so a justified line before it opens wide gaps: such a paragraph sets flush left. */
+  :is(.doc-body, .sec-body) > p:has(.pill),
+  :is(.doc-body, .sec-body) > blockquote p:has(.pill) { text-align: left; }
 }
 .doc *, .doc *::before, .doc *::after { box-sizing: border-box; }
 .doc-head, .doc-body { grid-column: 2; min-width: 0; }
@@ -54,6 +57,17 @@
 :where(.doc) a:not(.fig *):hover { text-decoration-color: currentColor; }
 :where(.doc) a:not(.fig *) .ext { display: inline-block; width: .8em; height: .8em; margin-left: .25em; vertical-align: -.05em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .doc-sec > h2 > a { text-decoration: none; }
+/* A bare address: a quiet pill with a link icon and the site, never link-blue. The editor draws the same element. */
+.doc .pill {
+  display: inline-flex; align-items: center; gap: 5px; height: 22px; max-width: 100%; padding: 0 7px 0 6px; vertical-align: -.3em;
+  border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--fg) 4%, var(--bg));
+  color: var(--fg); font: 400 .9em/1 var(--text); text-decoration: none; white-space: nowrap;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+.doc .pill:hover { background: color-mix(in srgb, var(--fg) 8%, var(--bg)); }
+.doc .pill:focus-visible, .doc .pill.ProseMirror-selectednode { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 45%, transparent); }
+.doc .pill svg { flex: none; width: 13px; height: 13px; fill: none; stroke: var(--muted); stroke-linecap: round; stroke-linejoin: round; }
+.doc .pill-t { overflow: hidden; text-overflow: ellipsis; }
 .doc-list { padding: 0; list-style: none; display: grid; gap: 8px; }
 ul.doc-list > li { position: relative; padding-left: 28px; }
 ul.doc-list > li::before { content: "—"; position: absolute; left: 0; color: var(--muted); }

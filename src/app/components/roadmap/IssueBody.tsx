@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { parseDoc } from '@/engine/docs/parse'
 import { serializeDoc } from '@/engine/docs/serialize'
 import { loadFaces, mountDoc } from '@/engine/docs/mount'
+import { onPageNames, pageName } from '@/app/pageNames'
 import type { Doc } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
 import type { RoadmapRepo } from '@/app/roadmaps'
@@ -44,11 +45,12 @@ export function IssueBody({ roadmapId, issueId, issueTitle, body, bodyRev, canEd
   useEffect(() => {
     if (editing || empty) return
     let go = true
-    let mounted: { destroy(): void } | null = null
+    let mounted: ReturnType<typeof mountDoc> | null = null
+    const off = onPageNames(() => mounted?.names())
     void loadFaces().then(() => {
-      if (go && page.current) mounted = mountDoc(page.current, drawn, docId)
+      if (go && page.current) mounted = mountDoc(page.current, drawn, docId, pageName)
     })
-    return () => { go = false; mounted?.destroy() }
+    return () => { go = false; off(); mounted?.destroy() }
   }, [drawn, editing, empty, docId])
 
   useEffect(() => {

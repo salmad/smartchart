@@ -76,3 +76,18 @@ test('the italic mark is the editor\'s italic, and back to *x*', () => {
   ])
   expect(markupOf(nodes)).toBe('a *b* ***c***')
 })
+
+test('a bare URL is one urlPill node in the editor and the bare URL again in the file', () => {
+  const nodes = inline('Read https://x.com/r now.')
+  expect(nodes).toEqual([{ type: 'text', text: 'Read ' }, { type: 'urlPill', attrs: { href: 'https://x.com/r' } }, { type: 'text', text: ' now.' }])
+  expect(markupOf(nodes)).toBe('Read https://x.com/r now.')
+  // A written link is a link mark, never a pill.
+  expect(inline('[r](https://x.com/r)').some((n) => n.type === 'urlPill')).toBe(false)
+  const doc: Doc = { title: 'T', blocks: [{ type: 'paragraph', text: 'See (https://x.com/a), then **https://x.com/b**.' }] }
+  expect(roundTrip(doc, false)).toEqual(doc)
+})
+
+test('a title or heading keeps a bare URL as text, as the read view draws it', () => {
+  const p = toProse({ title: 'T https://x.com/t', subtitle: '', blocks: [{ type: 'heading', level: 2, id: 'h', text: 'At https://x.com/h' }, { type: 'heading', level: 3, id: 'g', text: 'https://x.com/g' }] })
+  expect(JSON.stringify(p)).not.toContain('urlPill')
+})

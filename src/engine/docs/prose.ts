@@ -5,6 +5,7 @@
    opening a doc and saving it writes the same file. */
 import { parse, serialize, type Char, type Mark } from '../slides/markup.js'
 import { emphasis } from '../slides/emphasis.js'
+import { BARE_URL } from '../components/text.js'
 import type { Block, ListBlock } from './types.js'
 
 export interface ProseMark { type: string; attrs?: { href: string } }
@@ -15,14 +16,32 @@ const MARK: Record<string, Mark> = { bold: 'b', italic: 'i', focus: 'f', neg: 'n
 const NAME: Record<string, string> = { b: 'bold', i: 'italic', f: 'focus', neg: 'neg', pos: 'pos' }
 const ORDER = ['bold', 'italic', 'focus', 'neg', 'pos', 'link']
 
-/** Markup as text nodes: a run of characters with the same marks is one node. */
-export function inline(markup: string): ProseNode[] {
-  const out: ProseNode[] = []
+const marksOf = (c: Char): ProseMark[] => c.marks.map((m) => (m.startsWith('link:') ? { type: 'link', attrs: { href: m.slice(5) } } : { type: NAME[m] }))
+
+/** The bare addresses among `chars` (components/text.ts BARE_URL): start → end, each one address under one set of marks
+    and no link, as the read view draws a pill. */
+function pills(chars: Char[]): Map<number, number> {
+  const text = chars.map((c) => c.ch).join(''), out = new Map<number, number>()
+  for (const m of text.matchAll(BARE_URL)) {
+    const from = m.index ?? 0, to = from + m[0].length, run = chars.slice(from, to), key = run[0].marks.join()
+    if (run.every((c) => c.marks.join() === key && !c.marks.some((x) => x.startsWith('link:')))) out.set(from, to)
+  }
+  return out
+}
+
+/** Markup as text nodes: a run of characters with the same marks is one node, and in prose (not a title or heading,
+    as the read view draws them) a bare address one urlPill. */
+export function inline(markup: string, withPills = true): ProseNode[] {
+  const out: ProseNode[] = [], chars = parse(markup), at = withPills ? pills(chars) : new Map<number, number>()
   let last = ''
-  for (const c of parse(markup)) {
-    const marks: ProseMark[] = c.marks.map((m) => (m.startsWith('link:') ? { type: 'link', attrs: { href: m.slice(5) } } : { type: NAME[m] }))
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i], marks = marksOf(c), end = at.get(i)
+    if (end !== undefined) {
+      out.push({ type: 'urlPill', attrs: { href: chars.slice(i, end).map((x) => x.ch).join('') }, ...(marks.length ? { marks } : {}) })
+      last = ''; i = end - 1; continue
+    }
     const key = JSON.stringify(marks), prev = out[out.length - 1]
-    if (prev && key === last) prev.text += c.ch
+    if (prev && prev.type === 'text' && key === last) prev.text += c.ch
     else { out.push({ type: 'text', text: c.ch, ...(marks.length ? { marks } : {}) }); last = key }
   }
   return out
@@ -34,7 +53,7 @@ export function markupOf(nodes: readonly ProseNode[] | undefined): string {
   for (const n of nodes ?? []) {
     const marks = [...(n.marks ?? [])].sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type))
       .map((m): Mark => (m.type === 'link' ? `link:${m.attrs?.href ?? ''}` : MARK[m.type]))
-    for (const ch of n.text ?? '') chars.push({ ch, marks })
+    for (const ch of n.type === 'urlPill' ? String(n.attrs?.href ?? '') : n.text ?? '') chars.push({ ch, marks })
   }
   return serialize(chars)
 }
@@ -49,7 +68,7 @@ const list = (l: ListBlock): ProseNode => ({
 export function toNode(b: Block, key: () => string): ProseNode {
   switch (b.type) {
     case 'paragraph': return para(b.text)
-    case 'heading': return { type: 'heading', attrs: { level: 3, id: b.id }, ...(b.text ? { content: inline(b.text) } : {}) }
+    case 'heading': return { type: 'heading', attrs: { level: 3, id: b.id }, ...(b.text ? { content: inline(b.text, false) } : {}) }
     case 'bullets': case 'numbered': return list(b)
     case 'quote': return { type: 'blockquote', content: [para(b.text)] }
     case 'divider': return { type: 'horizontalRule' }
@@ -61,14 +80,14 @@ export function toNode(b: Block, key: () => string): ProseNode {
 export function toProse(d: Head, keyFor?: (b: Block) => string | undefined): ProseNode {
   let n = 0
   const fresh = () => `f${++n}`, content: ProseNode[] = [
-    { type: 'docTitle', ...(d.title ? { content: inline(d.title) } : {}) },
-    { type: 'docSubtitle', ...(d.subtitle ? { content: inline(d.subtitle) } : {}) },
+    { type: 'docTitle', ...(d.title ? { content: inline(d.title, false) } : {}) },
+    { type: 'docSubtitle', ...(d.subtitle ? { content: inline(d.subtitle, false) } : {}) },
   ]
   let body: ProseNode[] | null = null
   for (const b of d.blocks) {
     if (b.type === 'heading' && b.level === 2) {
       body = []
-      content.push({ type: 'section', content: [{ type: 'sectionHead', attrs: { id: b.id }, ...(b.text ? { content: inline(b.text) } : {}) }, { type: 'sectionBody', content: body }] })
+      content.push({ type: 'section', content: [{ type: 'sectionHead', attrs: { id: b.id }, ...(b.text ? { content: inline(b.text, false) } : {}) }, { type: 'sectionBody', content: body }] })
     } else (body ?? content).push(toNode(b, () => keyFor?.(b) ?? fresh()))
   }
   return { type: 'doc', content }
@@ -101,7 +120,7 @@ export function fromNode(n: ProseNode): Block {
 
 /** `originals` are the blocks the editor opened with: a node that is what one of them draws as gives that block back. */
 export function fromProse(doc: ProseNode, originals: readonly Block[] = []): Head {
-  const pool = new Map<string, Block[]>(), key = (b: Block, k: () => string) => same(b.type === 'heading' && b.level === 2 ? { type: 'sectionHead', attrs: { id: b.id }, ...(b.text ? { content: inline(b.text) } : {}) } : toNode(b, k))
+  const pool = new Map<string, Block[]>(), key = (b: Block, k: () => string) => same(b.type === 'heading' && b.level === 2 ? { type: 'sectionHead', attrs: { id: b.id }, ...(b.text ? { content: inline(b.text, false) } : {}) } : toNode(b, k))
   for (const o of originals) { const s = key(o, () => ''), q = pool.get(s) ?? []; q.push(o); pool.set(s, q) }
   const reuse = (n: ProseNode, make: () => Block): Block => { const q = pool.get(same(n)); return q?.length ? (q.shift() as Block) : make() }
   const [title, subtitle, ...rest] = doc.content ?? []

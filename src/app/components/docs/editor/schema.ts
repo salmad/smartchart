@@ -13,6 +13,7 @@ import Link from '@tiptap/extension-link'
 import Blockquote from '@tiptap/extension-blockquote'
 import HorizontalRule from '@tiptap/extension-horizontal-rule'
 import { BulletList, ListItem, OrderedList } from '@tiptap/extension-list'
+import { UrlPill } from './pill'
 
 /** The format's own link addresses: http(s), or #id for a section. (LinkBox checks the same.) */
 export const LINK_URI = /^(https?:\/\/[^\s)]+|#[\w-]+)$/
@@ -92,7 +93,7 @@ export const Section = Node.create({
 /** The base nodes and marks, in the shape of the Block union. */
 export const schemaExtensions = () => [
   Document.extend({ content: 'docTitle docSubtitle block* section*' }),
-  Paragraph, Text, Bold, Italic, Focus, Neg, Pos,
+  Paragraph, Text, Bold, Italic, Focus, Neg, Pos, UrlPill,
   Link.configure({ autolink: false, linkOnPaste: false, openOnClick: false, isAllowedUri: (url) => LINK_URI.test(url), HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' } }).extend({
     // `[words](address)`, typed, becomes the link at once.
     addInputRules() {

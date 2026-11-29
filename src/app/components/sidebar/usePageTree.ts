@@ -8,6 +8,7 @@ import { loadExpanded, saveExpanded, withRefs } from './expanded'
 import { pathTo, visibleRows, withOpenDeck, type Row } from './flatten'
 import { pageList, type PageTree } from './pageTree'
 import { pageTreeFor } from './sharedTree'
+import { setPageNames } from '@/app/pageNames'
 
 interface Options {
   repo: PageRepo
@@ -59,6 +60,7 @@ export function usePageTree({ repo, workspaceId, viewer, open: openPage, deck, p
   const shown = useMemo(() => state.pages && workspaceId ? overlay(pageList(workspaceId), state.pages, ops) : state.pages, [state.pages, workspaceId, ops])
   useEffect(() => { if (account && workspaceId && shown) void cacheSet(account, pageList(workspaceId), shown) }, [account, workspaceId, shown])
   const pages = useMemo(() => shown && withOpenDeck(shown, liveDeck, parent), [shown, liveDeck, parent])
+  useEffect(() => { if (pages) setPageNames(pages) }, [pages])
 
   // The open page's branch is expanded when the list first arrives and whenever another page opens; after that the
   // viewer's own collapsing is left alone.

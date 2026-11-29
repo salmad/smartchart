@@ -3,6 +3,7 @@
    target, the contents marking where the reader is, and on a phone a figure that opens full size. */
 import type { Theme } from '../types.js'
 import { allocate } from '../slides/colours.js'
+import { iconSVG } from '../components/icons.js'
 import { alignHalves, drawIcons, fitPictures, fitValues, sizeTable, stackIcons } from '../components/fit.js'
 import { drawCharts } from '../components/charts/hosts.js'
 import { asSlide, canvas, figureCanvasHTML, FIG_MAX_H, isText, MIN_CANVAS, DOC_SCALE, tableWidth, widthOf } from './figure.js'
@@ -79,11 +80,27 @@ export function fitFigures(root: HTMLElement, blockOf: (frame: HTMLElement) => F
 const load = (key: string): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(key) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 const save = (key: string, ids: string[]) => { try { localStorage.setItem(key, JSON.stringify(ids)) } catch { /* private window: folds last this visit */ } }
 
-export function mountDoc(root: HTMLElement, doc: Doc, key: string): { destroy(): void } {
+/** A page of this app a link names: its kind and name, from the host's own list (the sidebar's). */
+export type PageName = (href: string) => { kind: 'deck' | 'doc' | 'roadmap'; name: string } | null
+const PAGE_ICON = { deck: 'presentation', doc: 'file-text', roadmap: 'gantt-chart' } as const
+
+/** A pill that points at a page of this app shows the page's icon and name; the address stays its link and its title.
+    The editor names its pills with the same function. */
+export function namePill(a: HTMLAnchorElement, pageName: PageName): void {
+  const page = a.dataset.page ? pageName(a.href) : null, text = a.querySelector('.pill-t')
+  if (!page || !text) return
+  a.querySelector('svg')?.replaceWith(document.createRange().createContextualFragment(iconSVG(PAGE_ICON[page.kind])))
+  text.textContent = page.name
+}
+const namePills = (root: HTMLElement, pageName: PageName) => root.querySelectorAll<HTMLAnchorElement>('a.pill[data-page]').forEach((a) => namePill(a, pageName))
+
+/** `names()` names the pills again, when the host's list of pages has changed. */
+export function mountDoc(root: HTMLElement, doc: Doc, key: string, pageName?: PageName): { destroy(): void; names(): void } {
   const theme = doc.theme ?? DEFAULT_THEME, store = `occam.doc.fold.${key}`
   const blocks = new Map(doc.blocks.flatMap((b) => (b.type === 'figure' ? [[b.id, b] as const] : [])))
   root.innerHTML = docHTML(doc)
   root.querySelectorAll<HTMLElement>('.fold').forEach(drawIcons)
+  if (pageName) namePills(root, pageName)
   const blockOf = (frame: HTMLElement) => blocks.get(frame.closest<HTMLElement>('.doc-fig')?.dataset.block ?? '') ?? null
 
   const sizes = fitFigures(root, blockOf, theme, doc.accent)
@@ -160,5 +177,5 @@ export function mountDoc(root: HTMLElement, doc: Doc, key: string): { destroy():
   window.addEventListener('scroll', onScroll, { passive: true })
   spy()
 
-  return { destroy() { sizes.disconnect(); root.removeEventListener('click', click); root.removeEventListener('keydown', esc); window.removeEventListener('scroll', onScroll); window.removeEventListener('beforeprint', toPaper); window.removeEventListener('afterprint', toScreen); if (frame) cancelAnimationFrame(frame) } }
+  return { names: () => { if (pageName) namePills(root, pageName) }, destroy() { sizes.disconnect(); root.removeEventListener('click', click); root.removeEventListener('keydown', esc); window.removeEventListener('scroll', onScroll); window.removeEventListener('beforeprint', toPaper); window.removeEventListener('afterprint', toScreen); if (frame) cancelAnimationFrame(frame) } }
 }

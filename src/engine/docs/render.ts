@@ -1,7 +1,7 @@
 /* Doc → the page as HTML: the head, the contents, the body with each ## section folding, figures on canvases. Pure
    (no DOM), so it is tested in node; mount.ts draws the charts, scales the canvases and wires the page. */
 import type { Theme } from '../types.js'
-import { esc, md } from '../components/text.js'
+import { esc, md, prose } from '../components/text.js'
 import { outlineTree, type OutlineSection } from './parse.js'
 import { codeFigureHTML, figureHTML } from './figure.js'
 import { checkKey, figureChecks } from './checks.js'
@@ -28,7 +28,7 @@ function badgeHTML(f: Extract<Block, { type: 'figure' }>): string {
 export function listHTML(l: ListBlock): string {
   const items = l.items.map((x, i) => {
     const under = l.nested?.[i] ? listHTML(l.nested[i] as ListBlock) : ''
-    return l.type === 'bullets' ? `<li>${md(x)}${under}</li>` : `<li><span>${md(x)}</span>${under}</li>`
+    return l.type === 'bullets' ? `<li>${prose(x)}${under}</li>` : `<li><span>${prose(x)}</span>${under}</li>`
   }).join('')
   return `<${l.type === 'bullets' ? 'ul' : 'ol'} class="doc-list">${items}</${l.type === 'bullets' ? 'ul' : 'ol'}>`
 }
@@ -39,9 +39,9 @@ export function blockHTML(b: Block, theme: Theme, at?: string): string {
   const named = at ? ` data-block="${esc(at)}"` : ''
   switch (b.type) {
     case 'heading': { const t = `h${b.level}`; return `<${t} id="${b.id}">${md(b.text)}</${t}>` }
-    case 'paragraph': return `<p${named}>${md(b.text)}</p>`
+    case 'paragraph': return `<p${named}>${prose(b.text)}</p>`
     case 'bullets': case 'numbered': return named ? listHTML(b).replace(/^<(ul|ol) /, `<$1${named} `) : listHTML(b)
-    case 'quote': return `<blockquote${named}><p>${md(b.text)}</p></blockquote>`
+    case 'quote': return `<blockquote${named}><p>${prose(b.text)}</p></blockquote>`
     case 'divider': return '<hr>'
     case 'code': return codeFigureHTML(b, theme)
     case 'figure': return figureHTML(b, theme, true, badgeHTML(b))

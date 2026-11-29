@@ -69,3 +69,40 @@ test('soft figure suggestions use a Could be better badge, not a check count', (
   expect(html).toMatch(/<summary>Could be better<\/summary>/)
   expect(html).toMatch(/offer a CAGR/)
 })
+
+/* Links: a bare address in a doc's prose is a pill; written links, slides and figures keep their own drawing. */
+test('a bare URL in prose is one pill, the full stop after it outside', async () => {
+  const { prose } = await import('@/engine/components/text')
+  const h = prose('see https://github.com/salmad/smartchart.')
+  expect(h.match(/<a class="pill"/g)).toHaveLength(1)
+  expect(h).toContain('href="https://github.com/salmad/smartchart"')
+  expect(h).toMatch(/<\/a>\.$/)
+  expect(h).toContain('github.com/salmad/smartchart')
+})
+test('brackets around a bare URL stay outside the pill; a written link stays a plain link', async () => {
+  const { prose } = await import('@/engine/components/text')
+  expect(prose('(https://x.com/a)')).toMatch(/^\(<a class="pill" href="https:\/\/x\.com\/a"[^]*<\/a>\)$/)
+  const link = prose('[words](https://x.com)')
+  expect(link).not.toContain('pill')
+  expect(link).toContain('href="https://x.com"')
+})
+test('slides (md) leave a bare URL as text', async () => {
+  const { md } = await import('@/engine/components/text')
+  expect(md('see https://x.com/a')).toBe('see https://x.com/a')
+})
+test('a pill shows the host without www and a path cut to 28 characters; an Occam page carries data-page', async () => {
+  const { renderPill } = await import('@/engine/components/text')
+  const p = renderPill('https://www.example.com/a/very/long/path/that/goes/on/and/on', 'https://app.test')
+  expect(p).toContain('target="_blank"'); expect(p).toContain('rel="noopener noreferrer"')
+  expect(p).toContain('lucide-link-2')
+  expect(p).toContain('example.com/a/very/long/path/that/goes…')
+  expect(p).toContain('<span class="pill-t">example.com/')
+  expect(p).not.toContain('data-page')
+  expect(renderPill('https://app.test/doc/doc_1', 'https://app.test')).toContain('data-page="doc:doc_1"')
+  expect(renderPill('https://app.test/r/rm_1', 'https://app.test')).toContain('data-page="roadmap:rm_1"')
+  expect(renderPill('https://other.test/d/x', 'https://app.test')).not.toContain('data-page')
+})
+test('doc paragraphs draw pills; headings do not', () => {
+  const h = docHTML({ title: 'T', blocks: [{ type: 'paragraph', text: 'Read https://x.com/r now.' }, { type: 'heading', level: 3, id: 'h', text: 'At https://x.com/h' }] })
+  expect(h.match(/class="pill"/g)).toHaveLength(1)
+})

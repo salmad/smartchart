@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type React
 import type { DocComment } from '@/engine/comments'
 import { parseDoc } from '@/engine/docs/parse'
 import { loadFaces, mountDoc } from '@/engine/docs/mount'
+import { onPageNames, pageName } from '@/app/pageNames'
 import { serializeDoc } from '@/engine/docs/serialize'
 import { describeDocDiff, docFrom } from '@/engine/docs/versions'
 import { plainOf } from '@/engine/slides/markup'
@@ -146,10 +147,11 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
   // The read view, drawn from the doc shown (a version, while one is previewed); again after each save.
   useEffect(() => {
     if (!record || !drawn || editing) return
-    let go = true, mounted: { destroy(): void } | null = null
+    let go = true, mounted: ReturnType<typeof mountDoc> | null = null
+    const off = onPageNames(() => mounted?.names())
     // Figures measure text, as slides do: the fonts first.
-    void loadFaces().then(() => { if (go && page.current) { mounted = mountDoc(page.current, drawn, record.id); setPageEl(page.current); setBodyEl(page.current.querySelector<HTMLElement>('.doc-body')) } })
-    return () => { go = false; mounted?.destroy() }
+    void loadFaces().then(() => { if (go && page.current) { mounted = mountDoc(page.current, drawn, record.id, pageName); setPageEl(page.current); setBodyEl(page.current.querySelector<HTMLElement>('.doc-body')) } })
+    return () => { go = false; off(); mounted?.destroy() }
   }, [record, drawn, editing])
   // The page redrawn gives a ring a new element to wear.
   useEffect(() => {

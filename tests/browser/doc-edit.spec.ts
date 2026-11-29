@@ -122,6 +122,44 @@ test('a pasted Markdown pipe table becomes a table figure, saved as one', async 
   await expect(page.locator('.doc table td').filter({ hasText: '£29' })).toHaveCount(1)
 })
 
+test('a URL pasted over words links them; pasted on an empty line it is one pill', async ({ page }) => {
+  await seed(page, DOC.replace('First paragraph here.', 'Read the report.'))
+  await edit(page)
+  await para(page).click()
+  // "report" alone is selected: the full stop stays out.
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowLeft')
+  for (let i = 0; i < 'report'.length; i++) await page.keyboard.press('Shift+ArrowLeft')
+  // The editor reads a selection on the browser's selectionchange: a real paste comes long after it.
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  await paste(page, 'https://x.com/r')
+  await expect(para(page).locator('a[href="https://x.com/r"]')).toHaveText(/^report\u2060?$/)
+  // The cursor is after the linked words; past the full stop, then a new line.
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  await paste(page, 'https://x.com/r')
+  await expect(page.locator('.doc-editing .pill')).toHaveCount(1)
+  await page.keyboard.press(`${mod}+s`)
+  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible()
+  const text = (await saved(page)).text
+  expect(text).toContain('[report](https://x.com/r)')
+  expect(text).toMatch(/^https:\/\/x\.com\/r$/m)
+  await expect(page.locator('.doc .pill')).toHaveCount(1)
+  await expect(page.locator('.doc .pill')).toHaveAttribute('href', 'https://x.com/r')
+})
+
+test('one Backspace removes a pill', async ({ page }) => {
+  await seed(page, DOC.replace('First paragraph here.', 'See https://x.com/r'))
+  await edit(page)
+  await expect(page.locator('.doc-editing .pill')).toHaveCount(1)
+  await para(page).click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Backspace')
+  await expect(page.locator('.doc-editing .pill')).toHaveCount(0)
+  await expect(para(page)).toHaveText('See ')
+})
+
 test('bold, and a link from ⌘K', async ({ page }) => {
   await seed(page)
   await edit(page)
