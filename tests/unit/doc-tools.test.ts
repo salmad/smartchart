@@ -179,6 +179,33 @@ describe('a write returns what changed, the doc’s shape and every problem', ()
   })
 })
 
+describe('create_doc takes the whole doc as Markdown', () => {
+  const pipe = [`| ${Array.from({ length: 7 }, (_, j) => (j ? `Measure ${j}` : 'Market')).join(' | ')} |`, `|${' --- |'.repeat(7)}`,
+    ...Array.from({ length: 25 }, (_, i) => `| ${Array.from({ length: 7 }, (_, j) => (j ? `${(i + 1) * j}` : `Market ${i + 1}`)).join(' | ')} |`)].join('\n')
+  const markdown = ['## Where we stand', 'Issuers compete on _speed_ more than price.', '- Speed\n- Price', '## The markets', pipe].join('\n\n')
+
+  it('one call makes every block, checked over the whole doc', async () => {
+    const { ok } = world()
+    const r = await ok('create_doc', { title: 'Markets', markdown }) as { docId: string; links: unknown; blocks: Blocks; count: number; suggestions?: string[] }
+    expect(r.blocks.map((b) => b.kind ?? b.type)).toEqual(['heading', 'paragraph', 'bullets', 'heading', 'table'])
+    expect(r.count).toBe(5)
+    expect(r.links).toEqual({ edit: `https://app.test/doc/${r.docId}` })
+    // The _italic_ in block 2 is a readability problem, reported at once.
+    expect((r.suggestions ?? []).some((x) => x.startsWith(`${r.blocks[1].blockId}:`))).toBe(true)
+    const got = await ok('get_doc', { docId: r.docId }) as { blocks: Blocks; markdown: string }
+    expect(got.blocks).toHaveLength(5)
+    roundTrips(got.markdown)
+  })
+
+  it('a bad line is refused by its line in the Markdown, and no doc is made', async () => {
+    const { call, ok } = world()
+    const r = await call('create_doc', { title: 'Bad', markdown: 'Intro.\n\n# A title heading' })
+    expect(r.ok).toBe(false)
+    if (!r.ok) { expect(r.error.code).toBe('bad_input'); expect(r.error.message).toContain('line 3') }
+    expect((await ok('list_docs', {}) as { docs: unknown[] }).docs).toHaveLength(0)
+  })
+})
+
 describe('guide and templates for docs', () => {
   it('get_guide doc, list_templates doc and get_template doc', async () => {
     const { ok } = world()
