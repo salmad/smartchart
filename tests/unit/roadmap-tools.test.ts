@@ -111,6 +111,9 @@ describe('roadmap tools', () => {
     const q = await ok('get_issue', { roadmapId, issueId: 'q' })
     expect(q).toMatchObject({ parentId: 'p' })
     expect(await ok('get_issue', { roadmapId, issueId: 'p' })).toMatchObject({ status: 'done' })
+    const made = await ok('create_issues', { roadmapId, issues: [{ ref: 'c', title: 'Child', parent: 'PLN-1' }], request: 'a child under PLN-1' })
+    const child = (made.created as { issueId: string }[])[0]
+    expect(await ok('get_issue', { roadmapId, issueId: child.issueId })).toMatchObject({ parentId: 'p' })
   })
 
   it('list_changes returns rows since the date and rejects a bad since', async () => {

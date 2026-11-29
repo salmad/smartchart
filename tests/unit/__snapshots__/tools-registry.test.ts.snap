@@ -1705,7 +1705,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": false,
       "title": "Create issues",
     },
-    "description": "Add one or more issues in a single transaction. Each item needs a unique ref (your key for this call), a title, and optionally status, assignee, start, due, sprint (any date inside the sprint), field values, and parent (an existing issue id or another item's ref). Sub-issues do not inherit field values unless you set them. Returns created refs with issue ids and keys.",
+    "description": "Add one or more issues in a single transaction. Each item needs a unique ref (your key for this call), a title, and optionally status, assignee, start, due, sprint (any date inside the sprint), field values, and parent (an existing issue id or key, or another item's ref). Sub-issues do not inherit field values unless you set them. Returns created refs with issue ids and keys.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

@@ -2,8 +2,9 @@
 import type { IssueProps } from '../roadmaps/ops.js'
 import { keyOf } from '../roadmaps/fields.js'
 import { ISSUE_CYCLE, NO_ISSUE } from '../roadmaps/tree.js'
-import { STATUSES, type FieldValue, type Issue, type Status } from '../roadmaps/types.js'
+import { STATUSES, type FieldValue, type Issue, type Roadmap, type Status } from '../roadmaps/types.js'
 import { ISSUE_ID, loaded, requireRequest } from './roadmap-input.js'
+import { resolveIssueId } from './roadmap-view.js'
 import { DESTRUCTIVE, ToolError, WRITE, tool, type JsonSchema, type ToolContext } from './types.js'
 
 const REF = /^[\w-]{1,64}$/
@@ -87,13 +88,15 @@ function propsFromCreate(item: CreateItem): IssueProps | undefined {
   return any ? props : undefined
 }
 
-function resolveParent(parent: string | null | undefined, refToId: Map<string, string>, refs: Set<string>, issues: readonly Issue[]): string | null {
+function resolveParent(parent: string | null | undefined, refToId: Map<string, string>, refs: Set<string>, roadmap: Roadmap, issues: readonly Issue[]): string | null {
   if (parent === undefined || parent === null) return null
   if (refs.has(parent)) {
     const id = refToId.get(parent)
     if (id) return id
   }
-  if (liveById(issues, parent)) return parent
+  // An existing issue by its id or its key (PLN-4).
+  const id = resolveIssueId(roadmap, issues, parent)
+  if (id && liveById(issues, id)) return id
   throw new ToolError('refused', NO_ISSUE)
 }
 
@@ -141,7 +144,7 @@ export const roadmapWriteTools = [
     group: 'roadmaps',
     scope: 'roadmap',
     annotations: WRITE,
-    description: 'Add one or more issues in a single transaction. Each item needs a unique ref (your key for this call), a title, and optionally status, assignee, start, due, sprint (any date inside the sprint), field values, and parent (an existing issue id or another item\'s ref). Sub-issues do not inherit field values unless you set them. Returns created refs with issue ids and keys.',
+    description: 'Add one or more issues in a single transaction. Each item needs a unique ref (your key for this call), a title, and optionally status, assignee, start, due, sprint (any date inside the sprint), field values, and parent (an existing issue id or key, or another item\'s ref). Sub-issues do not inherit field values unless you set them. Returns created refs with issue ids and keys.',
     input: {
       type: 'object',
       additionalProperties: false,
@@ -177,7 +180,7 @@ export const roadmapWriteTools = [
           const p = propsFromCreate(item)
           return {
             id: idForRef(item.ref),
-            parentId: resolveParent(item.parent, refToId, refs, live),
+            parentId: resolveParent(item.parent, refToId, refs, roadmap, live),
             title: item.title,
             inheritFields: false as const,
             ...(p ? { props: p } : {}),
