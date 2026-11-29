@@ -425,6 +425,7 @@ test('words selected across blocks are deleted together, and the doc still saves
   await edit(page)
   await para(page).click()
   await page.keyboard.press('Home')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Shift+ArrowDown')
   await page.keyboard.press('Shift+ArrowDown')
