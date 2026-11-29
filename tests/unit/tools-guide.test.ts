@@ -41,4 +41,15 @@ describe('guide and account tools', () => {
     expect(card).toContain('scrolls')
     expect(docGuideText()).not.toContain('20 rows')
   })
+  it('the doc table card offers only what a doc figure draws: no key, target, heat or flow', async () => {
+    type Card = { card: { fields: Record<string, unknown> & { table: { fields: Record<string, unknown> & { columns: { of: { fields: Record<string, { desc: string }> } } } } } } }
+    const { card } = (await run(guideTools, 'get_template', { template: 'table', style: 'doc' })).result as Card
+    for (const k of ['flow', 'flowSide']) expect(card.fields).not.toHaveProperty(k)
+    expect(card.fields.table.fields).not.toHaveProperty('key')
+    const column = card.fields.table.fields.columns.of.fields
+    for (const k of ['target', 'heat']) expect(column).not.toHaveProperty(k)
+    expect(JSON.stringify(column)).not.toContain('key.')
+    const caps = JSON.stringify((card as { capabilities?: unknown }).capabilities)
+    for (const slide of ['`heat`', '"flow"', 'a flow']) expect(caps).not.toContain(slide)
+  })
 })

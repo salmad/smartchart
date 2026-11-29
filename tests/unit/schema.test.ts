@@ -353,12 +353,12 @@ test("heat needs figures and not bars; outline on one column after the first; ke
   for (const k of ["focus", "struck", "outline"]) assert.ok(e.some((m) => m.startsWith(`table.key.${k}`)), k);
 });
 
-test("doc figures refuse target, heat and key", async () => {
+test("doc figures refuse target, heat and key, as fields the doc card does not have", async () => {
   const { validateComponent } = await import("../../src/engine/slides/schema");
   const { DOC_LIMITS } = await import("../../src/engine/docs/validate");
   const body = { table: { columns: [{ label: "L" }, { label: "A", bars: true, target: { value: 5, label: "Cap" } }, { label: "B", heat: true }], rows: [{ cells: ["a", "5", "6"] }, { cells: ["b", "9", "[[7]]"] }], key: { focus: "Ours" } } };
   const e = validateComponent("table", body, "consulting", DOC_LIMITS).errors;
-  for (const p of ["table.columns[1].target", "table.columns[2].heat", "table.key"]) assert.ok(e.some((m) => m.startsWith(p) && /doc/.test(m)), p);
+  for (const p of ["table.columns[1].target", "table.columns[2].heat", "table.key"]) assert.equal(e.filter((m) => m.startsWith(`${p}:`) && /not a field/.test(m)).length, 1, p);
 });
 
 test("doc figures refuse a flow and its side: the figure draws only notes beside a table", async () => {
@@ -366,5 +366,5 @@ test("doc figures refuse a flow and its side: the figure draws only notes beside
   const { DOC_LIMITS } = await import("../../src/engine/docs/validate");
   const body = { table: { columns: [{ label: "L" }, { label: "A" }], rows: [{ cells: ["a", "5"] }] }, flowSide: "left", flow: { tiers: [{ boxes: [{ text: "In" }] }, { boxes: [{ text: "Out" }] }] } };
   const e = validateComponent("table", body, "consulting", DOC_LIMITS).errors;
-  for (const p of ["flow", "flowSide"]) assert.ok(e.some((m) => m.startsWith(`${p}:`) && /doc/.test(m)), p);
+  for (const p of ["flow", "flowSide"]) assert.equal(e.filter((m) => m.startsWith(`${p}:`) && /not a field/.test(m)).length, 1, p);
 });

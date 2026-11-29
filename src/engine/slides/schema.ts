@@ -666,7 +666,8 @@ function view(def: FieldDef, style: Style): FieldView {
 /** A template's card; with a host's `limits` (a doc), its fields as that host checks them (componentFields). */
 export function describe(id: TemplateId, style: Style = "consulting", limits?: Limits): TemplateCard {
   const t = MENU[id];
-  const caps = (t.capabilities ?? []).filter((c) => !c.styles || c.styles.includes(style)).map(({ name, use, avoid, sample }) => ({ name, use, avoid, sample }));
+  const doc = !!limits && !limits.fixedHeight;
+  const caps = (t.capabilities ?? []).filter((c) => !c.styles || c.styles.includes(style)).map((c) => { const { name, use, avoid, sample } = { ...c, ...(doc ? c.doc : {}) }; return { name, use, avoid, sample }; });
   return {
     template: id, summary: t.summary, use: t.use,
     fields: Object.fromEntries(Object.entries(limits ? componentFields(id, style, limits) : fieldsFor(id, style)).map(([k, v]) => [k, view(v, style)])),
@@ -1336,24 +1337,24 @@ export function componentFields(template: TemplateId, style: Style, limits: Limi
   const table = fields.table?.fields, row = table?.rows?.of, rowFields = row?.fields;
   if (template !== "table" || limits.fixedHeight || !table?.columns || !table.rows || !row || !rowFields?.cells) return fields;
   const cells: FieldDef = { ...rowFields.cells, desc: `${CELLS_DESC} Keep a cell short: past ${WIDE_CELL_MAX} characters its row grows tall.`, of: { type: "cell", desc: "Cell." } };
-  fields.table = { ...fields.table, fields: { ...table,
-    columns: { ...table.columns, desc: `Column headers, left to right. The first column is usually the row label. Up to ${limits.tableCols}; a table wider than the page scrolls sideways.`, items: { min: 2, max: limits.tableCols } },
+  // Target lines, heat, the key and a flow are drawn by slide fitters only (docs/figure.ts draws notes beside a table): not offered, so refused.
+  const { flow: _flow, flowSide: _side, ...rest } = fields;
+  const { key: _key, ...tableFields } = table;
+  const column = table.columns.of, { target: _target, heat: _heat, ...columnFields } = column?.fields ?? {};
+  if (columnFields.outline) columnFields.outline = { ...columnFields.outline, desc: "Outline this column: the reference others are read against ('most lenders'). One per table, never the first." };
+  const doc: Record<string, FieldDef> = { ...rest };
+  doc.table = { ...fields.table, fields: { ...tableFields,
+    columns: { ...table.columns, desc: `Column headers, left to right. The first column is usually the row label. Up to ${limits.tableCols}; a table wider than the page scrolls sideways.`, items: { min: 2, max: limits.tableCols }, ...(column ? { of: { ...column, fields: columnFields } } : {}) },
     rows: { ...table.rows, desc: `Rows, top to bottom, plus group headings: up to ${limits.tableRows}, and a long table scrolls in its frame.`, items: { min: 1, max: limits.tableRows + 6 }, of: { ...row, fields: { ...rowFields, cells } } },
   } };
-  return fields;
+  return doc;
 }
 
 export function validateComponent(template: TemplateId, body: unknown, style: Style, limits: Limits = SLIDE_LIMITS): Validation {
   const fields = componentFields(template, style, limits);
   const out = checkFields(fields, body, style);
-  // Target lines and heat are drawn by slide fitters and measured at slide size; a doc figure does not have them yet.
   if (!limits.fixedHeight && template === "table" && body && typeof body === "object") {
-    const t = (body as { table?: Partial<Table> }).table;
-    (t?.columns || []).forEach((c, j) => (["target", "heat"] as const).forEach((k) => { if (c?.[k]) out.errors.push(`table.columns[${j}].${k}: not in a doc figure yet; slides only. Remove it.`); }));
-    if (t?.key) out.errors.push("table.key: not in a doc figure yet; slides only. Remove it.");
-    // A doc figure draws notes beside a table, never a flow (docs/figure.ts).
-    for (const k of ["flow", "flowSide"] as const) if ((body as Partial<Slide>)[k] !== undefined) out.errors.push(`${k}: not in a doc figure yet; slides only. Use notes, or remove it.`);
-    const n = (t?.columns || []).length;
+    const n = ((body as { table?: Partial<Table> }).table?.columns || []).length;
     if (n > 8) out.warnings.push(`table.columns: ${n} columns; it scrolls sideways. Fewer reads at a glance.`);
   }
   if (body && typeof body === "object" && !Array.isArray(body)) checkRules({ ...(body as Partial<Slide>), template, title: "" } as Slide, style, out, limits);
