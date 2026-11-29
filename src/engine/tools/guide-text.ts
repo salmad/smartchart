@@ -4,6 +4,9 @@ import { styleBlock } from "../agent/prompts.js";
 import { COMMENTS_RULE } from "../comments.js";
 import type { Style } from "../types.js";
 
+/** The one formatting line: the doc guide and every tool that takes Markdown end with it. */
+export const FORMAT = "Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider; a | pipe | table becomes a table figure (change it with update_block). Occam adds [[focus]] for the one phrase to look at.";
+
 const ASK_OUTSIDE = `- Ask your user before writing when you would remove something they did not name (a note, the takeaway, a series, a card, a row, a footnote) or change a slide's template they did not ask to change.
 - Ask when you cannot tell what they mean: no figures given for a slide that needs them (ask for them, or whether to use published sources), periods missing between the ones given, figures that do not map onto the slide, a figure that contradicts the slide, or which slide, series or item a change is for.
 - Ask with one sentence on what is unclear, then 2–4 numbered options, each a concrete choice the templates can draw. When they answer, do exactly that option.`;
@@ -33,14 +36,14 @@ export function docGuideText(): string {
   return [`# What a doc is
 A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` sections and \`###\` subsections), paragraphs, lists, quotes, dividers, code, and figures. A figure is one of Occam's components (chart, table, number, cards, steps, summary, pair, image, team, logos) or a callout, with a caption, notes, a source and a takeaway. Occam draws the page: the contents on the side, sections that fold, figures on a canvas. You write content; palette and accent are the user's Look settings, not fields you set on the doc.`,
   `# How to write
-- Start: list_docs, then get_doc (or create_doc for a new one), and give the user links.edit so they can watch. Finish with check_doc. get_template with style "doc" gives a figure's card and an example; read it once per kind before writing one.
+- Start: list_docs, then get_doc (or create_doc), and give the user links.edit to watch. Finish with check_doc. get_template with style "doc" gives a figure's card and an example; read it once per kind before writing one.
 - Add text with create_block { after, markdown }; add a figure with create_block { after, figure: { kind, body } }. After a block's blockId, "start" or "end". Change a text block with write_doc_text and a figure with update_block at exact paths ({ "chart.series[0].values[3]": 42 }); null removes an item. Move and delete by blockId.
 - Every write returns blocks again. A text block's id is made from its words, so it changes when they do: use the ids from the last result, and read the doc again if a call says a block is not there.
-- Headings and figures keep their ids. A heading's id comes from its words when it is first written; link to it with [the plan](#plan).
-- Markdown here is small: \`## \` heading, \`### \` subheading, \`- \` bullets, \`1. \` numbers, \`> \` quote, \`---\` divider, **bold**, [[focus]], [links](https://…) and [section links](#id). Indent a list item two spaces to put it under the item above (three levels at most). A line that begins with one of those marks but is plain text starts with a backslash.
+- Headings and figures keep their ids (a heading's comes from its first words); link to one with [the plan](#plan).
+- ${FORMAT} Indent a list item two spaces to put it under the item above (three levels at most). A line that begins with one of those marks but is plain text starts with a backslash.
 - Pages nest: pass \`parent\` to create_doc to start a doc under another page (a doc, a deck or a roadmap), and move_page to move one; keep a deck's supporting docs under the deck.
 - Only when asked: fix the block, then resolve_doc_comment (list_doc_comments shows them); undo with list_doc_versions and restore_doc_version.
-- Write sections as short, argued paragraphs; put evidence in figures. One idea per section. Open each section with its answer.
+- Write short, argued paragraphs, one idea per section, opening with its answer; put evidence in figures.
 - A doc should read through its exhibits; a wall of text fails check_doc (D7).
 - Prefer grouped tables (group rows) to flat ones whenever rows fall into categories.
 - propose_block leaves a suggestion on a block for the user to approve in place; use it when the change replaces the user's own words.`,

@@ -4,7 +4,7 @@ import { accountTools } from '../../src/engine/tools/account'
 import { ctxFor } from './tool-ctx'
 import { must } from './must'
 import type { AnyTool } from '../../src/engine/tools/types'
-import { docGuideText, guideText } from '../../src/engine/tools/guide-text'
+import { FORMAT, docGuideText, guideText } from '../../src/engine/tools/guide-text'
 
 describe('guideText', () => {
   it('carries the shared rules and the style, not the in-app parts', () => {
@@ -51,5 +51,13 @@ describe('guide and account tools', () => {
     expect(JSON.stringify(column)).not.toContain('key.')
     const caps = JSON.stringify((card as { capabilities?: unknown }).capabilities)
     for (const slide of ['`heat`', '"flow"', 'a flow']) expect(caps).not.toContain(slide)
+  })
+})
+
+describe('FORMAT', () => {
+  it('the doc guide carries the formatting line exactly once', () => expect(docGuideText().split(FORMAT).length - 1).toBe(1))
+  it('names the table figure and the pill', () => {
+    expect(FORMAT).toContain('table becomes a table figure')
+    expect(FORMAT).toContain('pill')
   })
 })

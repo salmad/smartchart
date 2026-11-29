@@ -2,6 +2,7 @@
    roadmap writes (roadmap-writes.ts); these two save through their own rows and revisions. */
 import { MAX_COMMENT } from '../comments.js'
 import { parseBody } from '../docs/parse.js'
+import { FORMAT } from './guide-text.js'
 import { serializeDoc } from '../docs/serialize.js'
 import { NO_EDIT } from '../pages/tree.js'
 import { ISSUE_ID, loaded, requireRequest } from './roadmap-input.js'
@@ -31,7 +32,7 @@ export const issueTextTools = [
     group: 'roadmaps',
     scope: 'roadmap',
     annotations: WRITE,
-    description: "Replace an issue's description with Markdown: ## sections, paragraphs, lists, quotes, code and | pipe | tables (a table becomes a table figure). No front matter; the issue's title is its title. Pass baseRev from get_issue's bodyRev; if someone changed it since, the write is refused and you read it again. Put a doc's link here to tie the doc to the issue.",
+    description: "Replace an issue's description with Markdown. No front matter; the issue's title is its title. Pass baseRev from get_issue's bodyRev; if someone changed it since, the write is refused and you read it again. Put a doc's link here to tie the doc to the issue. " + FORMAT,
     input: { type: 'object', additionalProperties: false, required: ['roadmapId', 'issueId', 'markdown', 'baseRev', 'request'], properties: { roadmapId: ROADMAP_ID, issueId: ISSUE_ID, markdown: { type: 'string' }, baseRev: { type: 'integer', minimum: 0, description: "get_issue's bodyRev." }, request: REQUEST } },
     run: async (ctx, { roadmapId, issueId, markdown, baseRev, request }) => {
       requireRequest(request)

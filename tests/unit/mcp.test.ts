@@ -3,6 +3,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { mcpHandler } from '../../api/_lib/mcp'
 import { INSTRUCTIONS } from '../../src/engine/tools/instructions'
+import { FORMAT } from '../../src/engine/tools/guide-text'
 import { fakeDb } from './fake-db'
 import { fakeJev } from './fakes'
 
@@ -25,6 +26,13 @@ describe('MCP host', () => {
     const { tools } = await (await connect()).listTools()
     expect(tools.find((t) => t.name === 'get_deck')?.annotations).toMatchObject({ readOnlyHint: true })
     expect(tools.find((t) => t.name === 'delete_slide')?.annotations).toMatchObject({ destructiveHint: true })
+  })
+  it('every tool that takes Markdown ends with the formatting line; comments stay plain text', async () => {
+    const { tools } = await (await connect()).listTools()
+    for (const name of ['write_doc_text', 'create_block', 'create_doc', 'write_issue_body']) expect(tools.find((t) => t.name === name)?.description?.endsWith(FORMAT), name).toBe(true)
+    expect(tools.find((t) => t.name === 'add_issue_comment')?.description).not.toContain(FORMAT)
+    expect(INSTRUCTIONS).toContain('Text is Markdown; every tool that takes it says the exact rules.')
+    expect(INSTRUCTIONS.length).toBeLessThan(2000)
   })
   it('calls a tool: structuredContent plus the same result as text', async () => {
     const r = await (await connect()).callTool({ name: 'whoami', arguments: {} })

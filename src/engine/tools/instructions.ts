@@ -7,4 +7,4 @@ Before your first write to a kind, read its guide once with get_guide: style "co
 
 Start from list_decks, list_docs or list_roadmaps (or create_deck, create_doc, create_roadmap). Give the user the page's editor link (links.edit) so they can watch it change live.
 
-Always: pass the user's own words as request on every write. Use the ids from the last result, never positions. If the request is unclear, ask before writing. Remove or replace anything only when the user asked. Pages nest: parent on create, move_page to move.`;
+Always: pass the user's own words as request on every write. Use the ids from the last result, never positions. If the request is unclear, ask before writing. Remove or replace anything only when the user asked. Pages nest: parent on create, move_page to move. Text is Markdown; every tool that takes it says the exact rules.`;

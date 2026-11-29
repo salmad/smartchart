@@ -9,6 +9,7 @@ import { textsOf } from "../docs/nest.js";
 import { serializeDoc } from "../docs/serialize.js";
 import { validateDoc } from "../docs/validate.js";
 import { plain } from "../slides/schema.js";
+import { FORMAT } from "./guide-text.js";
 import { pageArg, pageSchema, type PageArg } from "./pages.js";
 import { DESTRUCTIVE, IDEMPOTENT, READ, ToolError, WRITE, tool, type DocFile, type HandlerOut, type ToolContext } from "./types.js";
 
@@ -71,7 +72,7 @@ export const docTools = [
     run: async (ctx, { limit = 25, cursor = 0, workspaceId }) => ({ result: await ctx.port.listDocs(limit, cursor, workspaceId) }) }),
 
   tool<{ title: string; subtitle?: string; markdown?: string; workspaceId?: string; parent?: PageArg }>({ name: "create_doc", title: "Create a doc", group: "docs", scope: "createDoc", annotations: WRITE,
-    description: "Start a new doc: a title (it is the doc's name) and an optional subtitle. With markdown, the whole doc in one call: everything after the title. Without it the doc starts empty. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace; without it, at the top level. Returns the doc with its editor link: give it to the user so they can watch. Then add or change sections and figures with create_block.",
+    description: "Start a new doc: a title (it is the doc's name) and an optional subtitle. With markdown, the whole doc in one call: everything after the title. Without it the doc starts empty. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace; without it, at the top level. Returns the doc with its editor link: give it to the user so they can watch. Then add or change sections and figures with create_block. " + FORMAT,
     input: { type: "object", additionalProperties: false, required: ["title"], properties: { title: { type: "string" }, subtitle: { type: "string" }, markdown: { type: "string", description: "The doc's body as Markdown: ## sections, paragraphs, lists, quotes, code and | pipe | tables." }, workspaceId: WORKSPACE_ID, parent: pageSchema("Put the doc under this page.") } },
     run: async (ctx, { title, subtitle, markdown, workspaceId, parent }) => {
       const under = parent === undefined ? undefined : pageArg(parent, "parent");
@@ -97,12 +98,12 @@ export const docTools = [
     run: async (ctx, { docId: _id, ...look }) => written(ctx, fileOf(ctx), setLook(fileOf(ctx).doc, look)) }),
 
   tool<{ docId: string; blockId: string; markdown: string }>({ name: "write_doc_text", title: "Rewrite a text block", group: "docs", scope: "doc", annotations: DESTRUCTIVE,
-    description: "Replace one text block (a paragraph, list, quote, heading or code block) with Markdown: it becomes the block or blocks the Markdown is. A line starting `## ` is a heading, `- ` a list, `> ` a quote; start a line with \\ to keep such words as plain text. Figures are not text: use update_block. Only the block named changes.",
+    description: "Replace one text block (a paragraph, list, quote, heading or code block) with Markdown: it becomes the block or blocks the Markdown is; start a line with \\ to keep a mark as plain text. Figures are not text: use update_block. Only the block named changes. " + FORMAT,
     input: { type: "object", additionalProperties: false, required: ["docId", "blockId", "markdown"], properties: { docId: DOC_ID, blockId: BLOCK_ID, markdown: { type: "string" } } },
     run: async (ctx, { blockId, markdown }) => written(ctx, fileOf(ctx), writeText(fileOf(ctx).doc, blockId, markdown)) }),
 
   tool<{ docId: string; after: string; markdown?: string; figure?: { kind: FigureKind; body: FigureBody; id?: string } }>({ name: "create_block", title: "Add a block", group: "docs", scope: "doc", annotations: WRITE,
-    description: "Add text or a figure after a block (or at the start or end). Text: give markdown. A figure: give figure { kind, body, id? } where body is the fields of that kind's card (get_template with style \"doc\") and holds everything: the caption, source, notes and takeaway go inside body, not beside it. Exactly one of markdown and figure. A new heading or figure gets its id from its words or kind.",
+    description: "Add text or a figure after a block (or at the start or end). Text: give markdown. A figure: give figure { kind, body, id? } where body is the fields of that kind's card (get_template with style \"doc\") and holds everything: the caption, source, notes and takeaway go inside body, not beside it. Exactly one of markdown and figure. A new heading or figure gets its id from its words or kind. " + FORMAT,
     input: { type: "object", additionalProperties: false, required: ["docId", "after"], properties: { docId: DOC_ID, after: AFTER, markdown: { type: "string" },
       figure: { type: "object", additionalProperties: false, required: ["kind", "body"], properties: { kind: { type: "string", enum: [...FIGURE_KINDS] }, body: { description: "The figure's fields, as the card gives them." }, id: { type: "string" } } } } },
     run: async (ctx, { after, markdown, figure }) => {
