@@ -91,3 +91,8 @@ test('a title or heading keeps a bare URL as text, as the read view draws it', (
   const p = toProse({ title: 'T https://x.com/t', subtitle: '', blocks: [{ type: 'heading', level: 2, id: 'h', text: 'At https://x.com/h' }, { type: 'heading', level: 3, id: 'g', text: 'https://x.com/g' }] })
   expect(JSON.stringify(p)).not.toContain('urlPill')
 })
+test('the editor reads the same addresses as the read view: stars and an outer bracket outside, an inner pair in', () => {
+  expect(inline('**https://x.com/a**')).toEqual([{ type: 'urlPill', attrs: { href: 'https://x.com/a' }, marks: [{ type: 'bold' }] }])
+  expect(inline('https://en.wikipedia.org/wiki/Foo_(bar)')).toEqual([{ type: 'urlPill', attrs: { href: 'https://en.wikipedia.org/wiki/Foo_(bar)' } }])
+  expect(inline('[see https://x.com](https://y.com)').some((n) => n.type === 'urlPill')).toBe(false)
+})

@@ -25,8 +25,12 @@ function linkWords(label: string, tail: string): string {
   return `${label.slice(0, cut)}<span class="nw">${label.slice(cut)}${tail}</span>`
 }
 /** A bare web address in prose: not a written link's address (`](`) or label (`[`), not inside a word or a path, and
-    without the punctuation that ends a sentence after it. Brackets around it stay outside. */
-export const BARE_URL = /(?<!\]\(|\[|[\w/])https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"]/g;
+    without the punctuation that ends a sentence after it or the stars of bold or italics around it. Brackets around it
+    stay outside; a pair inside it (`/wiki/Foo_(bar)`) is part of it. */
+export const BARE_URL = /(?<!\]\(|\[|[\w/])https?:\/\/(?:[^\s<>()*]|\([^\s<>()*]*\))*(?:[^\s<>().,;:!?'"*]|\([^\s<>()*]*\))/g;
+/** A written link, `[words](address)`: prose leaves it whole, whatever its words hold. */
+const WRITTEN = /\[[^\][]+\]\([^)\s]*\)/;
+const IN_PROSE = new RegExp(`${WRITTEN.source}|${BARE_URL.source}`, "g");
 const PAGE = /^\/(d|r|doc)\/([\w-]+)\/?$/, KIND: Record<string, string> = { d: "deck", r: "roadmap", doc: "doc" };
 /** A bare address drawn as a pill: a link icon, the host without www and at most 28 characters of the path. An address
     of a page in this app (`origin`) names it in data-page (kind:id), so the doc can show the page's name. */
@@ -44,7 +48,7 @@ export function renderPill(href: string, origin: string | undefined = globalThis
 /** A doc's prose: md, with each bare address drawn as a pill. Slides and figures keep md. */
 export const prose = (s: unknown): string => {
   const urls: string[] = [];
-  const marked = String(s).replace(BARE_URL, (u) => `\uE000${urls.push(u) - 1}\uE000`);
+  const marked = String(s).replace(IN_PROSE, (u) => (u.startsWith("[") ? u : `\uE000${urls.push(u) - 1}\uE000`));
   return urls.length ? md(marked).replace(/\uE000(\d+)\uE000/g, (_, i: string) => renderPill(urls[Number(i)])) : md(s);
 };
 export const pad2 = (n: number) => String(n).padStart(2, "0");

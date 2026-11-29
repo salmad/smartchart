@@ -86,6 +86,25 @@ test('brackets around a bare URL stay outside the pill; a written link stays a p
   expect(link).not.toContain('pill')
   expect(link).toContain('href="https://x.com"')
 })
+test('a bare URL in bold or italics is a bold or italic pill, the stars outside it', async () => {
+  const { prose } = await import('@/engine/components/text')
+  const bold = prose('**https://x.com/a**')
+  expect(bold).toMatch(/^<strong><a class="pill" href="https:\/\/x\.com\/a"[^]*<\/a><\/strong>$/)
+  const it = prose('*see https://x.com/a*')
+  expect(it).toMatch(/^<em>see <a class="pill" href="https:\/\/x\.com\/a"[^]*<\/a><\/em>$/)
+})
+test("a bare URL inside a written link's label leaves the link whole", async () => {
+  const { prose } = await import('@/engine/components/text')
+  const h = prose('[see https://x.com](https://y.com)')
+  expect(h).not.toContain('pill')
+  expect(h).toContain('href="https://y.com"')
+  expect(h).not.toContain('(https://y.com)')
+})
+test('brackets inside an address stay in it; a bracket around it stays out', async () => {
+  const { prose } = await import('@/engine/components/text')
+  expect(prose('https://en.wikipedia.org/wiki/Foo_(bar)')).toContain('href="https://en.wikipedia.org/wiki/Foo_(bar)"')
+  expect(prose('(see https://en.wikipedia.org/wiki/Foo_(bar))')).toMatch(/href="https:\/\/en\.wikipedia\.org\/wiki\/Foo_\(bar\)"[^]*<\/a>\)$/)
+})
 test('slides (md) leave a bare URL as text', async () => {
   const { md } = await import('@/engine/components/text')
   expect(md('see https://x.com/a')).toBe('see https://x.com/a')
