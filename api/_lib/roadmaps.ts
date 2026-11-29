@@ -17,6 +17,8 @@ const NO_STORE = { 'Cache-Control': 'no-store' }
 const err = (status: number, error: string) => Response.json({ error }, { status })
 const NO_RM = () => err(404, 'No such roadmap.')
 const BODY_STALE = 'This doc was changed in another tab or window. Reload to see the latest.'
+/** A new issue comment's id: unique among the issue's comments, and across tabs writing at the same moment. */
+export const newIssueCommentId = (existing: string[]): string => newCommentId(existing) + Math.random().toString(36).slice(2, 6)
 
 const refusedRoadmap = async (db: Db, userId: string, id: string) =>
   (await db.getRoadmap(userId, id) ? err(403, 'You can view this roadmap, not edit it.') : NO_RM())
@@ -257,12 +259,12 @@ export function roadmapsHandler(deps: { userFrom: UserFrom; db: () => Db | null 
         const comments = await db.getIssueDetail(user.id, id, c.issueId)
         if (!comments) return NO_RM()
         const row = await db.addIssueComment(user.id, id, c.issueId, {
-          id: newCommentId(comments.comments.map((x) => x.id)) + Math.random().toString(36).slice(2, 6),
+          id: newIssueCommentId(comments.comments.map((x) => x.id)),
           by: user.id,
           text: c.text,
           at: Date.now(),
           ...(c.replyTo ? { replyTo: c.replyTo } : {}),
-        })
+        }, 'app')
         if (row === 'foreign') return NO_RM()
         if (typeof row === 'string') return err(row === NO_EDIT ? 403 : 409, row)
         return Response.json({ comments: row })
@@ -274,7 +276,7 @@ export function roadmapsHandler(deps: { userFrom: UserFrom; db: () => Db | null 
         const { doc } = parseDoc(save.text)
         const { theme: _t, accent: _a, ...body } = doc
         const stored = serializeDoc(body)
-        const put = await db.putIssueBody(user.id, id, save.issueId, stored, save.baseRev)
+        const put = await db.putIssueBody(user.id, id, save.issueId, stored, save.baseRev, 'app')
         if (put === 'foreign') return NO_RM()
         if (put === 'conflict') return err(409, BODY_STALE)
         if (typeof put === 'string') return err(put === NO_EDIT ? 403 : 409, put)

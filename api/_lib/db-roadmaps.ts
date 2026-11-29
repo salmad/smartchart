@@ -261,7 +261,7 @@ export function roadmapCalls(q: Q, tx: Tx): Pick<Db, Calls> {
         [id, issueId])
       return { body: row[0].body, bodyRev: row[0].body_rev, comments: row[0].comments, events: evs.map(toEvent) }
     },
-    putIssueBody: async (u, id, issueId, body, baseRev) => retrying(async () => {
+    putIssueBody: async (u, id, issueId, body, baseRev, byClient) => retrying(async () => {
       const m = await readRoadmap(u, id, R('write'))
       if (!m) return refuseWrite(u, id)
       const cur = await issueRow(id, issueId)
@@ -273,12 +273,12 @@ export function roadmapCalls(q: Q, tx: Tx): Pick<Db, Calls> {
         [`update issues set body = $3, body_rev = body_rev + 1, seq = $4, updated_at = to_timestamp($5::float8 / 1000.0)
           where id = $1 and roadmap_id = $2 and body_rev = $6 and ${gate('$2', '$7')} returning body_rev`,
           [issueId, id, body, seq, now, baseRev, tok]],
-        insertEvent(id, seq, { issueId, by: u, byClient: 'app', at: now, what: 'set', changes: [{ path: 'body', from: null, to: body }] }, u, tok),
+        insertEvent(id, seq, { issueId, by: u, byClient, at: now, what: 'set', changes: [{ path: 'body', from: null, to: body }] }, u, tok),
       ])
       if (!(out[0] as unknown[])[0]) return null
       return (out[1] as unknown[])[0] ? { bodyRev: baseRev + 1, seq } : 'conflict'
     }),
-    addIssueComment: async (u, id, issueId, c) => retrying(async () => {
+    addIssueComment: async (u, id, issueId, c, byClient) => retrying(async () => {
       const m = await readRoadmap(u, id, R('write'))
       if (!m) return refuseWrite(u, id)
       if (!(await issueRow(id, issueId))) return 'foreign'
@@ -288,7 +288,7 @@ export function roadmapCalls(q: Q, tx: Tx): Pick<Db, Calls> {
         [`update issues set comments = comments || $3::jsonb, seq = $4, updated_at = now()
           where id = $1 and roadmap_id = $2 and ${gate('$2', '$5')} returning comments`,
           [issueId, id, JSON.stringify([c]), seq, tok]],
-        insertEvent(id, seq, { issueId, by: u, byClient: 'app', at: now, what: 'commented', changes: [{ path: 'comment', from: null, to: c.text }] }, u, tok),
+        insertEvent(id, seq, { issueId, by: u, byClient, at: now, what: 'commented', changes: [{ path: 'comment', from: null, to: c.text }] }, u, tok),
       ])
       if (!(out[0] as unknown[])[0]) return null
       const row = (out[1] as { comments: IssueComment[] }[])[0]

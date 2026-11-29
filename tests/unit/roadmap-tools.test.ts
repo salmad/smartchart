@@ -42,7 +42,7 @@ describe('roadmap tools', () => {
     expect(listed.roadmaps).toEqual([expect.objectContaining({ roadmapId, name: 'SME launch', prefix: 'SME', parent: { kind: 'deck', id: deckId } })])
     await db.writeRoadmap(ann.id, roadmapId, { op: 'create', issues: [{ id: 'i_late', parentId: null, title: 'Late' }] }, 'app')
     await db.writeRoadmap(ann.id, roadmapId, { op: 'set', ids: ['i_late'], props: { start: '2026-01-01', due: '2026-01-01' } }, 'app')
-    await db.putIssueBody(ann.id, roadmapId, 'i_late', '# Secret', 0)
+    await db.putIssueBody(ann.id, roadmapId, 'i_late', '# Secret', 0, 'app')
     const got = await ok('get_roadmap', { roadmapId })
     expect(got.fields).toEqual([])
     expect(got.links).toEqual({ edit: `https://app.test/r/${roadmapId}` })
@@ -77,7 +77,7 @@ describe('roadmap tools', () => {
     ] }, 'app')
     await db.writeRoadmap(ann.id, roadmapId, { op: 'set', ids: ['p'], props: { start: '2026-01-01', due: '2026-01-03' } }, 'app')
     await db.writeRoadmap(ann.id, roadmapId, { op: 'set', ids: ['b'], props: { status: 'done' } }, 'app')
-    await db.putIssueBody(ann.id, roadmapId, 'c', '# Brief', 0)
+    await db.putIssueBody(ann.id, roadmapId, 'c', '# Brief', 0, 'app')
     const chips = [{ on: 'status', is: true, values: ['todo'] }, { on: 'check', id: 'no_dates' }]
     const page = await ok('list_issues', { roadmapId, chips, limit: 1 })
     expect((page.issues as { id: string }[]).map((i) => i.id)).toEqual(['d'])
@@ -337,5 +337,62 @@ describe('roadmap tools', () => {
       expect((made2.created as unknown[]).length).toBe(1)
       expect(await call('set_sprints', { roadmapId, request: 'too long', sprints: { start: '2025-12-29', weeks: 9 } })).toMatchObject({ ok: false })
     })
+  })
+})
+
+describe('an issue’s words: its description and comments', () => {
+  async function issue() {
+    const w = await world()
+    const roadmapId = String((await w.ok('create_roadmap', { name: 'P', prefix: 'PLN', request: 'add', workspaceId: w.acme })).roadmapId)
+    await w.db.writeRoadmap(ann.id, roadmapId, { op: 'create', issues: [{ id: 'i1', parentId: null, title: 'Send RFP' }] }, 'app')
+    return { ...w, roadmapId }
+  }
+
+  it('write_issue_body stores Markdown; get_issue gives it back without front matter, with bodyRev and the writer’s client', async () => {
+    const { ok, roadmapId } = await issue()
+    expect(await ok('write_issue_body', { roadmapId, issueId: 'PLN-1', markdown: 'Ask three issuers.\n\n- Price\n- Speed', baseRev: 0, request: 'write the brief' })).toEqual({ bodyRev: 1 })
+    const got = await ok('get_issue', { roadmapId, issueId: 'PLN-1' }) as { body: string; bodyRev: number; events: { what: string; byClient: string; changes: { path: string }[] }[] }
+    expect(got.body).not.toContain('---')
+    expect(got.body).toContain('Ask three issuers.')
+    expect(got.body).toContain('- Price')
+    expect(got.bodyRev).toBe(1)
+    expect(got.events.find((e) => e.changes.some((c) => c.path === 'body'))?.byClient).toBe('Claude Code')
+  })
+
+  it('a write from a stale bodyRev is a conflict and changes nothing', async () => {
+    const { ok, call, roadmapId } = await issue()
+    await ok('write_issue_body', { roadmapId, issueId: 'i1', markdown: 'First.', baseRev: 0, request: 'write it' })
+    expect(await call('write_issue_body', { roadmapId, issueId: 'i1', markdown: 'Second.', baseRev: 0, request: 'write it' })).toMatchObject({ ok: false, error: { code: 'conflict' } })
+    expect((await ok('get_issue', { roadmapId, issueId: 'i1' })).body).toContain('First.')
+  })
+
+  it('a bad line is refused by its line', async () => {
+    const { call, roadmapId } = await issue()
+    const r = await call('write_issue_body', { roadmapId, issueId: 'i1', markdown: 'Intro.\n\n# A title', baseRev: 0, request: 'write it' })
+    expect(r).toMatchObject({ ok: false, error: { code: 'bad_input' } })
+    if (!r.ok) expect(r.error.message).toContain('line 3')
+  })
+
+  it('a pipe table in the description is stored as a table figure', async () => {
+    const { ok, db, roadmapId } = await issue()
+    await ok('write_issue_body', { roadmapId, issueId: 'i1', markdown: '| Issuer | Fee |\n| --- | ---: |\n| Acme | £0 |', baseRev: 0, request: 'add the table' })
+    expect((await db.getIssueDetail(ann.id, roadmapId, 'i1'))?.body).toContain('```occam:table')
+  })
+
+  it('add_issue_comment by key appends one comment and returns it; get_issue shows it', async () => {
+    const { ok, roadmapId } = await issue()
+    const r = await ok('add_issue_comment', { roadmapId, issueId: 'PLN-1', text: 'Drafted the RFP.', request: 'note it' }) as { comment: { id: string; text: string } }
+    expect(r.comment).toMatchObject({ text: 'Drafted the RFP.' })
+    const reply = await ok('add_issue_comment', { roadmapId, issueId: 'PLN-1', text: 'Sent.', replyTo: r.comment.id, request: 'reply' }) as { comment: { replyTo: string } }
+    expect(reply.comment.replyTo).toBe(r.comment.id)
+    const got = await ok('get_issue', { roadmapId, issueId: 'i1' }) as { comments: { text: string }[] }
+    expect(got.comments.map((c) => c.text)).toEqual(['Drafted the RFP.', 'Sent.'])
+  })
+
+  it('a viewer is refused both, and nothing changes', async () => {
+    const { ok, call, roadmapId } = await issue()
+    expect(await call('write_issue_body', { roadmapId, issueId: 'i1', markdown: 'Mine.', baseRev: 0, request: 'write it' }, bob)).toMatchObject({ ok: false, error: { code: 'refused' } })
+    expect(await call('add_issue_comment', { roadmapId, issueId: 'i1', text: 'Hi', request: 'comment' }, bob)).toMatchObject({ ok: false, error: { code: 'refused' } })
+    expect(await ok('get_issue', { roadmapId, issueId: 'i1' })).toMatchObject({ bodyRev: 0, comments: [] })
   })
 })

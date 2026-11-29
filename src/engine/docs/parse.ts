@@ -77,6 +77,14 @@ export function outlineTree(doc: Doc): OutlineSection[] {
   return tree
 }
 
+/** Markdown with no front matter (a block's text, an issue's description) as a doc titled `title`: line numbers in
+    its errors count from the Markdown's own first line. */
+export function parseBody(markdown: string, title = 'x'): Parsed {
+  const head = `---\ntitle: ${title.replace(/\n/g, ' ')}\n---\n\n`, shift = 4
+  const r = parseDoc(`${head}${markdown}\n`)
+  return { ...r, errors: r.errors.map((e) => e.replace(/^line (\d+)/, (_, n: string) => `line ${Math.max(1, Number(n) - shift)}`)) }
+}
+
 export function parseDoc(text: string): Parsed {
   const lines = text.replace(/\r\n?/g, '\n').split('\n'), errors: string[] = [], doc: Doc = { title: '', blocks: [] }
   let i = 0

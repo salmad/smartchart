@@ -6,6 +6,7 @@ import { PREFIX, STATUSES, type IssueEvent } from '../roadmaps/types.js'
 import type { Chip } from '../roadmaps/view.js'
 import { pageArg, pageSchema, type PageArg } from './pages.js'
 import { issueView, matchingIssues, todayUtc } from './roadmap-view.js'
+import { bodyText } from './roadmap-issue-text.js'
 import { ISSUE_ID, loaded, requireRequest } from './roadmap-input.js'
 import { moveIssueTool, roadmapTailWriteTools } from './roadmap-tree-writes.js'
 import { roadmapWriteTools } from './roadmap-writes.js'
@@ -140,7 +141,7 @@ export const roadmapTools = [
     group: 'roadmaps',
     scope: 'roadmap',
     annotations: READ,
-    description: 'One issue: the same fields as get_roadmap, plus body, comments, and its activity (events oldest first). Soft-deleted issues still open when they exist; checks is empty and deletedAt is set.',
+    description: 'One issue: the same fields as get_roadmap, plus body (its description as Markdown) and bodyRev (pass it to write_issue_body), comments, and its activity (events oldest first). Soft-deleted issues still open when they exist; checks is empty and deletedAt is set.',
     input: { type: 'object', additionalProperties: false, required: ['roadmapId', 'issueId'], properties: { roadmapId: ROADMAP_ID, issueId: ISSUE_ID } },
     run: async (ctx, { roadmapId, issueId }) => {
       const { roadmap, issues } = loaded(ctx)
@@ -153,7 +154,8 @@ export const roadmapTools = [
       return {
         result: {
           ...view,
-          body: detail.body,
+          body: bodyText(detail.body),
+          bodyRev: detail.bodyRev,
           comments: detail.comments,
           events: detail.events.map(eventOut),
         },

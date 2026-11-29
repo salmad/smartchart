@@ -81,7 +81,7 @@ export async function runTool(name: string, input: unknown, caller: Caller, deps
       return p
     },
     docProposal: (docId, op, _by, now) => db.docProposal(uid, docId, op, { id: `p_${now.toString(36)}${Math.random().toString(36).slice(2, 5)}` }),
-    ...roadmapAccount(db, uid, workspaces),
+    ...roadmapAccount(db, uid, caller.client, workspaces),
     addImage: async (img) => {
       const store = deps.store === undefined ? blobStore() : deps.store
       if (!store) throw new ToolError('refused', 'Pictures are not set up on this server.', 'Tell the user; slides without pictures still work.')

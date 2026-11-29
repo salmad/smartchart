@@ -134,7 +134,7 @@ export function fakeRoadmapCalls(deps: {
       const events = issueEvents.filter((e) => e.roadmapId === id && e.issueId === issueId).map(({ roadmapId: _r, seq: _s, ...e }) => structuredClone(e))
       return { body: row.body, bodyRev: row.bodyRev, comments: structuredClone(row.comments), events }
     },
-    putIssueBody: async (u, id, issueId, body, baseRev) => {
+    putIssueBody: async (u, id, issueId, body, baseRev, byClient) => {
       const m = roadmaps.get(id)
       const row = issues.get(issueId)
       if (!m || !row || row.roadmapId !== id || !can(role(u, m), 'read')) return 'foreign'
@@ -147,10 +147,10 @@ export function fakeRoadmapCalls(deps: {
       row.bodyRev = baseRev + 1
       row.seq = m.seq
       row.updatedAt = now
-      issueEvents.push({ roadmapId: id, seq: m.seq, issueId, by: u, byClient: 'app', at: now, what: 'set', changes: [{ path: 'body', from: null, to: body }] })
+      issueEvents.push({ roadmapId: id, seq: m.seq, issueId, by: u, byClient, at: now, what: 'set', changes: [{ path: 'body', from: null, to: body }] })
       return { bodyRev: row.bodyRev, seq: m.seq }
     },
-    addIssueComment: async (u, id, issueId, c) => {
+    addIssueComment: async (u, id, issueId, c, byClient) => {
       const m = roadmaps.get(id)
       const row = issues.get(issueId)
       if (!m || !row || row.roadmapId !== id || !can(role(u, m), 'read')) return 'foreign'
@@ -161,7 +161,7 @@ export function fakeRoadmapCalls(deps: {
       row.comments.push(structuredClone(c))
       row.seq = m.seq
       row.updatedAt = now
-      issueEvents.push({ roadmapId: id, seq: m.seq, issueId, by: u, byClient: 'app', at: now, what: 'commented', changes: [{ path: 'comment', from: null, to: c.text }] })
+      issueEvents.push({ roadmapId: id, seq: m.seq, issueId, by: u, byClient, at: now, what: 'commented', changes: [{ path: 'comment', from: null, to: c.text }] })
       return structuredClone(row.comments)
     },
   }

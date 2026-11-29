@@ -10,6 +10,8 @@ export function fakePort(over: Partial<AccountPort> = {}): AccountPort {
     movePage: async () => 'ok',
     addImage: async ({ kind }) => ({ src: `https://store1.public.blob.vercel-storage.com/img/0123456789abcdef-${kind}-800x200.png`, width: 800, height: 200, kind }),
     issueDetail: async () => null,
+    putIssueBody: async () => 'foreign',
+    addIssueComment: async () => 'foreign',
     roadmapEventsSince: async () => [],
     ...over }
 }

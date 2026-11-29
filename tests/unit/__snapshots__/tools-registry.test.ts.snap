@@ -1675,7 +1675,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": true,
       "title": "Open an issue",
     },
-    "description": "One issue: the same fields as get_roadmap, plus body, comments, and its activity (events oldest first). Soft-deleted issues still open when they exist; checks is empty and deletedAt is set.",
+    "description": "One issue: the same fields as get_roadmap, plus body (its description as Markdown) and bodyRev (pass it to write_issue_body), comments, and its activity (events oldest first). Soft-deleted issues still open when they exist; checks is empty and deletedAt is set.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -2050,6 +2050,94 @@ exports[`registry > the three views agree (published contract: only additions al
     },
     "name": "set_sprints",
     "title": "Set the sprint rhythm",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Write an issue's description",
+    },
+    "description": "Replace an issue's description with Markdown: ## sections, paragraphs, lists, quotes, code and | pipe | tables (a table becomes a table figure). No front matter; the issue's title is its title. Pass baseRev from get_issue's bodyRev; if someone changed it since, the write is refused and you read it again. Put a doc's link here to tie the doc to the issue.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "baseRev": {
+          "description": "get_issue's bodyRev.",
+          "minimum": 0,
+          "type": "integer",
+        },
+        "issueId": {
+          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
+          "type": "string",
+        },
+        "markdown": {
+          "type": "string",
+        },
+        "request": {
+          "description": "The user's own words.",
+          "type": "string",
+        },
+        "roadmapId": {
+          "description": "The roadmap id from list_roadmaps or create_roadmap.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "roadmapId",
+        "issueId",
+        "markdown",
+        "baseRev",
+        "request",
+      ],
+      "type": "object",
+    },
+    "name": "write_issue_body",
+    "title": "Write an issue's description",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Comment on an issue",
+    },
+    "description": "Add a comment to an issue, as the user, or a reply with replyTo (a comment id from get_issue). Plain text, at most 1000 characters. Returns the new comment.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "issueId": {
+          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
+          "type": "string",
+        },
+        "replyTo": {
+          "description": "A comment id from get_issue.",
+          "type": "string",
+        },
+        "request": {
+          "description": "The user's own words.",
+          "type": "string",
+        },
+        "roadmapId": {
+          "description": "The roadmap id from list_roadmaps or create_roadmap.",
+          "type": "string",
+        },
+        "text": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "roadmapId",
+        "issueId",
+        "text",
+        "request",
+      ],
+      "type": "object",
+    },
+    "name": "add_issue_comment",
+    "title": "Comment on an issue",
   },
   {
     "annotations": {

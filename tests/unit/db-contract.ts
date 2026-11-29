@@ -274,8 +274,12 @@ export function dbContract(name: string, make: () => Promise<Db>) {
       expect((await db.getRoadmap(ann.id, rm))?.issues.every((x) => !('f1' in x.fields))).toBe(true)
       const detail = await db.getIssueDetail(ann.id, rm, i1)
       expect(detail?.bodyRev).toBe(0)
-      expect(await db.putIssueBody(ann.id, rm, i1, '# Hello', 0)).toMatchObject({ bodyRev: 1, seq: expect.any(Number) })
-      expect(await db.putIssueBody(ann.id, rm, i1, '# Stale', 0)).toBe('conflict')
+      expect(await db.putIssueBody(ann.id, rm, i1, '# Hello', 0, 'Claude Code')).toMatchObject({ bodyRev: 1, seq: expect.any(Number) })
+      expect(await db.putIssueBody(ann.id, rm, i1, '# Stale', 0, 'app')).toBe('conflict')
+      await db.addIssueComment(ann.id, rm, i1, { id: 'c_x', by: ann.id, text: 'Hi', at: 1 }, 'Cursor')
+      // Each event names the client that wrote it.
+      const by = (await db.getIssueDetail(ann.id, rm, i1))?.events.map((e) => [e.what, e.byClient])
+      expect(by).toEqual(expect.arrayContaining([['set', 'Claude Code'], ['commented', 'Cursor']]))
       expect(await db.deleteRoadmap(ann.id, rm)).toBe(true)
       expect(await db.getRoadmap(ann.id, rm)).toBeNull()
       expect(await db.getIssueDetail(ann.id, rm, i1)).toBeNull()
@@ -305,8 +309,8 @@ export function dbContract(name: string, make: () => Promise<Db>) {
       const rm = id('rm'), i1 = id('i'), i2 = id('i'), c1 = id('c')
       await db.createRoadmap(ann.id, { id: rm, name: 'Plan', prefix: 'PLN', workspaceId: ws })
       await db.writeRoadmap(ann.id, rm, { op: 'create', issues: [{ id: i1, parentId: null, title: 'Source' }] }, 'app')
-      expect(await db.putIssueBody(ann.id, rm, i1, '# Brief', 0)).toMatchObject({ bodyRev: 1 })
-      await db.addIssueComment(ann.id, rm, i1, { id: c1, by: ann.id, text: 'Note', at: 1 })
+      expect(await db.putIssueBody(ann.id, rm, i1, '# Brief', 0, 'app')).toMatchObject({ bodyRev: 1 })
+      await db.addIssueComment(ann.id, rm, i1, { id: c1, by: ann.id, text: 'Note', at: 1 }, 'app')
       expect(await db.writeRoadmap(ann.id, rm, { op: 'duplicate', copies: [{ id: i2, sourceId: i1 }] }, 'app')).toMatchObject({ seq: expect.any(Number) })
       expect(await db.getIssueDetail(ann.id, rm, i2)).toMatchObject({ body: '# Brief', bodyRev: 0, comments: [] })
       expect((await db.getIssueDetail(ann.id, rm, i1))?.comments).toHaveLength(1)
@@ -322,8 +326,8 @@ export function dbContract(name: string, make: () => Promise<Db>) {
       const s0 = (made as { seq: number }).seq
       const [set, body, comments] = await Promise.all([
         db.writeRoadmap(bob.id, rm, { op: 'set', ids: [i1], props: { status: 'in_progress' } }, 'b'),
-        db.putIssueBody(ann.id, rm, i1, '# Plan', 0),
-        db.addIssueComment(ann.id, rm, i1, { id: id('c'), by: ann.id, text: 'Looks right', at: 1 }),
+        db.putIssueBody(ann.id, rm, i1, '# Plan', 0, 'app'),
+        db.addIssueComment(ann.id, rm, i1, { id: id('c'), by: ann.id, text: 'Looks right', at: 1 }, 'app'),
       ])
       expect(set).toMatchObject({ seq: expect.any(Number) })
       expect(body).toMatchObject({ bodyRev: 1 })

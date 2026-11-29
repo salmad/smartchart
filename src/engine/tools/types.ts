@@ -10,7 +10,7 @@ import type { Block } from "../docs/types.js";
 import type { DocComment, CommentOp } from "../comments.js";
 import type { DocTree } from "../docs/versions.js";
 import type { UserLook } from "../look.js";
-import type { Issue, IssueDetail, IssueEvent, MemberLite, Roadmap, Role } from "../roadmaps/types.js";
+import type { Issue, IssueComment, IssueDetail, IssueEvent, MemberLite, Roadmap, Role } from "../roadmaps/types.js";
 import type { RoadmapOp } from "../roadmaps/ops.js";
 
 export type LoadedRoadmap = { roadmap: Roadmap; issues: readonly Issue[]; role: Role; members: MemberLite[] };
@@ -58,6 +58,10 @@ export interface AccountPort {
   saveRoadmap(id: string, op: RoadmapOp, byClient: string): Promise<{ seq: number; changed: Issue[] } | string>;
   createRoadmap(r: { id: string; name: string; prefix: string; workspaceId?: string; parent?: PageRefOut }): Promise<"ok" | string>;
   issueDetail(roadmapId: string, issueId: string): Promise<IssueDetail | null>;
+  /** An issue's description, stored as a doc file, written from baseRev by the caller's client. */
+  putIssueBody(roadmapId: string, issueId: string, body: string, baseRev: number): Promise<{ bodyRev: number } | "conflict" | "foreign" | string>;
+  /** A comment by the caller, from the caller's client: the issue's comments after it. */
+  addIssueComment(roadmapId: string, issueId: string, text: string, replyTo?: string): Promise<IssueComment[] | "foreign" | string>;
   roadmapEventsSince(roadmapId: string, sinceMs: number): Promise<IssueEvent[] | null>;
 }
 export interface ToolContext {

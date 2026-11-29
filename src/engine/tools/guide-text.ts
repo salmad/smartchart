@@ -65,7 +65,7 @@ export function roadmapGuideText(): string {
 A roadmap is a page of issues. An issue's key is the roadmap's prefix plus its number. You write titles, status, dates, assignees, and the fields that roadmap defined. You do not set colours, layout, or page numbers.
 
 # Steps
-Start: list_roadmaps, or create_roadmap (give the user links.edit). Read with get_roadmap (fields and every issue), then list_issues and get_issue. create_issues, update_issue, move_issue and set_fields change the plan; list_changes shows activity; delete_issue only when the user asked. Nest a page with move_page and kind "roadmap". get_roadmap, list_issues, get_issue, and every write already include check ids.
+Start: list_roadmaps, or create_roadmap (give the user links.edit). Read with get_roadmap (fields and every issue), then list_issues and get_issue. create_issues, update_issue, move_issue and set_fields change the plan; write_issue_body writes an issue's description (Markdown, from get_issue's bodyRev) and add_issue_comment comments on it; list_changes shows activity; delete_issue only when the user asked. Nest a page with move_page and kind "roadmap". get_roadmap, list_issues, get_issue, and every write already include check ids.
 
 # Sprints
 A sprint is a repeating stretch of weeks (the roadmap's rhythm: a first day and 1 to 8 weeks), numbered from Sprint 1; the current one comes from today's date, and open work left in a sprint that ends moves to the next one on its own. get_roadmap shows the rhythm and the current sprint.
@@ -75,7 +75,7 @@ Put an issue in a sprint (sprint on create_issues and update_issue) or set the r
 Checks warn. They never authorise a silent edit. Change an issue only when the user's words ask for that change.
 
 # Writes
-Pass request: the user's own words, on every write. delete_issue only when the user asked. Field names come from the roadmap (get_roadmap lists them). Do not invent Workstream, Country, Function, or Epic.
+Pass request: the user's own words, on every write. delete_issue only when the user asked. Field names come from the roadmap (get_roadmap lists them). Do not invent Workstream, Country, Function, or Epic. Put a doc's link in an issue's description to tie them together; docs do not sit under issues.
 
 # Timeline
 A timeline slide is a snapshot. Write it with create_slide and chart.kind "timeline". The slide does not subscribe to the roadmap. Periods: 3–16, each label at most 8 characters. Rows: at most 12 lines, at most 8 level-0 workstreams. A level-0 row with level-1 rows under it is a group and omits its own start and end. Milestones: at most 6, label at most 16.`].join("\n\n");

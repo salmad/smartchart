@@ -7,6 +7,7 @@ import { ToolError, type AccountPort, type AnyTool, type ToolContext } from '../
 import type { UserLook } from '../../src/engine/look.js'
 import type { JevFn } from '../../src/engine/agent/llm.js'
 import type { Db, WorkspaceRow } from './db.js'
+import { newIssueCommentId } from './roadmaps.js'
 import type { ToolReply } from './deck-service.js'
 
 const ID = /^[\w-]{1,64}$/
@@ -27,8 +28,8 @@ export interface RoadmapEnv {
   workspaces: () => Promise<WorkspaceRow[]>
 }
 
-export function roadmapAccount(db: Db, uid: string, workspaces: () => Promise<WorkspaceRow[]>): Pick<AccountPort,
-  'listRoadmaps' | 'newRoadmapId' | 'loadRoadmap' | 'saveRoadmap' | 'createRoadmap' | 'issueDetail' | 'roadmapEventsSince'> {
+export function roadmapAccount(db: Db, uid: string, client: string, workspaces: () => Promise<WorkspaceRow[]>): Pick<AccountPort,
+  'listRoadmaps' | 'newRoadmapId' | 'loadRoadmap' | 'saveRoadmap' | 'createRoadmap' | 'issueDetail' | 'putIssueBody' | 'addIssueComment' | 'roadmapEventsSince'> {
   return {
     listRoadmaps: async (limit, cursor, workspaceId) => {
       const mine = await workspaces(), ws = workspaceId ?? mine[0]?.id ?? ''
@@ -45,6 +46,16 @@ export function roadmapAccount(db: Db, uid: string, workspaces: () => Promise<Wo
     saveRoadmap: (id, op, byClient) => db.writeRoadmap(uid, id, op, byClient),
     createRoadmap: (r) => db.createRoadmap(uid, { id: r.id, name: r.name, prefix: r.prefix, workspaceId: r.workspaceId ?? '', parent: r.parent }),
     issueDetail: (id, issueId) => db.getIssueDetail(uid, id, issueId),
+    putIssueBody: async (id, issueId, body, baseRev) => {
+      const put = await db.putIssueBody(uid, id, issueId, body, baseRev, client)
+      return typeof put === 'string' ? put : { bodyRev: put.bodyRev }
+    },
+    addIssueComment: async (id, issueId, text, replyTo) => {
+      const detail = await db.getIssueDetail(uid, id, issueId)
+      if (!detail) return 'foreign'
+      const c = { id: newIssueCommentId(detail.comments.map((x) => x.id)), by: uid, text, at: Date.now(), ...(replyTo ? { replyTo } : {}) }
+      return db.addIssueComment(uid, id, issueId, c, client)
+    },
     roadmapEventsSince: (id, sinceMs) => db.roadmapEventsSince(uid, id, sinceMs),
   }
 }

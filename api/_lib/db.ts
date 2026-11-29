@@ -153,8 +153,8 @@ export interface Db {
   roadmapChanges(userId: string, id: string, since: number): Promise<Changes | null>
   writeRoadmap(userId: string, id: string, op: RoadmapOp, byClient: string): Promise<{ seq: number; changed: Issue[] } | 'foreign' | string>
   getIssueDetail(userId: string, id: string, issueId: string): Promise<IssueDetail | null>
-  putIssueBody(userId: string, id: string, issueId: string, body: string, baseRev: number): Promise<{ bodyRev: number; seq: number } | 'conflict' | 'foreign' | string>
-  addIssueComment(userId: string, id: string, issueId: string, c: IssueComment): Promise<IssueComment[] | 'foreign' | string>
+  putIssueBody(userId: string, id: string, issueId: string, body: string, baseRev: number, byClient: string): Promise<{ bodyRev: number; seq: number } | 'conflict' | 'foreign' | string>
+  addIssueComment(userId: string, id: string, issueId: string, c: IssueComment, byClient: string): Promise<IssueComment[] | 'foreign' | string>
   deleteRoadmap(userId: string, id: string): Promise<boolean>
   getDocMeta(userId: string, id: string): Promise<{ rev: number; presence: DocPresence; role: Role } | null>
   /** Editor and up. */
