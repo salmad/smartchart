@@ -35,7 +35,8 @@
 | 5. Lean write results | Done; see the notes under Task 5 | `9a60dc1` |
 | Fix: the doc table card offered slide-only fields (`table.key`, target, heat, flow); now left out, refused as unknown fields | Done | `131c736` |
 | 6. create_doc takes Markdown | Done. Refused lines now count from the Markdown given (they were off by 4, in create_block too). | `4500457` |
-| 7–10 | Not started. Next: Task 7. | |
+| 7. Issue description and comments | Done. `write_issue_body` / `add_issue_comment` in `src/engine/tools/roadmap-issue-text.ts`; `parseBody` in `docs/parse.ts` is the one parse of head-less Markdown. | `0afb600` |
+| 8–10 | Not started. Next: Task 8. | |
 
 - **Not pushed:** `b1ab714`, `9e3b507`, `daca32d`, `af72ee9`, `bc084a3` and the Task 5 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
 - **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests (and once `doc-done.spec.ts`) can fail under load and pass alone; which ones changes run to run.
