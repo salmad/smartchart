@@ -128,6 +128,8 @@ test('a URL pasted over words links them; pasted on an empty line it is one pill
   await para(page).click()
   // "report" alone is selected: the full stop stays out.
   await page.keyboard.press('End')
+  // The editor reads where End put the cursor on the browser's selectionchange, a frame later.
+  await page.evaluate(() => new Promise(requestAnimationFrame))
   await page.keyboard.press('ArrowLeft')
   for (let i = 0; i < 'report'.length; i++) await page.keyboard.press('Shift+ArrowLeft')
   // The editor reads a selection on the browser's selectionchange: a real paste comes long after it.
@@ -165,6 +167,7 @@ test('bold, and a link from ⌘K', async ({ page }) => {
   await edit(page)
   await para(page).click()
   await page.keyboard.press('Home')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
   for (let i = 0; i < 'First'.length; i++) await page.keyboard.press('Shift+ArrowRight')
   await page.keyboard.press(`${mod}+b`)
   await expect(para(page).locator('strong')).toHaveText('First')
