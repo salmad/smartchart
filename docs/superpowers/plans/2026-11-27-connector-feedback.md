@@ -30,10 +30,12 @@
 | Fix: get_issue "upstream" error (SQL parameters `$2/$3` → `$1/$2` in `api/_lib/db-roadmaps.ts`) | Done, pushed, live | `1ddebd1` |
 | 1. Issue keys | Done. Keys are resolved once in `api/_lib/roadmap-service.ts` `run()` via `withIssueIds` (`roadmap-view.ts`), not per tool; the new issue tools in Task 7 get it for free. | `b1ab714` |
 | 2. Italics everywhere | Done; see the notes under Task 2 | `9e3b507` |
-| 3. Pipe tables | Done; see the notes under Task 3 | (this commit) |
-| 4. Tables scroll, no cap | Done; see the notes under Task 4 | (this commit) |
-| 5. Lean write results | Done; see the notes under Task 5 | (this commit) |
-| 6–10 | Not started. Next: Task 6. | |
+| 3. Pipe tables | Done; see the notes under Task 3 | `daca32d` |
+| 4. Tables scroll, no cap | Done; see the notes under Task 4 | `bc084a3` |
+| 5. Lean write results | Done; see the notes under Task 5 | `9a60dc1` |
+| Fix: the doc table card offered slide-only fields (`table.key`, target, heat, flow); now left out, refused as unknown fields | Done | `131c736` |
+| 6. create_doc takes Markdown | Done. Refused lines now count from the Markdown given (they were off by 4, in create_block too). | `4500457` |
+| 7–10 | Not started. Next: Task 7. | |
 
 - **Not pushed:** `b1ab714`, `9e3b507`, `daca32d`, `af72ee9`, `bc084a3` and the Task 5 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
 - **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests (and once `doc-done.spec.ts`) can fail under load and pass alone; which ones changes run to run.
