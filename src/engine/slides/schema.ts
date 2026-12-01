@@ -15,6 +15,7 @@ import { waterfall } from "../components/charts/chart-math.js";
 import { markKinds, markOf } from "./marks.js";
 import { emphasis, stripEmphasis } from "./emphasis.js";
 import { groupLayout, roomOf } from "./groups.js";
+import { noteLines, notedRowPx, oneLineChars, ROW_PX } from "./table-space.js";
 import { iconsMayStack } from "./head-icons.js";
 import { columnAlign, figureOf } from "./align.js";
 import { CAPABILITIES, SHAPES } from "./capabilities.js";
@@ -736,7 +737,7 @@ function check(def: FieldDef, value: unknown, path: string, style: Style, out: O
       if (v.value === undefined && !Array.isArray(v.bullets)) out.errors.push(`${path}.value: required (a cell with bullets may leave it out).`);
       else if (v.value !== undefined && typeof v.value !== "string" && typeof v.value !== "number") out.errors.push(`${path}.value: must be text.`);
       else if (v.value !== undefined && max && plain(String(v.value)).length > max) out.errors.push(`${path}: ${plain(String(v.value)).length} characters, limit ${max}.`);
-      if (v.note !== undefined && String(v.note).length > 32) out.errors.push(`${path}.note: limit is 32 characters.`);
+      if (v.note !== undefined && typeof v.note !== "string") out.errors.push(`${path}.note: must be text.`);
       if (v.bullets !== undefined) {
         if (!Array.isArray(v.bullets) || v.bullets.length < CELL_BULLETS.min || v.bullets.length > CELL_BULLETS.max) out.errors.push(`${path}.bullets: ${CELL_BULLETS.min}–${CELL_BULLETS.max} bullets.`);
         else v.bullets.forEach((b: unknown, k: number) => {
@@ -1148,6 +1149,11 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       const t: Partial<Table> = s.table || {}, n = (t.columns || []).length;
       checkGrid(t, "table", style, out, false, limits);
       const rows = (t.rows || []).filter((r) => r && !(style === "pitch" && r.style === "muted"));
+      const side = !!(s.notes?.length || s.flow), whole = Array.isArray(t.columns) && (t.rows || []).every((r) => r && Array.isArray(r.cells));
+      // Pitch hides cell notes. A note that wraps is fine while the table fits; one line reads best.
+      if (style === "consulting" && limits.fixedHeight && whole) noteLines(t as Table, side).forEach((ls, i) => ls.forEach((k, j) => {
+        if (k > 1) out.warnings.push(`table.rows[${i}].cells[${j}].note: wraps to ${k} lines in this column; about ${oneLineChars(t as Table, side, j)} characters stay on one line, which reads best.`);
+      }));
       // Short group headings sit in a first column beside their rows and cost no height; long ones are heading rows.
       const byColumn = groupLayout(t, roomOf(t, !!(s.notes?.length || s.flow))) === "column";
       const rowCost = (r: Table["rows"][number]) => {
@@ -1159,6 +1165,9 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
         const perLine = n <= 3 ? 48 : 34;
         const lines = Math.max(0, ...cells.map((c) => (c && typeof c === "object" && Array.isArray(c.bullets) ? c.bullets.reduce((k, b) => k + Math.max(1, Math.ceil(plain(String(b)).length / perLine)), 0) : 0)));
         if (lines) return 1.2 + 0.75 * lines;
+        // A note under text is priced by its lines in its column's room (table-space.ts); under a number or a mark, 1.5.
+        const noted = whole ? notedRowPx(t as Table, side, (t.rows || []).indexOf(r)) : null;
+        if (noted) return noted / ROW_PX;
         if (cells.some((c) => c && typeof c === "object" && c.note)) return 1.5;
         // A row holding a mark is taller: 59px against 51px for a row of words (1.16). Rounded so the budget never lets an
         // overflow through; a wrong refusal is cheaper than a slide that runs into its footnote.
@@ -1166,7 +1175,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       };
       const key = style === "consulting" && markKinds(t).has("balls") ? 1 : 0, icons = iconsMayStack(t, roomOf(t, !!(s.notes?.length || s.flow))) ? 1 : 0;
       const cost = Math.round((rows.reduce((sum, r) => sum + rowCost(r), 0) + (s.takeaway ? 1.5 : 0) + (s.caption ? 1 : 0) + key + icons + ((t.columns || []).some((c) => c?.target) ? 0.5 : 0) + (t.key && Object.values(t.key).some(Boolean) ? 1 : 0)) * 100) / 100, budget = style === "pitch" ? 7 : 10.5;
-      if (limits.fixedHeight && cost > budget) out.errors.push(`table: this table costs ${cost} rows, budget ${budget} for ${style} (row = 1, row with a mark = 1.15, row with a cell note = 1.5, row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.${groupLayout(t, roomOf(t, !!(s.notes?.length || s.flow))) === "rows" ? ` Or shorten every group heading to ${roomOf(t, !!(s.notes?.length || s.flow)) === "full" ? 18 : 12} characters: short headings sit in a first column and cost nothing.` : ""}`);
+      if (limits.fixedHeight && cost > budget) out.errors.push(`table: this table costs ${cost} rows, budget ${budget} for ${style} (row = 1, row with a mark = 1.15, row with a note under a number or mark = 1.5, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.${groupLayout(t, roomOf(t, !!(s.notes?.length || s.flow))) === "rows" ? ` Or shorten every group heading to ${roomOf(t, !!(s.notes?.length || s.flow)) === "full" ? 18 : 12} characters: short headings sit in a first column and cost nothing.` : ""}`);
       checkSide(s, style, out, limits);
       if (s.notes?.length && s.notes.length > 3) out.errors.push(`notes: ${s.notes.length} notes; beside a table at most 3.`);
       // A 6th column fits only a grid of short figures (prices × limits); beside a side column, which leaves the table two
