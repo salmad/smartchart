@@ -98,9 +98,12 @@ for (const width of [1440, 390]) {
       // A cell's contents never reach past its column into the next one.
       const spill = cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent)
       const head = [...el.querySelectorAll<HTMLElement>('thead th')].map((th) => th.getBoundingClientRect().width)
-      return { spill, head }
+      // Every mark in a row sits at one height, a bare one and one leading its note alike.
+      const uneven = [...el.querySelectorAll('tbody tr:not(.group)')].map((tr) => [...tr.querySelectorAll('.mk-ball')].map((b) => Math.round(b.getBoundingClientRect().top))).filter((t) => t.length > 1 && Math.max(...t) - Math.min(...t) > 1)
+      return { spill, head, uneven }
     })
     expect(r.spill).toEqual([])
+    expect(r.uneven).toEqual([])
     const [, label, sumsub, paynetics, inHouse, other] = r.head
     // In-house (Yes/No/Undefined) is the narrowest data column with words; the columns of words get the room.
     expect(inHouse).toBeLessThan(paynetics)

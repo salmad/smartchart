@@ -616,6 +616,9 @@
 .fig.k-callout .callout p { font-size: 34px; }
 /* Table: one header style; cells wrap onto tidy lines and hang from the top, so a two-line cell never floats its row. */
 .fig .tbl td { line-height: 1.35; vertical-align: top; padding-top: 14px; padding-bottom: 14px; text-wrap: pretty; }
+/* Rows with marks hang from the top too: a bare mark and a mark leading its note both sit on the row's first line, at
+   one height across the columns (centred, a bare mark would float to the middle of a tall row). */
+.fig .tbl tr:has(td.score) td { vertical-align: top; }
 .fig .tbl th, .fig .tbl th:not(:first-child) { font: 600 26px/1.25 var(--text); letter-spacing: 0; text-transform: none; color: var(--fg-2); vertical-align: bottom; }
 .fig .tbl :is(td small, td.al-text small, td.has-bul .bullets, td.score.has-note small) { font-size: 26px; }
 .fig .tbl td.status > .pill, .fig .mk-key, .fig .cards.framed .who { font-size: 24px; }
