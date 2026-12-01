@@ -37,9 +37,10 @@
 | 6. create_doc takes Markdown | Done. Refused lines now count from the Markdown given (they were off by 4, in create_block too). | `4500457` |
 | 7. Issue description and comments | Done. `write_issue_body` / `add_issue_comment` in `src/engine/tools/roadmap-issue-text.ts`; `parseBody` in `docs/parse.ts` is the one parse of head-less Markdown. | `0afb600` |
 | 8. Link paste and pills | Done. Pills in `components/text.ts` (`prose`, `renderPill`), the editor atom in `editor/pill.ts` (also owns paste-over-words), names from `src/app/pageNames.ts`. Deferred: End after a link made in the editor can jump out of the paragraph (ledger). | `7065f8c` |
-| 9–10 | Not started. Next: Task 9. | |
+| 9. One formatting line | Done. `FORMAT` in `guide-text.ts` ends the four Markdown tools; `add_issue_comment` keeps "Plain text" (comments draw as plain text). | `7f388ae` |
+| Final review fixes | Done. Bold/italic and bracketed addresses, a URL inside a link's words, `create_issues` parent by key; three editor browser tests wait a frame after End/Home. | `6f673e3` |
+| 10. Ship | Pushed to `main` and live (Vercel Ready). Production replay not run here: this session's connector tool list was cached from before the push; proposed as its own session. | |
 
-- **Not pushed:** `b1ab714`, `9e3b507`, `daca32d`, `af72ee9`, `bc084a3` and the Task 5 commit are on local `main`, ahead of `origin/main`. Ask the user before pushing.
 - **Already failing before this work:** `tests/browser/roadmap-gantt.spec.ts` "drops a dateless issue onto the timeline" and "clicks a dateless lane to set dates". They fail on a clean tree too, so ignore them when judging these tasks. In a full run, one or two `doc-edit.spec.ts` cursor-timing tests (and once `doc-done.spec.ts`) can fail under load and pass alone; which ones changes run to run.
 - **Pre-existing lint errors:** only in the untracked `.agents/` folder and `scripts/generate-og.mjs`. Use `npx eslint src api tests` to lint this work.
 - **Working style:** execute inline, task by task, and stop at each task boundary for the user's go-ahead. Review every visual change at full size and log critiques in `docs/temp/apple-bar-review.md`.
