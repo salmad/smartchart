@@ -6,7 +6,7 @@ import { allocate } from '../slides/colours.js'
 import { iconSVG } from '../components/icons.js'
 import { alignHalves, drawIcons, fitPictures, fitValues, sizeTable, stackIcons } from '../components/fit.js'
 import { drawCharts } from '../components/charts/hosts.js'
-import { asSlide, canvas, figureCanvasHTML, FIG_MAX_H, isText, MIN_CANVAS, DOC_SCALE, tableWidth, widthOf } from './figure.js'
+import { asSlide, canvas, figureCanvasHTML, FIG_MAX_H, isText, MIN_CANVAS, DOC_SCALE, widthOf } from './figure.js'
 import { DEFAULT_THEME, docHTML } from './render.js'
 import type { Doc, FigureBlock } from './types.js'
 
@@ -17,24 +17,30 @@ export const loadFaces = (): Promise<unknown> => Promise.all(['800 100px Archivo
 /** Under this frame width the notes leave the canvas, and the figure can be expanded. */
 const NARROW = MIN_CANVAS * DOC_SCALE
 
-/** Which edges of a scrolling frame have more beyond them, for the fades (doc.css). */
+/** Which edges of a scrolling frame have more beyond them, for the fades (doc.css); a table scrolled sideways shows its
+    label column's edge (components.css). */
 const more = (frame: HTMLElement) => {
   const { scrollTop: t, scrollLeft: l, scrollHeight: h, scrollWidth: w, clientHeight: ch, clientWidth: cw } = frame
   frame.dataset.more = [t > 1 && 'top', t + ch < h - 1 && 'bottom', l > 1 && 'left', l + cw < w - 1 && 'right'].filter(Boolean).join(' ')
+  frame.querySelectorAll('.tbl.wrap').forEach((tbl) => tbl.classList.toggle('scrolled-x', l > 1))
 }
 
-/** Give the frame the canvas's size at its scale (--s). A table wider than the frame or taller than FIG_MAX_H scrolls
-    inside it: the canvas is absolute, so a sizer in flow gives the frame its scroll extent and its height. */
+/** Give the frame the canvas's size at its scale (--s). Every figure but a table is absolute and scaled, so the frame
+    takes its height. A table is zoomed and in flow: it gives the frame its height, and one wider than the frame or
+    taller than FIG_MAX_H scrolls inside it, its header row and label column staying put; the fades start past them. */
 const size = (frame: HTMLElement, fig: HTMLElement) => {
   const k = Number(fig.style.getPropertyValue('--s')) || frame.clientWidth / fig.offsetWidth
   const w = fig.offsetWidth * k, h = fig.offsetHeight * k
-  const scrolls = fig.classList.contains('k-table') && (w > frame.clientWidth + 1 || h > FIG_MAX_H)
-  let sizer = frame.querySelector<HTMLElement>(':scope > .fig-sizer')
+  if (!fig.classList.contains('k-table')) { frame.classList.remove('scrolls'); frame.style.setProperty('height', `${h}px`); return }
+  const scrolls = w > frame.clientWidth + 1 || h > FIG_MAX_H
   frame.classList.toggle('scrolls', scrolls)
-  if (!scrolls) { sizer?.remove(); delete frame.dataset.more; frame.style.setProperty('height', `${h}px`); return }
-  if (!sizer) { sizer = document.createElement('div'); sizer.className = 'fig-sizer'; frame.append(sizer) }
-  sizer.style.setProperty('width', `${w}px`); sizer.style.setProperty('height', `${h}px`)
   frame.style.removeProperty('height')
+  if (!scrolls) { delete frame.dataset.more; return }
+  const tbl = fig.querySelector<HTMLElement>('.tbl.wrap'), head = tbl?.querySelector<HTMLElement>('thead')
+  // The header cells that stick on the left (components.css says which) are the label column, and the group column with it.
+  const stuck = tbl ? [...tbl.querySelectorAll<HTMLElement>('thead th')].filter((th) => getComputedStyle(th).left !== 'auto') : []
+  frame.style.setProperty('--st', `${(head?.offsetHeight ?? 0) * k}px`)
+  frame.style.setProperty('--sl', `${stuck.reduce((a, th) => a + th.offsetWidth, 0) * k}px`)
   if (!frame.dataset.fades) { frame.dataset.fades = ''; frame.addEventListener('scroll', () => more(frame), { passive: true }) }
   more(frame)
 }
@@ -44,10 +50,10 @@ const size = (frame: HTMLElement, fig: HTMLElement) => {
 export function mountFigure(frame: HTMLElement, f: FigureBlock | null, theme: Theme, accent: string | undefined): void {
   const fig = frame.querySelector<HTMLElement>(':scope > .fig'), w = frame.clientWidth
   if (!fig || !w) return
-  // A table keeps the doc's scale and grows wider than its frame instead of shrinking (the frame scrolls), except on paper,
-  // where it cannot scroll; every other figure is scaled to fit its frame.
+  // A table keeps the doc's scale: it starts at its frame's width and its fitter widens it when its columns need more
+  // (the frame scrolls), except on paper, where it cannot scroll; every other figure is scaled to fit its frame.
   const kind = f?.kind ?? 'code', table = kind === 'table', beside = w >= NARROW, paper = matchMedia('print').matches
-  const width = table ? tableWidth(f?.body.table?.columns?.length ?? 0, w) : widthOf(kind, w), k = table && !paper ? DOC_SCALE : Math.min(DOC_SCALE, w / width)
+  const width = table ? w / DOC_SCALE : widthOf(kind, w), k = table && !paper ? DOC_SCALE : Math.min(DOC_SCALE, w / width)
   if (f?.body.notes?.length) fig.innerHTML = figureCanvasHTML(f, beside)
   frame.dataset.mode = beside ? 'beside' : 'narrow'
   frame.closest('.doc-fig')?.classList.toggle('narrow', !beside)

@@ -232,8 +232,29 @@
 .tbl.by-group tr:not(.grp-end) > td.grp { border-bottom-color: transparent; }
 .tbl.by-group tr.grp-end > td { border-bottom-color: var(--line-2); }
 .tbl.by-group.measuring tr > :nth-child(2) { white-space: nowrap; }
-/* A doc's table (`wrap`): group headings wrap too, so a longer one still sits beside its rows. */
-.tbl.wrap tr.group td:first-child, .tbl.wrap.by-group tr > td.grp { white-space: normal; overflow-wrap: anywhere; }
+/* A doc's table (`wrap`): group headings wrap too, so a longer one still sits beside its rows; a heading never breaks
+   inside a word (In-house stays whole: its column is never narrower than it, sizeDocTable). */
+.tbl.wrap tr.group td:first-child, .tbl.wrap.by-group tr > td.grp { white-space: normal; overflow-wrap: break-word; }
+.tbl.wrap th:not(.grp) { white-space: nowrap; }
+/* sizeDocTable measures each column at its narrowest (headings on one line) and on one line; group rows span the
+   table, so they are left out. */
+.tbl.col-measure { table-layout: auto; }
+.tbl.col-measure tr.group { display: none; }
+.tbl.col-min { width: min-content; }
+.tbl.col-max { width: max-content; }
+.tbl.col-max :is(th, td, td *) { white-space: nowrap; }
+/* A doc's table scrolls in its frame: the header row and the label column (after the group column, if any) stay put.
+   Sticky cells are opaque, in the column's own tint where it has one; their rules are drawn on the cell (a collapsed
+   border stays behind when the cell moves). The label column's edge shows only while the table is scrolled sideways.
+   The group column sticks too while both fit in half the frame (stick-grp, sizeDocTable); otherwise the label column
+   slides over it. */
+.tbl.wrap thead th { position: sticky; top: 0; z-index: 2; background: var(--bg); box-shadow: inset 0 -1px var(--line); }
+.tbl.wrap thead th.focus { background: color-mix(in srgb, var(--focus) 5%, var(--bg)); box-shadow: inset 0 -1px var(--line), 0 -16px 0 color-mix(in srgb, var(--focus) 5%, var(--bg)); }
+.tbl.wrap:is(:not(.by-group), .stick-grp) tbody tr > :first-child, .tbl.wrap.by-group tbody tr > :nth-child(2) { position: sticky; left: 0; z-index: 1; background: var(--bg); }
+.tbl.wrap.by-group tbody tr > :nth-child(2) { left: var(--grp-w, 0px); }
+.tbl.wrap:is(:not(.by-group), .stick-grp) thead tr > :first-child, .tbl.wrap.by-group thead tr > :nth-child(2) { position: sticky; left: 0; z-index: 3; }
+.tbl.wrap.by-group thead tr > :nth-child(2) { left: var(--grp-w, 0px); }
+.tbl.wrap.scrolled-x tbody tr:not(.group) > :is(td:not(.grp):first-child, td.grp + td) { box-shadow: inset -1px 0 var(--line); }
 .tbl tr.muted td { color: var(--muted); }
 .tbl tr.total td { border-top: 2px solid var(--fg); border-bottom: 0; padding-top: 16px; font-weight: 700; color: var(--fg); }
 .tbl tr.total td:first-child { color: var(--fg); }

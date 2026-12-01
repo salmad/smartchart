@@ -1,10 +1,11 @@
 /* Dev doc review page: one doc starter drawn by the read view, its figures checked (C1 chart labels, R15 colours).
-   Query: blocks=1 (every figure starter, one after another), doc=<starter id>, theme=ink|paper (over the doc's own), width=<px> (the figure column). Sets window.__docs. */
+   Query: blocks=1 (every figure starter, one after another), doc=<starter id>, file=<name> (tests/fixtures/docs/<name>.md), theme=ink|paper (over the doc's own), width=<px> (the figure column). Sets window.__docs. */
 import '@/fonts.css'
 import '@/engine/components/components.css'
 import '@/engine/docs/doc.css'
 import { BLOCK_STARTERS, DOC_STARTERS, starterDoc } from '@/engine/starters'
 import { mountDoc } from '@/engine/docs/mount'
+import { parseDoc } from '@/engine/docs/parse'
 import { chartLabelLints, colourLints } from '@/engine/slides/lints'
 import { esc } from '@/engine/components/text'
 import type { Doc } from '@/engine/docs/types'
@@ -20,7 +21,9 @@ const blocks = q.get('blocks') === '1'
 /** ?blocks=1: a doc of every figure starter, each under its label. */
 const blocksDoc = (): Doc => ({ title: 'Figure starters', blocks: BLOCK_STARTERS.flatMap((s) => [
   { type: 'heading' as const, level: 2 as const, id: `h-${s.id}`, text: s.label }, { type: 'figure' as const, kind: s.kind, id: s.id, body: structuredClone(s.body) }]) })
-const doc = blocks ? blocksDoc() : starterDoc(starter)
+const files = import.meta.glob<string>('../../tests/fixtures/docs/*.md', { query: '?raw', import: 'default', eager: true })
+const file = files[`../../tests/fixtures/docs/${q.get('file') ?? ''}.md`]
+const doc = file ? parseDoc(file).doc : blocks ? blocksDoc() : starterDoc(starter)
 if (theme) doc.theme = theme
 
 const root = document.getElementById('doc') as HTMLElement, bar = document.getElementById('bar') as HTMLElement

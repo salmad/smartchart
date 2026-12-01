@@ -132,23 +132,27 @@ ol.doc-list > li > .doc-list { grid-column: 2; }
 .doc-fig:is([data-kind="callout"], [data-kind="code"]) { margin-top: 24px; }
 .fig-frame { position: relative; overflow: hidden; }
 /* A long or wide table scrolls inside a frame of fixed height; the edges fade only where more is hidden (data-more, set
-   on scroll). The fade is a mask, so it is the page's own background showing through, in either theme. */
+   on scroll). The fade is a mask, so it is the page's own background showing through, in either theme. A table's header
+   row and label column stay put (components.css), so the top and left fades start past them (--st, --sl: their size,
+   set by mount.ts). */
 .fig-frame.scrolls {
-  --ft: 0px; --fb: 0px; --fl: 0px; --fr: 0px;
+  --ft: 0px; --fb: 0px; --fl: 0px; --fr: 0px; --st: 0px; --sl: 0px;
   max-height: 560px; overflow: auto; overscroll-behavior: contain;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--ft), #000 calc(100% - var(--fb)), transparent), linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 var(--st), transparent var(--st), #000 calc(var(--st) + var(--ft)), #000 calc(100% - var(--fb)), transparent), linear-gradient(to right, #000 var(--sl), transparent var(--sl), #000 calc(var(--sl) + var(--fl)), #000 calc(100% - var(--fr)), transparent);
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .fig-frame.scrolls[data-more~="top"] { --ft: 24px; }
 .fig-frame.scrolls[data-more~="bottom"] { --fb: 40px; }
 .fig-frame.scrolls[data-more~="left"] { --fl: 24px; }
 .fig-frame.scrolls[data-more~="right"] { --fr: 40px; }
-.fig-sizer { pointer-events: none; }
 .fig {
   position: absolute; top: 0; left: 0; width: var(--w, 1440px); transform-origin: 0 0; transform: scale(var(--s, .5));
   display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--text); font-size: var(--body);
   line-height: 1.38; text-align: left; -webkit-font-smoothing: antialiased; font-kerning: normal; font-variant-ligatures: none; font-synthesis: none;
 }
+/* A table is zoomed, not transformed: it stays in flow, so its frame scrolls it and its header and label column can
+   stick (sticky does not work inside a transform). */
+.fig.k-table { position: relative; transform: none; zoom: var(--s, .5); }
 .fig.k-chart, .fig.k-pair, .fig.k-image { height: 800px; }
 .fig:is(.k-chart, .k-pair, .k-image) > .grow { flex: 1; min-height: 0; }
 /* The caption's hairline keeps the slide's gap above whatever follows it, not only a chart or a table. */
