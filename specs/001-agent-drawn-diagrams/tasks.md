@@ -1,0 +1,121 @@
+---
+description: "Task list for agent-drawn diagrams"
+---
+
+# Tasks: Agent-drawn diagrams
+
+**Input**: Design documents from `specs/001-agent-drawn-diagrams/`
+
+**Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/, quickstart.md
+
+**Tests**: Required. The constitution (VII) makes behaviour changes test-first: each test task is written and seen
+failing before its implementation task.
+
+**Organization**: Grouped by user story so each can be built and checked on its own.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1–US5 from spec.md
+
+---
+
+## Phase 1: Setup
+
+- [ ] T001 Measure the frames on `/src/dev/review.html?only=<i>&full=1` (consulting and pitch): the full body under a caption and the table's side column, in slide px; record them as `DIAGRAM_FRAMES: Record<Style, { full; side }>` and `DIAGRAM_EM: Record<Style, { title; line; label }>` (consulting 24/20/20, pitch 28/22/22 unless the page reads otherwise) in `src/engine/components/diagram-frames.ts`
+- [ ] T002 [P] Write `tests/fixtures/diagrams.ts`: `LAYERS`, `LANES`, `TREE`, `ENGINE` mapped from `docs/superpowers/specs/2026-12-03-diagrams-examples.md` to the vocabulary in [contracts/diagram-vocabulary.md](./contracts/diagram-vocabulary.md), drawn at `DIAGRAM_FRAMES.consulting.full`; `ENGINE` keeps its dashed link crossing the group frame
+
+---
+
+## Phase 2: Foundational (blocks every story)
+
+**Purpose**: the safe parser, the geometry and checks, the template and renderer. Covers data-model.md `Diagram.svg`.
+
+- [ ] T003 [P] Tests in `tests/unit/diagram-svg.test.ts`: vocabulary round-trips; refusals for `script`, `onload`, `style`, `fill`, `foreignObject`, unknown class, `C` path command, `rotate` transform, `</svg>` smuggled in text; malformed inputs (`''`, `<g>`, `<rect x=1/>`, `a < b`, `<g></rect>`) are errors and never throw; `&lt;10% &quot;core&quot;` decodes and re-escapes
+- [ ] T004 Implement `parseDiagram(svg): { nodes; errors }`, `serializeDiagram(nodes)`, `diagramTexts(nodes)`, `DIAGRAM_CLASSES` in `src/engine/components/diagram-svg.ts` (hand-written tokenizer; five XML entities only; error wording from contracts/diagram-vocabulary.md) until T003 passes
+- [ ] T005 [P] Tests in `tests/unit/diagram-geometry.test.ts`: `LAYERS`, `LANES`, `TREE` give no reports; `ENGINE` reports `link … crosses group 'Underwriting engine'`; overlap, frame-edge, out-of-frame (LAYERS in the side frame), missing legend, estimated text overflow and density each produce the message in [contracts/check-messages.md](./contracts/check-messages.md)
+- [ ] T006 Implement `readGeometry(nodes, em)`, `diagramChecks(geometry, frame)`, `DIAGRAM_LIMITS = { boxes: 12, links: 8, tones: 3 }`, `AVG_CHAR = 0.55` in `src/engine/components/diagram-geometry.ts` per data-model.md (Part, Link, Label; the 4 px touch rule) until T005 passes
+- [ ] T007 [P] Tests in `tests/unit/diagram-schema.test.ts`: a `diagram` slide validates; bad SVG is an error at `diagram.svg`; geometry problems are warnings prefixed `diagram: `; `upgrade()` drops `flow`/`flowSide`; `PICKING_GUIDE` routes "architecture … workflow … driver tree" to `diagram`
+- [ ] T008 Add `Diagram { svg }`, `TemplateId 'diagram'`, `Slide.diagram`, `Slide.diagramSide` in `src/engine/types.ts`; `DIAGRAM` field, `MENU.diagram` (summary "A diagram: boxes, groups and the links between them.", fields diagram/caption/takeaway/source/footnote, variant `full`), `checkRules` case `diagram`, `PICKING_GUIDE` entry (image line drops "a diagram"), `upgrade()` drop of flow fields in `src/engine/slides/schema.ts`; `frameOf(s, style)` in `diagram-frames.ts`; `EditBar.tsx` name "Diagram"; `AddSlide.tsx` group `plan`; until T007 passes
+- [ ] T009 [P] Tests in `tests/unit/diagram-render.test.ts`: `diagramHTML` sets the slot `viewBox`, injects a `dg-head` marker with a per-diagram id, gives editable texts `data-path="diagram.text[i]"`, never outputs `<script>`
+- [ ] T010 Implement `diagramHTML(d, path, frame)` in `src/engine/components/diagram.ts`; `BODY.diagram` in `src/engine/slides/render.ts`; the Diagram section in `src/engine/components/components.css` (tokens only: `--surface --bg --line --line-2 --focus --on-focus --heat-1..3 --on-heat-2..3 --fg-2 --muted`; per-style text sizes equal to `DIAGRAM_EM`); until T009 passes
+
+**Checkpoint**: a diagram slide validates, renders and reports problems.
+
+---
+
+## Phase 3: User Story 1 - Board-ready diagram slide (P1) 🎯 MVP
+
+**Goal**: the reference credit architecture as a check-clean slide in both styles and themes.
+**Independent test**: quickstart.md "Through the agent" step 1.
+
+- [ ] T011 [P] [US1] Browser tests in `tests/browser/diagrams.spec.ts`: a LAYERS slide on the review page has no fit issues in consulting/pitch × ink/paper; lengthening one box title by 20 characters reports `text runs`; computed font sizes equal `DIAGRAM_EM`
+- [ ] T012 [US1] Implement `diagramIssuesAt(root)` (text vs its rect via `getBBox`, labels vs rects, links and labels) in `src/engine/slides/lints.ts` and call it from `fitIssuesAt`; replace the `.flow`/`.fl-box` selectors there; until T011 passes
+- [ ] T013 [US1] Write `DIAGRAM_GUIDE` in `src/engine/tools/guide-text.ts` built from `DIAGRAM_FRAMES`, `DIAGRAM_EM`, `DIAGRAM_CLASSES`, `DIAGRAM_LIMITS` (drawing rules, patterns, colour, refusals) and include it in the consulting and pitch guides and `src/engine/agent/prompt-sections.ts`; test in `tests/unit/agent-prompt.test.ts` that every class and every refused attribute is named and `budgets.test.ts` stays green
+- [ ] T014 [US1] Gallery starter `diagram-layers` (group `plan`, both styles) in `src/engine/starters/starters.json`: how Occam turns a request into a slide, two tones and a legend; check at full size in both styles and themes
+
+**Checkpoint**: MVP: one diagram type end to end.
+
+---
+
+## Phase 4: User Story 2 - Workflows, trees, processes in a frame (P1)
+
+**Independent test**: each of the three starters is check-clean at full size.
+
+- [ ] T015 [P] [US2] Starter `diagram-lanes` (group `plan`): analyst drafts, Occam checks (`tone-focus`), partner reviews, analyst fixes, partner approves
+- [ ] T016 [P] [US2] Starter `diagram-tree` (group `change`): gross profit per seat = price × seats − AI cost per seat, one focus leaf, one annotation
+- [ ] T017 [P] [US2] Starter `diagram-engine` (group `case`): files and links → group "Occam" (read, draft, check) → deck; a dashed "Comments refine the next draft" link routed clean
+- [ ] T018 [US2] `CAPABILITIES.diagram` (Layers, Lanes, Tree, Process in a frame: use, avoid, small sample) in `src/engine/slides/capabilities.ts`; tune `AVG_CHAR` and `DIAGRAM_LIMITS` if a clean starter trips them or the estimate differs from `getBBox` by more than 10%
+
+---
+
+## Phase 5: User Story 3 - Fix a label without redrawing (P2)
+
+- [ ] T019 [P] [US3] Tests in `tests/unit/diagram-edit.test.ts`: `setDiagramText` changes one text and no geometry; out of range → `null`; `applyPatch(slide, { 'diagram.text[0]': 'New' })` writes through and `getAt` reads it; a longer label is applied and its overflow reported
+- [ ] T020 [US3] Implement `setDiagramText(svg, index, text)` in `diagram-svg.ts`; `applyPatch` in `src/engine/agent/patch.ts` and `getAt` in `src/engine/slides/edit.ts` handle `diagram.text[i]`; until T019 passes
+
+---
+
+## Phase 6: User Story 4 - Diagrams in docs (P2)
+
+- [ ] T021 [P] [US4] Tests in `tests/unit/docs-diagram.test.ts` (a doc diagram figure parses, validates, renders, refuses notes) and in `tests/browser/diagrams.spec.ts` (at 600 px the doc diagram scales, no sideways scroll)
+- [ ] T022 [US4] `FIGURE_KINDS` gains `diagram` in `src/engine/docs/types.ts`; `component()` case in `src/engine/docs/figure.ts` (frame `DIAGRAM_FRAMES.consulting.full`); width scaling in `src/engine/docs/mount.ts`; `diagramIssuesAt` on doc figure canvases; doc guide names the kind and includes `DIAGRAM_GUIDE`; doc block starter `diagram`; until T021 passes
+
+---
+
+## Phase 7: User Story 5 - A diagram beside a table; the flow removed (P3)
+
+- [ ] T023 [P] [US5] Tests in `tests/unit/diagram-schema.test.ts`: a table takes `diagram` + `diagramSide`; notes and a diagram together are an error; `diagramSide` without a diagram is an error; a side diagram renders in the split
+- [ ] T024 [US5] Table fields `diagram`/`diagramSide` replace `flow`/`flowSide`; `sideVariant`, `checkSide` and `side()` in render.ts read `diagram`; `.split` selectors in `components.css` read `.diagram`; `componentFields` refuses them in doc tables; until T023 passes
+- [ ] T025 [US5] Redraw the `table-flow` starters (both styles) as side diagrams saying the same thing; label "Table with a diagram"; keep the id
+- [ ] T026 [US5] Delete `src/engine/components/flow.ts`, `tests/unit/flow.test.ts`, the Flow CSS section, `FLOW`, `FLOW_SIDE`, `FLOW_TEXT`, `FLOW_LINE`, `FLOW_BUDGET`, `checkFlow`, `validateFlow`, the flow types and the flow rule in `edit.ts`; `npm run build` clean
+
+---
+
+## Phase 8: Polish and cross-cutting
+
+- [ ] T027 Update `docs/product/FUTURE.md`: close item 33; add what diagrams leave out (dragging, a diagram beside a chart, curves)
+- [ ] T028 Review every new and changed starter at full size (consulting/pitch × ink/paper) and fix until no fit issues or lints
+- [ ] T029 `npm run build && npm run lint && npm test && npm run test:browser` all pass
+- [ ] T030 Run quickstart.md "Through the agent" steps 1–5 over MCP and report with screenshots; offer the routing evaluation (`tests/agent-harness`, needs live models) rather than running it unasked
+
+---
+
+## Dependencies and execution order
+
+- Phase 1 → Phase 2 → US1 (MVP). US2, US3, US4 depend only on Phase 2 and can go in any order after US1's
+  `diagramIssuesAt` (T012) and guide (T013). US5 depends on Phase 2; T026 (deleting the flow) runs last in US5,
+  after T025 has moved the starters off it. Polish runs after all stories.
+- Within each phase, a test task comes before the task that makes it pass.
+
+## Parallel opportunities
+
+- T002 with T001's measuring; T003, T005, T007, T009 can be written together once T001–T002 exist.
+- T015, T016, T017 (different starters, though one JSON file: merge carefully, or do them in sequence).
+- T019 and T021 test files in parallel.
+
+## Implementation strategy
+
+MVP first: Phases 1–3 give one board-ready diagram type end to end; stop and show the owner at that checkpoint.
+Then US2 (breadth), US3 and US4 (editing, docs), US5 (replace the flow). Executed inline by the session model,
+stopping at each phase boundary for the owner.
