@@ -9,7 +9,7 @@ import type { Style, TemplateId } from '@/engine/types'
 import type { SlideEdit } from './useSlideEdit'
 import { SourceToggle } from '@/app/components/SourceEditor'
 
-const NAME: Record<TemplateId, string> = { chart: 'Chart', pair: MIXED_HALVES ? 'Two halves' : 'Two charts', table: 'Table', number: 'Number', quote: 'Quote', steps: 'Steps', cards: 'Cards', summary: 'Summary', image: 'Picture', team: 'Team', logos: 'Logos', agenda: 'Agenda', cover: 'Cover', section: 'Chapter divider' }
+const NAME: Record<TemplateId, string> = { chart: 'Chart', pair: MIXED_HALVES ? 'Two halves' : 'Two charts', table: 'Table', number: 'Number', quote: 'Quote', steps: 'Steps', cards: 'Cards', summary: 'Summary', image: 'Picture', team: 'Team', logos: 'Logos', agenda: 'Agenda', cover: 'Cover', section: 'Chapter divider', diagram: 'Diagram' }
 
 interface Props { edit: SlideEdit; deckStyle: Style; onDiscard: () => void; onSave: () => void; source: { open: boolean; onToggle: () => void } }
 

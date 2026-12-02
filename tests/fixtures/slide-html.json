@@ -195,5 +195,13 @@
   "waterfall-notes/consulting": "45930d3faebdad4857cc7312891bac5d72b28ed9a84d2dcea647e72505c098e7",
   "waterfall-notes/pitch": "a1d43915dd0e82ea85e359ed137d1d7f86bf2157cd80e53186dfa980c584ea1e",
   "waterfall/consulting": "ae4c7a2036a7f369b91742bc5d647a4e7031851bcc4dcc37c0c6ac77658bbade",
-  "waterfall/pitch": "2d146b12cbb80db4610139c0765b13342f7406b3fdfe61464196228921de8669"
+  "waterfall/pitch": "2d146b12cbb80db4610139c0765b13342f7406b3fdfe61464196228921de8669",
+  "diagram-layers/consulting": "90592091d4f4dbeebe517f5f987e50868a6ae88f35bf6671cf13c47a932839ea",
+  "diagram-layers/pitch": "a52b03ed53b940d291ae083a34d887bde3d473abe00b84335bb60851096d2139",
+  "diagram-lanes/consulting": "dba69e388b6d01b08d11c653796318585fb74c8a78ad943e9305a10a4c8495d4",
+  "diagram-lanes/pitch": "7f9ce7924d95a3d98551d115e3fc3c6ad56a5f9aae10f8192438a3e30769a098",
+  "diagram-tree/consulting": "317f0995d4ffaff6147ae4123ff0fb1b04bdcc6edcea274603c78bef5128dbeb",
+  "diagram-tree/pitch": "adb793b396f2c212d81875f955dc6f2c1d077403b6f8d1774991a869d9d1b0a8",
+  "diagram-engine/consulting": "c18dc32256319fd31e40ee60fd1e75818d5da468236808d680a850f2b37f33fd",
+  "diagram-engine/pitch": "43451801a3db69954fa3516b359d787e569f62c989bad5b17420d0e964b18f3f"
 }

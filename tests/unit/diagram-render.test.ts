@@ -1,0 +1,56 @@
+import { describe, expect, test } from 'vitest'
+import { diagramHTML } from '@/engine/components/diagram'
+import { DIAGRAM_FRAMES } from '@/engine/components/diagram-frames'
+import { slideHTML } from '@/engine/slides/render'
+import { LANES, LAYERS } from '../fixtures/diagrams'
+
+const ctx = { page: 1, section: 0, kicker: '', footer: 'F' }
+
+describe('diagramHTML', () => {
+  test('renders the frame 1:1 with the slot viewBox and its own arrow marker', () => {
+    const h = diagramHTML({ svg: LAYERS }, 'diagram', { w: 1664, h: 641 })
+    expect(h).toContain('viewBox="0 0 1664 641"')
+    expect(h).toContain('width="1664" height="641"')
+    expect(h).toMatch(/<marker id="dg-head-[a-z0-9]+"/)
+  })
+
+  test('two diagrams get different marker ids, and each link points at its own', () => {
+    const a = diagramHTML({ svg: LAYERS }, 'diagram', DIAGRAM_FRAMES.consulting.full), b = diagramHTML({ svg: LANES }, 'diagram', DIAGRAM_FRAMES.consulting.full)
+    const id = (h: string) => /<marker id="(dg-head-[a-z0-9]+)"/.exec(h)?.[1]
+    expect(id(a)).not.toBe(id(b))
+    expect(a).toContain(`marker-end="url(#${id(a)})"`)
+    // The two-way link carries a head at both ends; a plain link none.
+    expect(a).toContain(`marker-start="url(#${id(a)})"`)
+    expect(diagramHTML({ svg: '<path class="link plain" d="M0 0 L10 0"/>' }, 'diagram', { w: 10, h: 10 })).not.toContain('marker-end')
+  })
+
+  test('classes are prefixed, so slide styles never reach in', () => {
+    const h = diagramHTML({ svg: LAYERS }, 'diagram', DIAGRAM_FRAMES.consulting.full)
+    expect(h).toContain('class="dg-group dg-tone-focus"')
+    expect(h).toContain('class="dg-title"')
+    expect(h).not.toMatch(/class="title"/)
+  })
+
+  test('texts carry no edit path until in-place editing reads them (US3)', () => {
+    expect(diagramHTML({ svg: LAYERS }, 'diagram', DIAGRAM_FRAMES.consulting.full)).not.toContain('data-path')
+  })
+
+  test('raw input never reaches the page', () => {
+    const h = diagramHTML({ svg: '<g class="box"><text x="0" y="0">&lt;b&gt;</text></g><script>x</script>' }, 'diagram', { w: 10, h: 10 })
+    expect(h).not.toContain('<script>')
+    expect(h).not.toContain('<b>')
+    expect(h).toContain('class="diagram"')
+  })
+
+  test('a valid label with XML characters renders escaped', () => {
+    expect(diagramHTML({ svg: '<text class="label" x="0" y="0">R&amp;D &lt;10%</text>' }, 'diagram', { w: 10, h: 10 })).toContain('>R&amp;D &lt;10%<')
+  })
+
+  test('the slide renders a diagram body', () => {
+    const h = slideHTML({ template: 'diagram', title: 'T', caption: 'Credit architecture', diagram: { svg: LAYERS } }, ctx, { style: 'consulting', theme: 'ink' })
+    expect(h).toContain('class="slide t-diagram v-full')
+    expect(h).toContain('class="diagram"')
+    // A caption takes its height from the frame.
+    expect(h).toContain(`viewBox="0 0 1664 ${DIAGRAM_FRAMES.consulting.full.h - DIAGRAM_FRAMES.consulting.caption}"`)
+  })
+})

@@ -21,10 +21,14 @@ import { columnAlign, figureOf } from "./align.js";
 import { CAPABILITIES, SHAPES } from "./capabilities.js";
 import { imageMeta, type ImageKind } from "./images.js";
 import type { Capability, Shape } from "./capabilities.js";
+import { parseDiagram } from "../components/diagram-svg.js";
+import { diagramChecks, readGeometry } from "../components/diagram-geometry.js";
+import { DIAGRAM_EM, DIAGRAM_FRAMES, frameOf } from "../components/diagram-frames.js";
+import { DIAGRAM_GUIDE } from "../components/diagram-guide.js";
 import type { Card, Cell, Chart, Flow, Half, Series, Slide, Style, Table, TemplateId, Validation } from "../types.js";
 
 type ByStyle<T> = T | Partial<Record<Style, T>>;
-export type FieldType = "text" | "markup" | "number" | "boolean" | "enum" | "list" | "object" | "cell" | "image";
+export type FieldType = "text" | "markup" | "number" | "boolean" | "enum" | "list" | "object" | "cell" | "image" | "svg";
 export interface FieldDef {
   type: FieldType;
   desc: ByStyle<string>;
@@ -367,6 +371,17 @@ export const FLOW = f("object", "Optional, instead of notes: 2–5 tiers of boxe
   } }) }),
 } });
 
+/* ─────────────── A diagram: the agent draws SVG contents; Occam themes and checks them ───────────────
+   The vocabulary and the checks live in components/diagram-*.ts; the guide's Diagrams section teaches them. */
+export const DIAGRAM = f("object", "A diagram: SVG contents (no <svg> element) drawn in the frame below, in Occam's classes only. Read the Diagrams section of the guide before drawing.", { fields: {
+  svg: f("svg", "The SVG contents: <g class=\"group\">, <g class=\"box\">, <g class=\"lane\">, links, labels and a legend, with coordinates in the frame. No style, fill, stroke or font attributes: classes set the look.", { required: true }),
+} });
+/** The frame and text sizes a diagram slide draws with, from the measured constants. */
+const frameRule = (style: Style) => {
+  const f = DIAGRAM_FRAMES[style], em = DIAGRAM_EM[style];
+  return { text: `Draw in a ${f.full.w}×${f.full.h} frame: ${f.caption}px less with a caption, ${f.takeaway}px less with a takeaway. Text sizes: title ${em.title}px, line ${em.line}px, label ${em.label}px.`, styles: [style] };
+};
+
 /* ─────────────── The menu: 7 entries, each a key component ───────────────
    `variant(slide)` is how code picks the internal layout; the agent never sees it. */
 export const MENU: Record<TemplateId, MenuEntry> = {
@@ -520,9 +535,16 @@ export const MENU: Record<TemplateId, MenuEntry> = {
     variant: () => "full",
     rules: ["With a takeaway: at most 3 points.", "Each claim fits on two lines: at most 40 characters."],
   },
+  diagram: {
+    summary: "A diagram: boxes, groups and the links between them.",
+    use: "How parts connect or a process runs: an architecture, a workflow, a driver tree, a framework. Data: chart. Steps in time only: steps.",
+    fields: { diagram: { ...DIAGRAM, required: true }, caption: CAPTION },
+    variant: () => "full",
+    rules: [frameRule("consulting"), frameRule("pitch"), ...DIAGRAM_GUIDE, "Checks report overlaps, links through boxes, labels on things, text past its box and anything outside the frame, naming each part by its text: redraw until they are clear."],
+  },
   image: {
     summary: "One picture, with optional notes beside it.",
-    use: "The product (a screenshot), a place or thing (a photo), a diagram. Logos: logos. People: team.",
+    use: "The product (a screenshot), a place or thing (a photo). A diagram of boxes and links: diagram. Logos: logos. People: team.",
     fields: {
       image: image("The picture: { src, alt }. `alt` says what it shows in one plain sentence ('The Acme app: cashflow forecast for the next 90 days'); checks and readers who cannot see it read that.", ["screenshot", "photo"], { required: true, alt: true }),
       caption: CAPTION,
@@ -611,7 +633,8 @@ export const PICKING_GUIDE: [string, TemplateId][] = [
   ["2–4 parallel things: options, pillars, features, several independent numbers", "cards"],
   ["the people behind it: founders, the team, advisors", "team"],
   ["who already uses, backs or partners with it, shown as their logos", "logos"],
-  ["a picture that makes the point: the product, a place, a diagram", "image"],
+  ["how parts connect or a process runs: an architecture, a workflow, a driver tree, a framework", "diagram"],
+  ["a picture that makes the point: the product, a place", "image"],
   ["the agenda or contents of a deck with chapters", "agenda"],
 ];
 
@@ -753,6 +776,10 @@ function check(def: FieldDef, value: unknown, path: string, style: Style, out: O
       if (v.icon !== undefined && v.logo !== undefined) out.errors.push(`${path}: an icon or a logo, not both.`);
       break;
     }
+    case "svg":
+      // The content is checked by the template's rules (checkDiagram): the vocabulary, then the geometry.
+      if (typeof value !== "string") out.errors.push(`${path}: must be a string of SVG contents.`);
+      break;
     case "image": {
       if (typeof value !== "object" || Array.isArray(value)) { out.errors.push(`${path}: a picture is { "src": "…"${def.alt ? ', "alt": "…"' : ""} } with the src add_image returned.`); return; }
       const v = fieldsOf(value), allowed = def.alt ? ["src", "alt"] : ["src"];
@@ -936,6 +963,15 @@ function checkSide(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIMI
   if (!s.flow) return;
   checkFlow(s.flow, "flow", style, out, !!s.takeaway);
   if (style === "consulting" && limits.fixedHeight && !s.notesTitle) out.warnings.push("notesTitle: the flow has no heading. Add one that says what it shows ('How cells are priced').");
+}
+
+/** A diagram: its SVG against the vocabulary (refusals are errors), then its geometry in the slide's frame (warnings). */
+function checkDiagram(s: Slide, style: Style, out: Out): void {
+  const svg = s.diagram?.svg;
+  if (typeof svg !== "string" || !svg) return;
+  const { nodes, errors } = parseDiagram(svg);
+  if (errors.length) { out.errors.push(...errors); return; }
+  for (const w of diagramChecks(readGeometry(nodes, DIAGRAM_EM[style]), frameOf(s, style))) out.warnings.push(`diagram: ${w}`);
 }
 
 function checkNotes(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIMITS): void {
@@ -1219,6 +1255,9 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       });
       break;
     }
+    case "diagram":
+      checkDiagram(s, style, out);
+      break;
     case "image": {
       if (s.notes?.length) { checkNotes(s, style, out, limits); if (s.notes.length > 3) out.errors.push(`notes: ${s.notes.length} notes; beside a picture at most 3.`); }
       const alt = s.image?.alt;

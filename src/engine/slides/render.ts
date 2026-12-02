@@ -1,6 +1,6 @@
 /* Renderer: slide JSON -> HTML at 1920×1080. Shared by the app, the review page and the tests. */
 import { MENU } from "./schema.js";
-import type { Deck, Slide, SlideContext, Table, TemplateId } from "../types.js";
+import type { Deck, Slide, SlideContext, Style, Table, TemplateId } from "../types.js";
 import { drawCharts } from "../components/charts/hosts.js";
 import { allocate } from "./colours.js";
 import { roomOf } from "./groups.js";
@@ -10,6 +10,8 @@ import { tableHTML } from "../components/table.js";
 import { cardsHTML } from "../components/cards.js";
 import { notesHTML, splitHTML } from "../components/notes.js";
 import { flowHTML } from "../components/flow.js";
+import { diagramHTML } from "../components/diagram.js";
+import { frameOf } from "../components/diagram-frames.js";
 import { stepsHTML, summaryHTML } from "../components/rows.js";
 import { pairHTML } from "../components/pair.js";
 import { alignHalves, drawIcons, drawTargets, fitPictures, fitValues, sizeTable, stackIcons } from "../components/fit.js";
@@ -24,7 +26,7 @@ const table = (s: Slide): Table => s.table ?? { columns: [], rows: [] };
 const side = (s: Slide) => (s.flow ? flowHTML(s.flow, "flow") : notesHTML(s.notes ?? [], ""));
 const split = (v: string) => v === "split" || v === "split-flip";
 const flip = (v: string) => (v === "split-flip" ? " flip" : "");
-const BODY: Record<Exclude<TemplateId, "cover" | "section" | "number" | "quote" | "agenda">, (s: Slide, variant: string) => string> = {
+const BODY: Record<Exclude<TemplateId, "cover" | "section" | "number" | "quote" | "agenda">, (s: Slide, variant: string, style: Style) => string> = {
   chart: (s, v) => split(v)
     ? splitHTML(s, `${v === "split-flip" ? DIVIDER_ARROW : ""}<div class="chart" data-chart></div>`, side(s), `grow${flip(v)}`, "")
     : `${s.caption ? capHTML(s.caption, "", "caption") : ""}<div class="chart full grow" data-chart></div>`,
@@ -40,6 +42,8 @@ const BODY: Record<Exclude<TemplateId, "cover" | "section" | "number" | "quote" 
   team: (s, v) => teamHTML(s.people ?? [], v, ""),
   logos: (s) => `${s.caption ? capHTML(s.caption, "", "caption") : ""}${wallHTML(s.logos ?? [], "")}`,
   cards: (s, v) => cardsHTML(s.cards ?? [], v, s.arrange, ""),
+  // Drawn 1:1 in the frame the slide leaves it (a caption or takeaway takes its height), so text keeps its size.
+  diagram: (s, _v, style) => `${s.caption ? capHTML(s.caption, "", "caption") : ""}${diagramHTML(s.diagram ?? { svg: "" }, "diagram", frameOf(s, style))}`,
 };
 
 /** Deck context per slide: page number, section number and the default kicker. */
@@ -81,7 +85,7 @@ export function slideHTML(s: Slide, ctx: SlideContext, deck: Pick<Deck, "style" 
       ? `<div class="label"${at("kicker", "esc")}>${esc(s.kicker || ctx.kicker)}</div><h2 class="title"${at("title", "display")}>${display(s.title)}</h2>`
       : `<h2 class="title"${at("title", "display")}>${display(s.title)}</h2>${s.subtitle ? `<p class="subtitle"${at("subtitle", "display")}>${display(s.subtitle)}</p>` : ""}`;
     body = `<header class="head">${head}</header>`
-      + BODY[s.template as keyof typeof BODY](s, variant)
+      + BODY[s.template as keyof typeof BODY](s, variant, deck.style)
       + (s.takeaway ? `<div class="spacer"></div><p class="takeaway"${at("takeaway", "md")}>${md(s.takeaway)}</p>` : "");
   }
   const fn = [s.footnote && `<p${at("footnote", "md")}>${md(s.footnote)}</p>`, s.source && `<p>Source: <span${at("source", "md")}>${md(s.source)}</span></p>`].filter(Boolean).join("");

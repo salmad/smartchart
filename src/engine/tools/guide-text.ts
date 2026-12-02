@@ -23,6 +23,7 @@ const TOOLS_OUTSIDE = `- New slide: create_slide with the whole slide JSON for i
 const SLIDE_STEPS = `- Start: list_decks, or create_deck if the user has none. get_deck gives the style, the links and every slide's slideId; address slides by slideId, never by position.
 - get_template once per template before writing or reviewing that kind of slide (its fields, limits, capabilities and an example; cards don't change within a session). A review weighs the capabilities the slide does not use yet (marks, icons, notes…), not only its words.
 - Loop: choose a template (list_templates yourself, or suggest_template) → create_slide with the whole slide → fix every issue it returns with the smallest edit → check_slide when the slide is done → check_storyline when the deck is.
+- Diagrams (how parts connect): get_template diagram first; its rules say how to draw.
 - Write "auto" where the card allows it; code decides. Never set style, layout, colours, page numbers or the footer. Change a slide's template only when the user asked.
 - Only when asked: fix the slide, then resolve_comment; undo with list_versions and restore_version.`;
 

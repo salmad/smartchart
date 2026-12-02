@@ -63,7 +63,7 @@
 .cap span { font-weight: 400; color: var(--muted); }
 .cap.blank { border-bottom: 0; padding: 0; }
 .style-pitch .cap { font-size: 30px; line-height: 1.2; }
-.cap + .chart, .cap + .tbl { margin-top: 28px; }
+.cap + .chart, .cap + .tbl, .cap + .diagram { margin-top: 28px; }
 .split.has-head { grid-template-rows: auto 1fr; row-gap: 28px; }
 .split.cap-only > .cap { grid-column: 1; } .split.cap-only > .main { grid-column: 1; } .split.cap-only > :is(.notes, .flow) { grid-column: 2; grid-row: 2; }
 /* Flipped: the side column (a flow that produces the exhibit) on the left, the exhibit on the right; the mirror of the split. */
@@ -549,6 +549,37 @@
 .heat-key .k-focus::before { content: "★\2009"; color: var(--focus); }
 .heat-key .k-struck::before { content: "✗\2009"; }
 .heat-key .k-outline::before { content: ""; display: inline-block; width: 18px; height: 12px; margin-right: 10px; border: 2px solid var(--fg-2); vertical-align: -1px; }
+
+/* ═════════════ Diagram: the agent's SVG, styled by class (dg- prefixed on output) from the theme ═════════════
+   Drawn 1:1 in its frame (components/diagram-frames.ts). Text sizes repeat DIAGRAM_EM per style; a browser test keeps
+   them equal. Neutral by default; tone-focus is the slide's point, tone-2 and tone-3 its two companions. */
+.diagram { flex: none; }
+/* geometricPrecision: Chromium otherwise sizes SVG text for the slide's scale at layout and keeps it when the scale changes. */
+.diagram > svg { display: block; overflow: visible; font-family: var(--text); text-rendering: geometricPrecision; }
+.diagram text { fill: var(--fg); font-weight: 400; }
+.diagram .dg-title { font-weight: 600; }
+.diagram .dg-line { fill: var(--fg-2); }
+.diagram .dg-label { fill: var(--muted); }
+.diagram .dg-op { fill: var(--fg-2); font-weight: 500; }
+.style-consulting .diagram :is(.dg-title, .dg-op) { font-size: 24px; } .style-consulting .diagram :is(.dg-line, text:not([class])) { font-size: 20px; } .style-consulting .diagram .dg-label { font-size: 20px; }
+.style-pitch .diagram :is(.dg-title, .dg-op) { font-size: 28px; } .style-pitch .diagram :is(.dg-line, text:not([class])) { font-size: 22px; } .style-pitch .diagram .dg-label { font-size: 22px; }
+.diagram .dg-group > rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.5px; rx: 12px; }
+.diagram .dg-box > rect { fill: var(--bg); stroke: var(--line-2); stroke-width: 1.5px; rx: 6px; }
+.diagram .dg-lane > rect { fill: none; stroke: var(--line); stroke-width: 1px; }
+.diagram .dg-lane > line { stroke: var(--line); stroke-width: 1px; }
+/* Tones: a group is tinted, a box filled; a legend swatch shows the group's tint. */
+.diagram .dg-legend > rect.dg-tone-focus, .diagram .dg-group.dg-tone-focus > rect { fill: var(--heat-1); stroke: var(--focus); }
+.diagram .dg-legend > rect.dg-tone-2, .diagram .dg-group.dg-tone-2 > rect { fill: var(--heat-2); stroke: transparent; }
+.diagram .dg-legend > rect.dg-tone-3, .diagram .dg-group.dg-tone-3 > rect { fill: var(--heat-3); stroke: transparent; }
+.diagram .dg-group.dg-tone-2 > text { fill: var(--on-heat-2); } .diagram .dg-group.dg-tone-3 > text { fill: var(--on-heat-3); }
+.diagram .dg-box.dg-tone-focus > rect { fill: var(--focus); stroke: transparent; } .diagram .dg-box.dg-tone-focus > text { fill: var(--on-focus); }
+.diagram .dg-box.dg-tone-2 > rect { fill: var(--heat-2); stroke: transparent; } .diagram .dg-box.dg-tone-2 > text { fill: var(--on-heat-2); }
+.diagram .dg-box.dg-tone-3 > rect { fill: var(--heat-3); stroke: transparent; } .diagram .dg-box.dg-tone-3 > text { fill: var(--on-heat-3); }
+.diagram .dg-legend > rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5px; rx: 4px; }
+/* Links: right-angled hairlines; the head is the renderer's marker, drawn in the link's colour. */
+.diagram .dg-link { fill: none; stroke: var(--muted); stroke-width: 2px; stroke-linejoin: round; }
+.diagram .dg-link.dg-dashed { stroke-dasharray: 8 6; }
+.diagram .dg-head { fill: none; stroke: var(--muted); stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ═════════════ Flow: tiers of boxes top to bottom, an arrow between tiers; a box holds text or a small heat grid ═════════════ */
 .flow { display: flex; flex-direction: column; min-height: 0; }

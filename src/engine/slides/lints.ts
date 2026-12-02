@@ -1,6 +1,7 @@
 /* Measurements on a rendered slide: fit issues and layout lints. */
 import { LABEL_MIN } from "../components/fit.js";
 import { MIN_MARK, contrast } from "./colours.js";
+import { pathParts, textChecks, type Geometry, type Pt, type Rect, type ShapeKind } from "../components/diagram-geometry.js";
 import type { Style } from "../types.js";
 
 /* ═════════════ Fit check (prototype): measures the rendered slide at 1920×1080 ═════════════ */
@@ -48,6 +49,7 @@ export function fitIssuesAt(slide: HTMLElement, style: Style): Located[] {
     const field = el.classList.contains("notes-h") ? "notesTitle" : "caption", n = lines(el, 16);
     if (n > 1) push(`${field} wraps to ${n} lines (max 1); shorten it`, el);
   });
+  out.push(...diagramIssuesAt(slide));
   const tk = slide.querySelector(".takeaway");
   if (tk && lines(tk, 12) > 1) push(`takeaway wraps to ${lines(tk, 12)} lines; it must fit on one`, tk);
   const fn = slide.querySelector(".rail .fn");
@@ -55,6 +57,47 @@ export function fitIssuesAt(slide: HTMLElement, style: Style): Located[] {
   return out;
 }
 export const fitIssues = (slide: HTMLElement, style: Style): string[] => fitIssuesAt(slide, style).map((x) => x.msg);
+
+/* Diagrams: the text checks of components/diagram-geometry.ts on measured text. Every rect, link and text is read in
+   frame units (its attributes plus the translates above it; the vocabulary allows no other transform), and a text's
+   box is its getBBox, so the result does not depend on how the slide or doc figure is scaled. */
+export function diagramIssuesAt(root: Element): Located[] {
+  return [...root.querySelectorAll<SVGSVGElement>(".diagram > svg")].flatMap((svg) => {
+    const g = domGeometry(svg);
+    return textChecks(g).map((msg) => ({ msg: `diagram: ${msg}`, path: "diagram.svg" }));
+  });
+}
+function domGeometry(svg: SVGSVGElement): Geometry {
+  const n = (el: Element, a: string) => Number(el.getAttribute(a)) || 0;
+  const off = (el: Element): Pt => {
+    let x = 0, y = 0;
+    for (let e: Element | null = el; e && e !== svg; e = e.parentElement) {
+      const m = /translate\(\s*(-?[\d.]+)(?:\s*[,\s]\s*(-?[\d.]+))?/.exec(e.getAttribute("transform") ?? "");
+      if (m) { x += Number(m[1]); y += Number(m[2] ?? 0); }
+    }
+    return [x, y];
+  };
+  const g: Geometry = { shapes: [], links: [], texts: [], legend: !!svg.querySelector(".dg-legend") };
+  const owners = [...svg.querySelectorAll(".dg-box, .dg-group, .dg-lane")], legendOf = (el: Element) => !!el.closest(".dg-legend");
+  for (const el of owners) {
+    const r = [...el.children].find((c) => c.tagName === "rect"), kind = (["box", "group", "lane"] as ShapeKind[]).find((k) => el.classList.contains(`dg-${k}`)) ?? "box";
+    const [x, y] = r ? off(r) : [0, 0], rect: Rect = r ? { x: x + n(r, "x"), y: y + n(r, "y"), w: n(r, "width"), h: n(r, "height") } : { x: 0, y: 0, w: 0, h: 0 };
+    g.shapes.push({ kind, rect, name: (el.querySelector("text")?.textContent ?? "").trim(), parent: null, tone: null, legend: legendOf(el) });
+  }
+  for (const t of svg.querySelectorAll<SVGTextElement>("text")) {
+    const b = t.getBBox(), [x, y] = off(t), own = t.parentElement?.closest(".dg-box, .dg-group, .dg-lane");
+    const cls = ["title", "line", "label", "op"].find((c) => t.classList.contains(`dg-${c}`)) ?? "line";
+    g.texts.push({ owner: own ? owners.indexOf(own) : null, at: { x: b.x + x, y: b.y + y, w: b.width, h: b.height }, text: (t.textContent ?? "").trim(), cls, legend: legendOf(t) });
+  }
+  for (const l of svg.querySelectorAll(".dg-link")) {
+    const [x, y] = off(l), o = (p: Pt): Pt => [p[0] + x, p[1] + y];
+    const pts = l.tagName === "line" ? [[[n(l, "x1"), n(l, "y1")], [n(l, "x2"), n(l, "y2")]] as Pt[]]
+      : l.tagName === "polyline" ? [(l.getAttribute("points") ?? "").split(/[\s,]+/).filter(Boolean).map(Number).reduce<Pt[]>((a, v, i, all) => (i % 2 ? a : [...a, [v, all[i + 1]]]), [])]
+      : pathParts(l.getAttribute("d") ?? "");
+    g.links.push({ parts: pts.map((p) => p.map(o)), both: l.classList.contains("dg-both"), from: null });
+  }
+  return g;
+}
 
 /* Layout lints (spec 3.6), measured on the rendered slide in slide pixels. Messages start with the
    part of the slide they are about and end with the rule id. L5 (body fill) is a warning: some approved

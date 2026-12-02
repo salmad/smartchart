@@ -1755,5 +1755,93 @@
     ]
    }
   }
+ },
+ {
+  "consulting": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "caption",
+    "diagram",
+    "template",
+    "title"
+   ]
+  },
+  "pitch": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "diagram",
+    "subtitle",
+    "template",
+    "title"
+   ]
+  }
+ },
+ {
+  "consulting": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "caption",
+    "diagram",
+    "template",
+    "title"
+   ]
+  },
+  "pitch": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "diagram",
+    "subtitle",
+    "template",
+    "title"
+   ]
+  }
+ },
+ {
+  "consulting": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "caption",
+    "diagram",
+    "template",
+    "title"
+   ]
+  },
+  "pitch": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "diagram",
+    "subtitle",
+    "template",
+    "title"
+   ]
+  }
+ },
+ {
+  "consulting": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "caption",
+    "diagram",
+    "template",
+    "title"
+   ]
+  },
+  "pitch": {
+   "template": "diagram",
+   "variant": "full",
+   "keys": [
+    "diagram",
+    "subtitle",
+    "template",
+    "title"
+   ]
+  }
  }
 ]

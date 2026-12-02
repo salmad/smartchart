@@ -1,6 +1,6 @@
 export type Style = 'consulting' | 'pitch'
 export type Theme = 'ink' | 'paper'
-export type TemplateId = 'chart' | 'pair' | 'table' | 'number' | 'quote' | 'steps' | 'cards' | 'summary' | 'image' | 'team' | 'logos' | 'agenda' | 'cover' | 'section'
+export type TemplateId = 'chart' | 'pair' | 'table' | 'number' | 'quote' | 'steps' | 'cards' | 'summary' | 'image' | 'team' | 'logos' | 'agenda' | 'cover' | 'section' | 'diagram'
 export type Tone = 'neutral' | 'focus' | 'neg' | 'pos'
 export type SeriesColor = 'focus' | 'neutral' | 'contrast'
 
@@ -41,6 +41,9 @@ export type FlowOp = '×' | '−' | '+' | '·'
 export type Inner = { text: string } | { label: string; grid: number[][] }
 export interface FlowTier { boxes: Inner[]; tone?: FlowTone; label?: string; op?: FlowOp }
 export interface Flow { tiers: FlowTier[] }
+/** A diagram: SVG contents in the closed vocabulary of components/diagram-svg.ts, drawn in its slot's frame
+    (components/diagram-frames.ts). Occam themes it by class and checks it; it never rewrites it. */
+export interface Diagram { svg: string }
 /** One half of a pair: a caption and exactly one body (a chart with optional bullets, a table, a number or points). */
 /** A callout: one line of label and text, for a note, a decision or a risk (docs: PRDs and legal memos). */
 export type CalloutTone = 'note' | 'decision' | 'risk'
@@ -57,6 +60,8 @@ export interface Slide {
   table?: Table; caption?: string; notesTitle?: string
   /** Beside a chart or table, instead of notes: how its figures are produced. `flowSide` left puts it before the exhibit. */
   flow?: Flow; flowSide?: 'left' | 'right'
+  /** The diagram template's body; beside a table, instead of notes (`diagramSide` left puts it before the table). */
+  diagram?: Diagram; diagramSide?: 'left' | 'right'
   number?: { value: string; caption: string; tone?: Tone }
   quote?: string; who?: string
   steps?: Step[]

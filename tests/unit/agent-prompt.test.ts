@@ -53,3 +53,22 @@ test("agentSystem is unchanged by the split into sections", () => {
   expect(agentSystem("consulting")).toMatchSnapshot();
   expect(agentSystem("pitch")).toMatchSnapshot();
 });
+
+test("the diagram guide names every class, every refusal, the frames and the sizes, and rides on the diagram card", async () => {
+  const { DIAGRAM_GUIDE } = await import("../../src/engine/components/diagram-guide");
+  const { DIAGRAM_CLASSES, DIAGRAM_REFUSED } = await import("../../src/engine/components/diagram-svg");
+  const { DIAGRAM_FRAMES, DIAGRAM_EM } = await import("../../src/engine/components/diagram-frames");
+  const { DIAGRAM_LIMITS } = await import("../../src/engine/components/diagram-geometry");
+  const { describe } = await import("../../src/engine/slides/schema");
+  const { guideText } = await import("../../src/engine/tools/guide-text");
+  const all = DIAGRAM_GUIDE.join("\n");
+  for (const c of DIAGRAM_CLASSES) assert.ok(all.includes(c), c);
+  for (const r of DIAGRAM_REFUSED) assert.ok(all.includes(r), r);
+  assert.ok(all.includes(String(DIAGRAM_LIMITS.boxes)) && all.includes(String(DIAGRAM_LIMITS.links)));
+  for (const style of ["consulting", "pitch"] as const) {
+    const rules = describe("diagram", style).rules.join("\n");
+    for (const line of DIAGRAM_GUIDE) assert.ok(rules.includes(line));
+    assert.ok(rules.includes(`${DIAGRAM_FRAMES[style].full.w}×${DIAGRAM_FRAMES[style].full.h}`) && rules.includes(`title ${DIAGRAM_EM[style].title}px`));
+    assert.ok(guideText(style).includes("get_template diagram"), "the guide points at the card");
+  }
+});

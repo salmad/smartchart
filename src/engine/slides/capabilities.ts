@@ -10,6 +10,12 @@ export interface Shape { content: string; shape: string }
 const bars = { categories: ["2024", "2025", "2026"], format: "£{v}m", series: [{ name: "Revenue", mark: "bar", color: "focus", values: [12, 18, 26] }] };
 // Samples use the starters' bundled pictures; an agent's own come from add_image.
 const NORTHWIND = { src: "/starters/img/northwind-logo-861x192.png" }, PAYROO = { src: "/starters/img/payroo-logo-796x130.png" };
+// Diagram samples: small, check-clean drawings of each pattern in the vocabulary (components/diagram-svg.ts).
+const t = (cls: string, x: number, y: number, s: string) => `<text class="${cls}" x="${x}" y="${y}" dominant-baseline="central">${s}</text>`;
+const box = (x: number, y: number, w: number, h: number, s: string, tone = "") =>
+  `<g class="box${tone ? ` ${tone}` : ""}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/><text class="title" x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="central">${s}</text></g>`;
+const link = (d: string, cls = "") => `<path class="link${cls ? ` ${cls}` : ""}" d="${d}"/>`;
+const lane = (y: number, s: string) => `<g class="lane"><rect x="1" y="${y}" width="760" height="120"/>${t("label", 25, y + 60, s)}</g>`;
 const notes = { name: "Notes", use: "Observations beside the exhibit that say what it does not show: a cause, a caveat, an implication.", avoid: "Restating the title, the takeaway or a value the reader can see; in pitch, prefer none." };
 
 export const CAPABILITIES: Partial<Record<TemplateId, Capability[]>> = {
@@ -58,6 +64,12 @@ export const CAPABILITIES: Partial<Record<TemplateId, Capability[]>> = {
   steps: [
     { name: "Steps", use: "A sequence in time: a plan, a process, a history.", avoid: "Workstreams that overlap (a chart timeline) or items with no order (cards).", sample: { steps: [{ when: "Q4 2026", title: "Build", text: "Issuer signed." }, { when: "Q1 2027", title: "Prove", text: "First 100 customers." }] } },
     { name: "Focus step", use: "Highlight the one phase the slide is about: where we are, or what comes next.", avoid: "Steps of equal weight; then no focus.", sample: { steps: [{ when: "Q4 2026", title: "Build", text: "Issuer signed.", focus: true }, { when: "Q1 2027", title: "Prove", text: "First 100 customers." }] } },
+  ],
+  diagram: [
+    { name: "Layers", use: "A system in tiers: full-width groups stacked, their parts inside, a labelled hand-off between tiers.", avoid: "Parts that run in order over time; use lanes or a process.", sample: { diagram: { svg: `<g class="group"><rect x="1" y="1" width="600" height="120" rx="12"/>${t("title", 25, 34, "Channels")}${box(25, 50, 260, 56, "App")}</g>${link("M300 121 L300 177")}${t("label", 320, 149, "Requests")}<g class="group tone-focus"><rect x="1" y="181" width="600" height="120" rx="12"/>${t("title", 25, 214, "Core")}${box(25, 230, 260, 56, "Ledger")}</g><g class="legend"><rect class="tone-focus" x="1" y="320" width="18" height="18" rx="4"/>${t("label", 29, 329, "New build")}</g>` } } },
+    { name: "Lanes", use: "A workflow with hand-offs: one row per owner, steps left to right, right-angled links.", avoid: "A single owner's steps; use the steps template.", sample: { diagram: { svg: `${lane(1, "Customer")}${lane(121, "Bank")}${box(220, 30, 200, 60, "Applies")}${box(480, 150, 200, 60, "Decides", "tone-focus")}${link("M320 90 L320 180 L476 180")}` } } },
+    { name: "Tree", use: "What a number is made of: the root on the left, its drivers to the right, an operator at each branch.", avoid: "Drivers that do not combine by + − × ÷; use cards.", sample: { diagram: { svg: `${box(1, 88, 200, 64, "Profit")}${box(341, 8, 200, 64, "Revenue")}${box(341, 168, 200, 64, "Costs", "tone-focus")}${link("M201 120 L271 120 M271 40 L271 200 M271 40 L341 40 M271 200 L341 200", "plain")}${t("op", 283, 120, "−")}` } } },
+    { name: "Process in a frame", use: "A system seen from outside: inputs on the left, its steps inside a group, the output on the right, a dashed return link below.", avoid: "More than one system; use layers.", sample: { diagram: { svg: `${box(1, 60, 180, 64, "Data")}<g class="group tone-focus"><rect x="241" y="1" width="280" height="180" rx="12"/>${t("title", 265, 34, "Engine")}${box(281, 60, 200, 64, "Score")}</g>${box(581, 60, 180, 64, "Offer")}${link("M181 92 L237 92")}${link("M521 92 L577 92")}${link("M671 124 L671 230 L381 230 L381 185", "dashed")}` } } },
   ],
 };
 

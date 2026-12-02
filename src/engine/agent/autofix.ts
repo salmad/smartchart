@@ -23,7 +23,8 @@ export function autofix(slide: unknown, style: Style): { slide: Slide; fixes: st
   const walk = (v: unknown): unknown => {
     if (typeof v === "string") return v.trim().replace(/\s+/g, " ").replace(/(\d)\s?percent\b/gi, "$1%").replace(/(^|[\s(])"(\S)/g, "$1“$2").replace(/(\S)"/g, "$1”").replace(/(\w)'(\w)/g, "$1’$2");
     if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== undefined && x !== "").map(([k, x]) => [k, walk(x)]));
+    // A diagram's SVG is markup, not prose: its quotes delimit attributes and its spacing is the agent's.
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== undefined && x !== "").map(([k, x]) => [k, k === "svg" ? x : walk(x)]));
     return v;
   };
   const out = walk(slide) as Draft;

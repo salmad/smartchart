@@ -22,8 +22,8 @@ failing before its implementation task.
 
 ## Phase 1: Setup
 
-- [ ] T001 Measure the frames on `/src/dev/review.html?only=<i>&full=1` (consulting and pitch): the full body under a caption and the table's side column, in slide px; record them as `DIAGRAM_FRAMES: Record<Style, { full; side }>` and `DIAGRAM_EM: Record<Style, { title; line; label }>` (consulting 24/20/20, pitch 28/22/22 unless the page reads otherwise) in `src/engine/components/diagram-frames.ts`
-- [ ] T002 [P] Write `tests/fixtures/diagrams.ts`: `LAYERS`, `LANES`, `TREE`, `ENGINE` mapped from `docs/superpowers/specs/2026-12-03-diagrams-examples.md` to the vocabulary in [contracts/diagram-vocabulary.md](./contracts/diagram-vocabulary.md), drawn at `DIAGRAM_FRAMES.consulting.full`; `ENGINE` keeps its dashed link crossing the group frame
+- [X] T001 Measure the frames on `/src/dev/review.html?only=<i>&full=1` (consulting and pitch): the full body under a caption and the table's side column, in slide px; record them as `DIAGRAM_FRAMES: Record<Style, { full; side }>` and `DIAGRAM_EM: Record<Style, { title; line; label }>` (consulting 24/20/20, pitch 28/22/22 unless the page reads otherwise) in `src/engine/components/diagram-frames.ts`
+- [X] T002 [P] Write `tests/fixtures/diagrams.ts`: `LAYERS`, `LANES`, `TREE`, `ENGINE` mapped from `docs/superpowers/specs/2026-12-03-diagrams-examples.md` to the vocabulary in [contracts/diagram-vocabulary.md](./contracts/diagram-vocabulary.md), drawn at `DIAGRAM_FRAMES.consulting.full`; `ENGINE` keeps its dashed link crossing the group frame
 
 ---
 
@@ -31,16 +31,27 @@ failing before its implementation task.
 
 **Purpose**: the safe parser, the geometry and checks, the template and renderer. Covers data-model.md `Diagram.svg`.
 
-- [ ] T003 [P] Tests in `tests/unit/diagram-svg.test.ts`: vocabulary round-trips; refusals for `script`, `onload`, `style`, `fill`, `foreignObject`, unknown class, `C` path command, `rotate` transform, `</svg>` smuggled in text; malformed inputs (`''`, `<g>`, `<rect x=1/>`, `a < b`, `<g></rect>`) are errors and never throw; `&lt;10% &quot;core&quot;` decodes and re-escapes
-- [ ] T004 Implement `parseDiagram(svg): { nodes; errors }`, `serializeDiagram(nodes)`, `diagramTexts(nodes)`, `DIAGRAM_CLASSES` in `src/engine/components/diagram-svg.ts` (hand-written tokenizer; five XML entities only; error wording from contracts/diagram-vocabulary.md) until T003 passes
-- [ ] T005 [P] Tests in `tests/unit/diagram-geometry.test.ts`: `LAYERS`, `LANES`, `TREE` give no reports; `ENGINE` reports `link … crosses group 'Underwriting engine'`; overlap, frame-edge, out-of-frame (LAYERS in the side frame), missing legend, estimated text overflow and density each produce the message in [contracts/check-messages.md](./contracts/check-messages.md)
-- [ ] T006 Implement `readGeometry(nodes, em)`, `diagramChecks(geometry, frame)`, `DIAGRAM_LIMITS = { boxes: 12, links: 8, tones: 3 }`, `AVG_CHAR = 0.55` in `src/engine/components/diagram-geometry.ts` per data-model.md (Part, Link, Label; the 4 px touch rule) until T005 passes
-- [ ] T007 [P] Tests in `tests/unit/diagram-schema.test.ts`: a `diagram` slide validates; bad SVG is an error at `diagram.svg`; geometry problems are warnings prefixed `diagram: `; `upgrade()` drops `flow`/`flowSide`; `PICKING_GUIDE` routes "architecture … workflow … driver tree" to `diagram`
-- [ ] T008 Add `Diagram { svg }`, `TemplateId 'diagram'`, `Slide.diagram`, `Slide.diagramSide` in `src/engine/types.ts`; `DIAGRAM` field, `MENU.diagram` (summary "A diagram: boxes, groups and the links between them.", fields diagram/caption/takeaway/source/footnote, variant `full`), `checkRules` case `diagram`, `PICKING_GUIDE` entry (image line drops "a diagram"), `upgrade()` drop of flow fields in `src/engine/slides/schema.ts`; `frameOf(s, style)` in `diagram-frames.ts`; `EditBar.tsx` name "Diagram"; `AddSlide.tsx` group `plan`; until T007 passes
-- [ ] T009 [P] Tests in `tests/unit/diagram-render.test.ts`: `diagramHTML` sets the slot `viewBox`, injects a `dg-head` marker with a per-diagram id, gives editable texts `data-path="diagram.text[i]"`, never outputs `<script>`
-- [ ] T010 Implement `diagramHTML(d, path, frame)` in `src/engine/components/diagram.ts`; `BODY.diagram` in `src/engine/slides/render.ts`; the Diagram section in `src/engine/components/components.css` (tokens only: `--surface --bg --line --line-2 --focus --on-focus --heat-1..3 --on-heat-2..3 --fg-2 --muted`; per-style text sizes equal to `DIAGRAM_EM`); until T009 passes
+- [X] T003 [P] Tests in `tests/unit/diagram-svg.test.ts`: vocabulary round-trips; refusals for `script`, `onload`, `style`, `fill`, `foreignObject`, unknown class, `C` path command, `rotate` transform, `</svg>` smuggled in text; malformed inputs (`''`, `<g>`, `<rect x=1/>`, `a < b`, `<g></rect>`) are errors and never throw; `&lt;10% &quot;core&quot;` decodes and re-escapes
+- [X] T004 Implement `parseDiagram(svg): { nodes; errors }`, `serializeDiagram(nodes)`, `diagramTexts(nodes)`, `DIAGRAM_CLASSES` in `src/engine/components/diagram-svg.ts` (hand-written tokenizer; five XML entities only; error wording from contracts/diagram-vocabulary.md) until T003 passes
+- [X] T005 [P] Tests in `tests/unit/diagram-geometry.test.ts`: `LAYERS`, `LANES`, `TREE` give no reports; `ENGINE` reports `link … crosses group 'Underwriting engine'`; overlap, frame-edge, out-of-frame (LAYERS in the side frame), missing legend, estimated text overflow and density each produce the message in [contracts/check-messages.md](./contracts/check-messages.md)
+- [X] T006 Implement `readGeometry(nodes, em)`, `diagramChecks(geometry, frame)`, `DIAGRAM_LIMITS = { boxes: 12, links: 8, tones: 3 }`, `AVG_CHAR = 0.55` in `src/engine/components/diagram-geometry.ts` per data-model.md (Part, Link, Label; the 4 px touch rule) until T005 passes
+- [X] T007 [P] Tests in `tests/unit/diagram-schema.test.ts`: a `diagram` slide validates; bad SVG is an error at `diagram.svg`; geometry problems are warnings prefixed `diagram: `; `upgrade()` drops `flow`/`flowSide`; `PICKING_GUIDE` routes "architecture … workflow … driver tree" to `diagram`
+- [X] T008 Add `Diagram { svg }`, `TemplateId 'diagram'`, `Slide.diagram`, `Slide.diagramSide` in `src/engine/types.ts`; `DIAGRAM` field, `MENU.diagram` (summary "A diagram: boxes, groups and the links between them.", fields diagram/caption/takeaway/source/footnote, variant `full`), `checkRules` case `diagram`, `PICKING_GUIDE` entry (image line drops "a diagram"), `upgrade()` drop of flow fields in `src/engine/slides/schema.ts`; `frameOf(s, style)` in `diagram-frames.ts`; `EditBar.tsx` name "Diagram"; `AddSlide.tsx` group `plan`; until T007 passes
+- [X] T009 [P] Tests in `tests/unit/diagram-render.test.ts`: `diagramHTML` sets the slot `viewBox`, injects a `dg-head` marker with a per-diagram id, gives editable texts `data-path="diagram.text[i]"`, never outputs `<script>`
+- [X] T010 Implement `diagramHTML(d, path, frame)` in `src/engine/components/diagram.ts`; `BODY.diagram` in `src/engine/slides/render.ts`; the Diagram section in `src/engine/components/components.css` (tokens only: `--surface --bg --line --line-2 --focus --on-focus --heat-1..3 --on-heat-2..3 --fg-2 --muted`; per-style text sizes equal to `DIAGRAM_EM`); until T009 passes
 
 **Checkpoint**: a diagram slide validates, renders and reports problems.
+
+**Notes from the build (2026-12-03)**:
+- T001: frames are measured without a caption or takeaway (consulting 1664×641, pitch 1664×559; side column 525 wide);
+  `DIAGRAM_FRAMES` also records what a caption (76 / 81) and a takeaway (103 / 115) take, and `frameOf` subtracts
+  them, so the diagram is always drawn 1:1 and its text keeps `DIAGRAM_EM`.
+- T007/T008: the `upgrade()` drop of `flow`/`flowSide` moves to US5 (T023/T024): the gallery's `table-flow` slides
+  still use the flow until T025 redraws them.
+- T010: classes are prefixed `dg-` on output, because slide CSS already styles `.title`, `.label`, `.legend`, `.group`.
+  Markers are written onto each link by the renderer (an id per diagram); texts carry `data-path` but not yet
+  `data-kind`, so the editor does not try to edit SVG text before US3.
+- Links may cross a group's frame only where they start or end (the ENGINE flaw); lanes are never obstacles.
 
 ---
 
@@ -49,12 +60,25 @@ failing before its implementation task.
 **Goal**: the reference credit architecture as a check-clean slide in both styles and themes.
 **Independent test**: quickstart.md "Through the agent" step 1.
 
-- [ ] T011 [P] [US1] Browser tests in `tests/browser/diagrams.spec.ts`: a LAYERS slide on the review page has no fit issues in consulting/pitch × ink/paper; lengthening one box title by 20 characters reports `text runs`; computed font sizes equal `DIAGRAM_EM`
-- [ ] T012 [US1] Implement `diagramIssuesAt(root)` (text vs its rect via `getBBox`, labels vs rects, links and labels) in `src/engine/slides/lints.ts` and call it from `fitIssuesAt`; replace the `.flow`/`.fl-box` selectors there; until T011 passes
-- [ ] T013 [US1] Write `DIAGRAM_GUIDE` in `src/engine/tools/guide-text.ts` built from `DIAGRAM_FRAMES`, `DIAGRAM_EM`, `DIAGRAM_CLASSES`, `DIAGRAM_LIMITS` (drawing rules, patterns, colour, refusals) and include it in the consulting and pitch guides and `src/engine/agent/prompt-sections.ts`; test in `tests/unit/agent-prompt.test.ts` that every class and every refused attribute is named and `budgets.test.ts` stays green
-- [ ] T014 [US1] Gallery starter `diagram-layers` (group `plan`, both styles) in `src/engine/starters/starters.json`: how Occam turns a request into a slide, two tones and a legend; check at full size in both styles and themes
+- [X] T011 [P] [US1] Browser tests in `tests/browser/diagrams.spec.ts`: a LAYERS slide on the review page has no fit issues in consulting/pitch × ink/paper; lengthening one box title by 20 characters reports `text runs`; computed font sizes equal `DIAGRAM_EM`
+- [X] T012 [US1] Implement `diagramIssuesAt(root)` (text vs its rect via `getBBox`, labels vs rects, links and labels) in `src/engine/slides/lints.ts` and call it from `fitIssuesAt`; replace the `.flow`/`.fl-box` selectors there; until T011 passes
+- [X] T013 [US1] Write `DIAGRAM_GUIDE` in `src/engine/tools/guide-text.ts` built from `DIAGRAM_FRAMES`, `DIAGRAM_EM`, `DIAGRAM_CLASSES`, `DIAGRAM_LIMITS` (drawing rules, patterns, colour, refusals) and include it in the consulting and pitch guides and `src/engine/agent/prompt-sections.ts`; test in `tests/unit/agent-prompt.test.ts` that every class and every refused attribute is named and `budgets.test.ts` stays green
+- [X] T014 [US1] Gallery starter `diagram-layers` (group `plan`, both styles) in `src/engine/starters/starters.json`: how Occam turns a request into a slide, two tones and a legend; check at full size in both styles and themes
 
 **Checkpoint**: MVP: one diagram type end to end.
+
+**Notes from the build (2026-12-03)**:
+- T011 runs on the lint fixture (`/src/dev/fixture.html`, `window.lint`), since the review page shows starters only; it
+  also checks the frame is drawn 1:1 (`frameOf`) and that arrowheads take the link colour.
+- T012 keeps the `.flow`/`.fl-box` selectors until T026 deletes the flow; diagram text is measured with `getBBox`
+  in frame units and runs the same `textChecks` wording as the server.
+- T013: `get_guide` is at its token budget (2238/2260, doc 1249/1250), so `DIAGRAM_GUIDE`
+  (`components/diagram-guide.ts`) rides on the diagram card's rules (get_template, and the in-app agent's card);
+  the deck guides carry a one-line pointer. The doc figure card takes it in T022.
+- Found while wiring T014: `autofix` curled the SVG's attribute quotes on every agent write; it now leaves `svg` as
+  written (test in diagram-schema.test.ts).
+- `data-path="diagram.text[i]"` on texts moves to US3 (T020): the editor makes every `[data-path]` editable and
+  render-paths requires each to resolve, which `getAt` cannot do until T020.
 
 ---
 
@@ -62,10 +86,22 @@ failing before its implementation task.
 
 **Independent test**: each of the three starters is check-clean at full size.
 
-- [ ] T015 [P] [US2] Starter `diagram-lanes` (group `plan`): analyst drafts, Occam checks (`tone-focus`), partner reviews, analyst fixes, partner approves
-- [ ] T016 [P] [US2] Starter `diagram-tree` (group `change`): gross profit per seat = price × seats − AI cost per seat, one focus leaf, one annotation
-- [ ] T017 [P] [US2] Starter `diagram-engine` (group `case`): files and links → group "Occam" (read, draft, check) → deck; a dashed "Comments refine the next draft" link routed clean
-- [ ] T018 [US2] `CAPABILITIES.diagram` (Layers, Lanes, Tree, Process in a frame: use, avoid, small sample) in `src/engine/slides/capabilities.ts`; tune `AVG_CHAR` and `DIAGRAM_LIMITS` if a clean starter trips them or the estimate differs from `getBBox` by more than 10%
+- [X] T015 [P] [US2] Starter `diagram-lanes` (group `plan`): analyst drafts, Occam checks (`tone-focus`), partner reviews, analyst fixes, partner approves
+- [X] T016 [P] [US2] Starter `diagram-tree` (group `change`): gross profit per seat = price × seats − AI cost per seat, one focus leaf, one annotation
+- [X] T017 [P] [US2] Starter `diagram-engine` (group `case`): files and links → group "Occam" (read, draft, check) → deck; a dashed "Comments refine the next draft" link routed clean
+- [X] T018 [US2] `CAPABILITIES.diagram` (Layers, Lanes, Tree, Process in a frame: use, avoid, small sample) in `src/engine/slides/capabilities.ts`; tune `AVG_CHAR` and `DIAGRAM_LIMITS` if a clean starter trips them or the estimate differs from `getBBox` by more than 10%
+
+**Notes from the build (2026-12-03, US2)**:
+- The tree's leaves: Seats × Price per seat, and Slides made × Cost per slide (focus), so no box repeats; the
+  annotation is "Falls as checks move to code".
+- The engine's return link ends on the Occam group's frame below Draft (the guide's rule: from outside, end on the
+  frame), so it crosses no frame. One tone only (the group), so no legend.
+- Pitch titles are topics of 1–3 words ("One review", "Margin, by driver", "Files to deck"); the claim is the subtitle.
+- Operators (`op`) now draw at the title size in `--fg-2`: at the label size in `--muted` they were near invisible.
+  The estimate sizes them the same way.
+- T018: measured on the four starters (100 texts), getBBox width / (chars × size) has median 0.526 (min 0.40, max
+  0.68 on short capitalised words such as "Occam"), so `AVG_CHAR = 0.55` stays: about 4.5% generous. No starter
+  trips `DIAGRAM_LIMITS`.
 
 ---
 
