@@ -24,6 +24,8 @@
 /* A figure open in place: the slide's edit surface over the figure as read, its box as tall as the figure (set from code
    as --fig-h), with Done and Discard under it. The figure inside keeps no page margin: the slot it sits in has it. */
 .doc-editing [data-figure-open] .doc-fig { margin: 0; }
+/* Where a doc diagram is measured while it is edited (figureCheck.ts): drawn, never seen. */
+.fig-measure { position: fixed; top: 0; left: -10000px; visibility: hidden; pointer-events: none; }
 .fig-edit-box { position: relative; height: var(--fig-h, 320px); }
 /* Open: a thin bar in the page's focus colour in the left margin. Not a frame: the item buttons sit just past the
    figure's right edge, and a frame would cut them; the canvas is opaque, so a wash would show only around it. */

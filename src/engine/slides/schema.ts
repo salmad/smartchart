@@ -23,7 +23,7 @@ import { imageMeta, type ImageKind } from "./images.js";
 import type { Capability, Shape } from "./capabilities.js";
 import { parseDiagram } from "../components/diagram-svg.js";
 import { diagramChecks, readGeometry } from "../components/diagram-geometry.js";
-import { DIAGRAM_EM, DIAGRAM_FRAMES, frameOf } from "../components/diagram-frames.js";
+import { DIAGRAM_DOC, DIAGRAM_EM, DIAGRAM_FRAMES, frameOf, type DiagramEm, type Size } from "../components/diagram-frames.js";
 import { DIAGRAM_GUIDE } from "../components/diagram-guide.js";
 import type { Card, Cell, Chart, Flow, Half, Series, Slide, Style, Table, TemplateId, Validation } from "../types.js";
 
@@ -66,7 +66,8 @@ export interface MenuEntry {
   fields: Record<string, FieldDef>;
   variant: (s: Slide) => string;
   /** A rule may name its styles; a plain string is for every style. */
-  rules?: (string | { text: string; styles: readonly Style[] })[];
+  /** A rule for some styles only, or for one host only (a slide, or a doc figure's card). */
+  rules?: (string | { text: string; styles?: readonly Style[]; host?: "slide" | "doc" })[];
   capabilities?: Capability[];
   shapes?: Shape[];
 }
@@ -379,8 +380,13 @@ export const DIAGRAM = f("object", "A diagram: SVG contents (no <svg> element) d
 /** The frame and text sizes a diagram slide draws with, from the measured constants. */
 const frameRule = (style: Style) => {
   const f = DIAGRAM_FRAMES[style], em = DIAGRAM_EM[style];
-  return { text: `Draw in a ${f.full.w}×${f.full.h} frame: ${f.caption}px less with a caption, ${f.takeaway}px less with a takeaway. Text sizes: title ${em.title}px, line ${em.line}px, label ${em.label}px.`, styles: [style] };
+  return { text: `Draw in a ${f.full.w}×${f.full.h} frame: ${f.caption}px less with a caption, ${f.takeaway}px less with a takeaway. Text sizes: title ${em.title}px, line ${em.line}px, label ${em.label}px.`, styles: [style], host: "slide" as const };
 };
+/** A doc figure's frame: its width fixed, its height whatever the drawing uses. */
+const docFrameRule = (() => {
+  const { frame: f, em } = DIAGRAM_DOC;
+  return { text: `Draw ${f.w}px wide and up to ${f.h}px high: the figure takes the height you use, and the caption sits above it. Text sizes: title ${em.title}px, line ${em.line}px, label ${em.label}px.`, host: "doc" as const };
+})();
 
 /* ─────────────── The menu: 7 entries, each a key component ───────────────
    `variant(slide)` is how code picks the internal layout; the agent never sees it. */
@@ -540,7 +546,7 @@ export const MENU: Record<TemplateId, MenuEntry> = {
     use: "How parts connect or a process runs: an architecture, a workflow, a driver tree, a framework. Data: chart. Steps in time only: steps.",
     fields: { diagram: { ...DIAGRAM, required: true }, caption: CAPTION },
     variant: () => "full",
-    rules: [frameRule("consulting"), frameRule("pitch"), ...DIAGRAM_GUIDE, "Checks report overlaps, links through boxes, labels on things, text past its box and anything outside the frame, naming each part by its text: redraw until they are clear."],
+    rules: [frameRule("consulting"), frameRule("pitch"), docFrameRule, ...DIAGRAM_GUIDE, "Checks report overlaps, links through boxes, labels on things, text past its box and anything outside the frame, naming each part by its text: redraw until they are clear."],
   },
   image: {
     summary: "One picture, with optional notes beside it.",
@@ -695,7 +701,7 @@ export function describe(id: TemplateId, style: Style = "consulting", limits?: L
   return {
     template: id, summary: t.summary, use: t.use,
     fields: Object.fromEntries(Object.entries(limits ? componentFields(id, style, limits) : fieldsFor(id, style)).map(([k, v]) => [k, view(v, style)])),
-    rules: [...(t.rules || []).flatMap((r) => typeof r === "string" ? [r] : r.styles.includes(style) ? [r.text] : []), `Markup: ${MARKUP.map((m) => `${m.syntax} = ${m.effect}`).join("; ")}. ${MARKUP_NOTE}`],
+    rules: [...(t.rules || []).flatMap((r) => typeof r === "string" ? [r] : (!r.styles || r.styles.includes(style)) && (!r.host || r.host === (doc ? "doc" : "slide")) ? [r.text] : []), `Markup: ${MARKUP.map((m) => `${m.syntax} = ${m.effect}`).join("; ")}. ${MARKUP_NOTE}`],
     ...(caps.length ? { capabilities: caps } : {}),
     ...(t.shapes ? { shapes: t.shapes } : {}),
   };
@@ -966,12 +972,13 @@ function checkSide(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIMI
 }
 
 /** A diagram: its SVG against the vocabulary (refusals are errors), then its geometry in the slide's frame (warnings). */
-function checkDiagram(s: Slide, style: Style, out: Out): void {
+function checkDiagram(s: Slide, style: Style, out: Out, limits: Limits): void {
   const svg = s.diagram?.svg;
   if (typeof svg !== "string" || !svg) return;
   const { nodes, errors } = parseDiagram(svg);
   if (errors.length) { out.errors.push(...errors); return; }
-  for (const w of diagramChecks(readGeometry(nodes, DIAGRAM_EM[style]), frameOf(s, style))) out.warnings.push(`diagram: ${w}`);
+  const { frame, em } = limits.diagram ?? { frame: frameOf(s, style), em: DIAGRAM_EM[style] };
+  for (const w of diagramChecks(readGeometry(nodes, em), frame)) out.warnings.push(`diagram: ${w}`);
 }
 
 function checkNotes(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIMITS): void {
@@ -1256,7 +1263,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       break;
     }
     case "diagram":
-      checkDiagram(s, style, out);
+      checkDiagram(s, style, out, limits);
       break;
     case "image": {
       if (s.notes?.length) { checkNotes(s, style, out, limits); if (s.notes.length > 3) out.errors.push(`notes: ${s.notes.length} notes; beside a picture at most 3.`); }
@@ -1357,7 +1364,9 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
 
 /** What a host has room for. A slide is 1080px tall, so a table's rows are budgeted and its cells capped; a doc figure
     takes its own height and scrolls, so its caps only guard against a runaway table, and a long cell is advice. */
-export interface Limits { tableRows: number; tableCols: number; fixedHeight: boolean; cellError: boolean }
+export interface Limits { tableRows: number; tableCols: number; fixedHeight: boolean; cellError: boolean;
+  /** The frame and text sizes a diagram is checked in, when the host has its own (a doc); else the slide's (frameOf). */
+  diagram?: { frame: Size; em: DiagramEm } }
 export const SLIDE_LIMITS: Limits = { tableRows: 8, tableCols: 6, fixedHeight: true, cellError: true };
 
 /** A field this style no longer offers, on a slide made before: it still renders, and the maker is told. */
@@ -1382,6 +1391,8 @@ const HEAD = ["title", "subtitle", "kicker", "talk"], FURNITURE = ["caption", "n
 export function componentFields(template: TemplateId, style: Style, limits: Limits = SLIDE_LIMITS): Record<string, FieldDef> {
   const chart = fieldsFor("chart", style), own = fieldsFor(template, style);
   const fields: Record<string, FieldDef> = { ...Object.fromEntries(FURNITURE.filter((k) => chart[k]).map((k) => [k, chart[k]])), ...Object.fromEntries(Object.entries(own).filter(([k]) => !HEAD.includes(k))) };
+  // A diagram takes no notes: what it needs to say goes in its own labels, or the text around it.
+  if (template === "diagram") { const { notes: _n, notesTitle: _t, ...rest } = fields; return rest; }
   const table = fields.table?.fields, row = table?.rows?.of, rowFields = row?.fields;
   if (template !== "table" || limits.fixedHeight || !table?.columns || !table.rows || !row || !rowFields?.cells) return fields;
   const cells: FieldDef = { ...rowFields.cells, desc: `${CELLS_DESC} Keep a cell short: past ${WIDE_CELL_MAX} characters its row grows tall.`, of: { type: "cell", desc: "Cell." } };

@@ -61,3 +61,14 @@ export const ENGINE = box(1, 150, 260, 64, 'Bureau data') + box(1, 270, 260, 64,
   + box(1361, 210, 240, 72, 'Offer', undefined, 'tone-2') + '<path class="link" d="M1241 246 L1357 246"/>'
   + '<path class="link dashed" d="M1481 282 L1481 470 L781 470 L781 286"/>' + label(1131, 500, 'Outcomes recalibrate scores', 'middle')
   + `<g class="legend">${swatch(1, 590, 'Engine', 'tone-focus')}${swatch(160, 590, 'Decision', 'tone-2')}</g>`
+
+/** LAYERS redrawn for a doc figure: DIAGRAM_DOC's 1440-wide frame at the doc's text sizes (title 34, line 30, label
+    26), two groups and a labelled hand-off, about 500 high. */
+const docBox = (x: number, y: number, title: string, line: string) =>
+  `<g class="box"><rect x="${x}" y="${y}" width="447" height="120" rx="6"/><text class="title" x="${x + 24}" y="${y + 38}" dominant-baseline="central">${title}</text><text class="line" x="${x + 24}" y="${y + 84}" dominant-baseline="central">${line}</text></g>`
+const docGroup = (y: number, title: string, items: [string, string][], cls = '') =>
+  `<g class="group${cls ? ` ${cls}` : ''}"><rect x="1" y="${y}" width="1438" height="214" rx="12"/><text class="title" x="25" y="${y + 40}" dominant-baseline="central">${title}</text>`
+  + items.map(([t, l], i) => docBox(25 + 471 * i, y + 78, t, l)).join('') + '</g>'
+export const DOC_LAYERS = docGroup(1, 'Credit decisioning', [['Underwriting', 'Affordability, risk'], ['Decisioning', 'Approve or refer'], ['Pricing', 'Risk bands']])
+  + '<path class="link" d="M720 215 L720 289"/>' + `<text class="label" x="744" y="252" dominant-baseline="central">Proposed terms</text>`
+  + docGroup(289, 'Credit management', [['Offer', 'Validates terms'], ['Contracting', 'Pins evidence'], ['Servicing', 'Repayments']], 'tone-focus')

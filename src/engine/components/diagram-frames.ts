@@ -29,6 +29,12 @@ export const DIAGRAM_EM: Record<Style, DiagramEm> = {
   pitch: { title: 28, line: 22, label: 22 },
 };
 
+/** A doc figure's frame and text sizes, in canvas px. A doc draws its canvas at half size (docs/figure.ts DOC_SCALE) and
+    the 720px measure holds a 1440px canvas, so a diagram drawn 1440 wide reads at the doc's own sizes (title 17, text
+    15, labels 13, as components.css "Doc figures" sets them) and scales down below that. `frame.h` is the most it may
+    use; the figure takes only the height drawn. */
+export const DIAGRAM_DOC: { frame: Size; em: DiagramEm } = { frame: { w: 1440, h: 800 }, em: { title: 34, line: 30, label: 26 } };
+
 /** The frame a slide's diagram is drawn in: the full body, or the side column beside a table; less the caption (or
     the side's head row) and the takeaway the slide carries. */
 export function frameOf(s: Pick<Slide, "template" | "caption" | "notesTitle" | "takeaway">, style: Style): Size {

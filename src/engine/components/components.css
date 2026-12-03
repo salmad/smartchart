@@ -657,3 +657,5 @@
 .fig .cards.value { row-gap: 0; }
 .fig .callout .co-l { font-size: 24px; }
 .fig .code { font-size: 26px; }
+/* Diagram: the doc's own text sizes (diagram-frames.ts DIAGRAM_DOC; a browser test compares them). */
+.fig .diagram :is(.dg-title, .dg-op) { font-size: 34px; } .fig .diagram :is(.dg-line, text:not([class])) { font-size: 30px; } .fig .diagram .dg-label { font-size: 26px; }

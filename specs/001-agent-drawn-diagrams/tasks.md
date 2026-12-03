@@ -127,8 +127,24 @@ failing before its implementation task.
 
 ## Phase 6: User Story 4 - Diagrams in docs (P2)
 
-- [ ] T021 [P] [US4] Tests in `tests/unit/docs-diagram.test.ts` (a doc diagram figure parses, validates, renders, refuses notes) and in `tests/browser/diagrams.spec.ts` (at 600 px the doc diagram scales, no sideways scroll)
-- [ ] T022 [US4] `FIGURE_KINDS` gains `diagram` in `src/engine/docs/types.ts`; `component()` case in `src/engine/docs/figure.ts` (frame `DIAGRAM_FRAMES.consulting.full`); width scaling in `src/engine/docs/mount.ts`; `diagramIssuesAt` on doc figure canvases; doc guide names the kind and includes `DIAGRAM_GUIDE`; doc block starter `diagram`; until T021 passes
+- [X] T021 [P] [US4] Tests in `tests/unit/docs-diagram.test.ts` (a doc diagram figure parses, validates, renders, refuses notes) and in `tests/browser/diagrams.spec.ts` (at 600 px the doc diagram scales, no sideways scroll)
+- [X] T022 [US4] `FIGURE_KINDS` gains `diagram` in `src/engine/docs/types.ts`; `component()` case in `src/engine/docs/figure.ts` (frame `DIAGRAM_FRAMES.consulting.full`); width scaling in `src/engine/docs/mount.ts`; `diagramIssuesAt` on doc figure canvases; doc guide names the kind and includes `DIAGRAM_GUIDE`; doc block starter `diagram`; until T021 passes
+
+
+**Notes from the build (2026-12-03, US4)**:
+- The doc has its own frame, not `DIAGRAM_FRAMES.consulting.full` (owner's call): at 1664 wide and slide sizes, the
+  720px measure would draw box titles near 10px against the doc's 17/15/13. `DIAGRAM_DOC` is 1440 wide (the canvas at
+  the measure, DOC_SCALE 0.5) and up to 800 high, text 34/30/26, so a doc diagram reads at the doc's sizes and scales
+  down on a narrower column. A slide diagram does not paste into a doc unchanged.
+- The figure takes only the height drawn (`docDiagramFrame` in docs/figure.ts); the checks use the full 800.
+- `Limits.diagram` carries a host's frame and sizes (`DOC_LIMITS` sets `DIAGRAM_DOC`); a card rule can be for one host
+  (`host: "slide" | "doc"`), so the doc card shows the doc frame and the deck card the slide frames. Doc cards drop
+  `notes`/`notesTitle` for a diagram.
+- `widthOf('diagram')` is the frame's width at every column, so mount.ts scales it like any figure with no change.
+- Measured text on doc canvases: the dev docs page lists `diagramIssuesAt`; the figure editor draws the diagram in a
+  hidden host and swaps the estimated text messages for measured ones (`figureCheck.ts`).
+- `DIAGRAM_GUIDE` rides on the doc card (via MENU.diagram's rules); the doc guide only names the kind (budget 1250).
+- Doc suggestions (`propose.ts`) leave diagrams out of their catalogue: the guide would ride on every suggestion call.
 
 ---
 

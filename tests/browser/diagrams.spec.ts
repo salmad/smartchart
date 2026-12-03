@@ -3,7 +3,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import type { Slide, Style, Theme } from '@/engine/types'
 import type { LintResult } from '@/dev/fixture'
-import { DIAGRAM_EM, frameOf } from '@/engine/components/diagram-frames'
+import { DIAGRAM_DOC, DIAGRAM_EM, frameOf } from '@/engine/components/diagram-frames'
 import { LAYERS } from '../fixtures/diagrams'
 
 test.use({ viewport: { width: 1920, height: 1080 } })
@@ -69,4 +69,37 @@ test('links draw their arrowheads in the link colour', async ({ page }) => {
   })
   expect(r.marker).toMatch(/^url\(#dg-head-/)
   expect(r.head).toBe(r.link)
+})
+
+/* A doc diagram (the figure starters page): at the doc's text size on a desktop, scaled to the column on a phone with
+   no sideways scroll and nothing clipped, its measured text clean. */
+async function docFigure(page: Page) {
+  await page.goto('/src/dev/docs.html?blocks=1')
+  await page.waitForFunction(() => window.__docs)
+  return page.locator('.doc-fig[data-kind="diagram"]')
+}
+
+test('a doc diagram reads at the doc text size on a desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const fig = await docFigure(page)
+  const r = await fig.evaluate((el) => {
+    const svg = el.querySelector('.diagram > svg') as SVGSVGElement, title = el.querySelector('.dg-title') as SVGTextElement
+    return { scale: svg.getBoundingClientRect().width / svg.width.baseVal.value, title: parseFloat(getComputedStyle(title).fontSize), line: parseFloat(getComputedStyle(el.querySelector('.dg-line') as Element).fontSize) }
+  })
+  expect(r.scale).toBeCloseTo(0.5, 2)
+  expect([r.title, r.line]).toEqual([DIAGRAM_DOC.em.title, DIAGRAM_DOC.em.line])
+  expect(await page.evaluate(() => window.__docs?.issues.filter((i) => i.startsWith('#diagram')))).toEqual([])
+})
+
+test('at 600px the doc diagram scales to its column: no sideways scroll, nothing clipped', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 })
+  const fig = await docFigure(page)
+  const r = await fig.evaluate((el) => {
+    const frame = el.querySelector('.fig-frame') as HTMLElement, svg = (el.querySelector('.diagram > svg') as SVGSVGElement).getBoundingClientRect(), f = frame.getBoundingClientRect()
+    return { svgW: svg.width, svgR: svg.right, svgB: svg.bottom, frameW: frame.clientWidth, frameR: f.right, frameB: f.bottom, scroll: document.documentElement.scrollWidth, view: window.innerWidth }
+  })
+  expect(r.svgW).toBeLessThanOrEqual(r.frameW + 1)
+  expect(r.svgR).toBeLessThanOrEqual(r.frameR + 1)
+  expect(r.svgB).toBeLessThanOrEqual(r.frameB + 1)
+  expect(r.scroll).toBeLessThanOrEqual(r.view)
 })

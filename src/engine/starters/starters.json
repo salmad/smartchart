@@ -4599,6 +4599,19 @@
    }
   },
   {
+   "id": "diagram",
+   "kind": "diagram",
+   "label": "Diagram",
+   "blurb": "Boxes, groups and the links between them",
+   "body": {
+    "caption": "How a request becomes a figure",
+    "diagram": {
+     "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1438\" height=\"214\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"41\" dominant-baseline=\"central\">The agent: a language model</text><g class=\"box\"><rect x=\"25\" y=\"79\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"117\" dominant-baseline=\"central\">Routing</text><text class=\"line\" x=\"49\" y=\"163\" dominant-baseline=\"central\">Picks the figure</text></g><g class=\"box\"><rect x=\"496\" y=\"79\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"520\" y=\"117\" dominant-baseline=\"central\">Writing</text><text class=\"line\" x=\"520\" y=\"163\" dominant-baseline=\"central\">Fills the fields</text></g><g class=\"box\"><rect x=\"967\" y=\"79\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"991\" y=\"117\" dominant-baseline=\"central\">Fixing</text><text class=\"line\" x=\"991\" y=\"163\" dominant-baseline=\"central\">Redraws what fails</text></g></g><path class=\"link\" d=\"M720 215 L720 289\"/><text class=\"label\" x=\"744\" y=\"252\" dominant-baseline=\"central\">Figure JSON</text><g class=\"group tone-focus\"><rect x=\"1\" y=\"289\" width=\"1438\" height=\"214\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"329\" dominant-baseline=\"central\">The engine: Occam code</text><g class=\"box\"><rect x=\"25\" y=\"367\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"405\" dominant-baseline=\"central\">Render</text><text class=\"line\" x=\"49\" y=\"451\" dominant-baseline=\"central\">Draws every figure</text></g><g class=\"box\"><rect x=\"496\" y=\"367\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"520\" y=\"405\" dominant-baseline=\"central\">Measure</text><text class=\"line\" x=\"520\" y=\"451\" dominant-baseline=\"central\">Fits every line</text></g><g class=\"box\"><rect x=\"967\" y=\"367\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"991\" y=\"405\" dominant-baseline=\"central\">Validate</text><text class=\"line\" x=\"991\" y=\"451\" dominant-baseline=\"central\">Names what breaks</text></g></g>"
+    },
+    "source": "Occam engineering"
+   }
+  },
+  {
    "id": "callout",
    "kind": "callout",
    "label": "Callout",
