@@ -25,7 +25,7 @@ import { parseDiagram } from "../components/diagram-svg.js";
 import { diagramChecks, readGeometry } from "../components/diagram-geometry.js";
 import { DIAGRAM_DOC, DIAGRAM_EM, DIAGRAM_FRAMES, frameOf, type DiagramEm, type Size } from "../components/diagram-frames.js";
 import { DIAGRAM_GUIDE } from "../components/diagram-guide.js";
-import type { Card, Cell, Chart, Flow, Half, Series, Slide, Style, Table, TemplateId, Validation } from "../types.js";
+import type { Card, Cell, Chart, Half, Series, Slide, Style, Table, TemplateId, Validation } from "../types.js";
 
 type ByStyle<T> = T | Partial<Record<Style, T>>;
 export type FieldType = "text" | "markup" | "number" | "boolean" | "enum" | "list" | "object" | "cell" | "image" | "svg";
@@ -271,10 +271,12 @@ const HALF_CHART = f("object", "A chart for half the slide.", { fields: {
 
 /* An exhibit caption over a chart or table, and an optional heading over its notes. */
 const CAPTION = f("text", "What the chart or table shows, stated plainly: the measure, its scope and period, then ' · ' and the unit. 'Annual recurring revenue, FY25–FY26 · £m', 'SME cards compared'. One line. Consulting: always write one. Pitch: leave it out unless the user asks.", { max: 48 });
-const NOTES_TITLE = f("text", "What the notes or flow do for the exhibit: 'Why margin rises', else 'Drivers' or 'Observations'; no 'Key'. Consulting: always. Pitch: if asked.", { max: 20 });
-const FLOW_SIDE = f("enum", "Where the flow sits: right (default), or left when it produces the exhibit (inputs on the left, the result on the right).", { values: ["right", "left"], default: "right" });
-/** The internal layout of an exhibit with a side column: notes or a flow on the right, a flow on the left. */
-const sideVariant = (s: Slide) => (s.flow && s.flowSide === "left" ? "split-flip" : s.notes?.length || s.flow ? "split" : "full");
+const NOTES_TITLE = f("text", "What the notes or the diagram do for the exhibit: 'Why margin rises', else 'Drivers' or 'Observations'; no 'Key'. Consulting: always. Pitch: if asked.", { max: 20 });
+const DIAGRAM_SIDE = f("enum", "Where the diagram sits: right (default), or left when it produces the table (inputs on the left, the result on the right).", { values: ["right", "left"], default: "right" });
+/** Whether an exhibit has a side column: notes, or a diagram beside a table. */
+const hasSide = (s: Slide) => !!(s.notes?.length || s.diagram);
+/** The internal layout of an exhibit with a side column: notes or a diagram on the right, a diagram on the left. */
+const sideVariant = (s: Slide) => (s.diagram && s.diagramSide === "left" ? "split-flip" : hasSide(s) ? "split" : "full");
 
 /* Notes are an optional field of chart and table, never a routing decision (D16). */
 /** Note numbers pinned on the chart's data points. Off for now: the circles read as clutter on the bars. */
@@ -351,27 +353,6 @@ const CHART_KINDS = [
   "Annotations are computed by code; never write their figure yourself. At most 3 (2 with notes); only when the user asked for them.",
 ];
 
-/* ─────────────── The flow: tiers of boxes, each box one inner component ───────────────
-   Limits measured at the side column's width (about 560px) on the first flow mockups. A box's text narrows with the
-   boxes beside it; more than three boxes in a tier are chips (text only, up to six). */
-export const FLOW_TEXT = { 1: 44, 2: 28, 3: 16, chip: 12 } as const;
-/** Characters on one line of a box, by boxes in the tier, at the side column's ⅓ (525px); a tier label takes about 4. */
-const FLOW_LINE = { 1: 36, 2: 17, 3: 10 } as const;
-/** Height in tier units (a one-line tier and its arrow, about 83px): consulting 6.5, 5.5 beside a takeaway. */
-const FLOW_BUDGET: Record<Style, [number, number]> = { consulting: [6.5, 5.5], pitch: [4.5, 4] };
-export const FLOW = f("object", "Optional, instead of notes: 2–5 tiers of boxes, top to bottom, arrows between. A box is { text } or { label, grid } (a 5×5 heat grid, rows down).", { fields: {
-  tiers: f("list", "Tiers, top to bottom.", { required: true, items: { min: 2, max: 5 }, of: f("object", "One tier.", { fields: {
-    boxes: f("list", `1–3 boxes abreast; 4–6 text boxes are chips (${FLOW_TEXT.chip} each). Text: ${FLOW_TEXT[1]} for one, ${FLOW_TEXT[2]} for two, ${FLOW_TEXT[3]} for three; words ≤ ${FLOW_LINE[1]} / ${FLOW_LINE[2]} / ${FLOW_LINE[3]} (−4 by a label).`, { required: true, items: { min: 1, max: 6 }, of: f("object", "A box: text, or a label over a grid.", { fields: {
-      text: f("markup", "What the box says.", { max: FLOW_TEXT[1] }),
-      label: f("text", "Grid name: 'Take-up'.", { max: 8 }),
-      grid: f("list", "5 rows of 5 numbers; shaded by size.", { items: { min: 5, max: 5 }, of: f("list", "A row.", { items: { min: 5, max: 5 }, of: f("number", "A value.") }) }),
-    } }) }),
-    tone: f("enum", "plain (inputs), light (outputs), strong (the model: at most one tier), outline (the result).", { values: ["plain", "light", "strong", "outline"], default: "plain" }),
-    label: f("text", "Optional name before the tier: 'Tests', 'Feeds'.", { max: 8 }),
-    op: f("enum", "Optional operator between the boxes of a tier of 2–3.", { values: ["×", "−", "+", "·"] }),
-  } }) }),
-} });
-
 /* ─────────────── A diagram: the agent draws SVG contents; Occam themes and checks them ───────────────
    The vocabulary and the checks live in components/diagram-*.ts; the guide's Diagrams section teaches them. */
 export const DIAGRAM = f("object", "A diagram: SVG contents (no <svg> element) drawn in the frame below, in Occam's classes only. Read the Diagrams section of the guide before drawing.", { fields: {
@@ -381,6 +362,11 @@ export const DIAGRAM = f("object", "A diagram: SVG contents (no <svg> element) d
 const frameRule = (style: Style) => {
   const f = DIAGRAM_FRAMES[style], em = DIAGRAM_EM[style];
   return { text: `Draw in a ${f.full.w}×${f.full.h} frame: ${f.caption}px less with a caption, ${f.takeaway}px less with a takeaway. Text sizes: title ${em.title}px, line ${em.line}px, label ${em.label}px.`, styles: [style], host: "slide" as const };
+};
+/** The frame a diagram beside a table draws in: the side column, a third of the body. */
+const sideFrameRule = (style: Style) => {
+  const f = DIAGRAM_FRAMES[style];
+  return { text: `A diagram beside the table, instead of notes: draw it in a ${f.side.w}×${f.side.h} frame, ${f.caption}px less with a caption or notesTitle, ${f.takeaway}px less with a takeaway; at most 4 columns (6 short ones). Draw it as get_template diagram says.`, styles: [style], host: "slide" as const };
 };
 /** A doc figure's frame: its width fixed, its height whatever the drawing uses. */
 const docFrameRule = (() => {
@@ -394,7 +380,7 @@ export const MENU: Record<TemplateId, MenuEntry> = {
   chart: {
     summary: "One chart, with optional notes beside it.",
     use: "Data over categories or time: a trend, sizes compared, a bridge, workstreams, a ranking or a 2×2. Two measures: pair. Exact figures: table.",
-    // No flow beside a chart yet: the chart card is at its token budget (budgets.test.ts). The renderer and checks take one.
+    // No diagram beside a chart yet: the chart card is at its token budget (budgets.test.ts).
     fields: { chart: CHART, caption: CAPTION, focus: FOCUS, notes: notes(NOTE_POINTS), notesTitle: NOTES_TITLE },
     variant: sideVariant,
     rules: ["With notes: at most 6 categories (7 waterfall items; a timeline takes 8 periods and 6 lines of up to 20 characters; ranked 7 items of up to 24 characters; a matrix 6 points).", "Ranked: pitch with a takeaway at most 6 items. Matrix: notes or a takeaway, not both.", ...(NOTE_POINTS ? ["`notes[].point` only works on a bars chart with bar series."] : []), "Notes: 3 or none.", "Note text: 300 characters in total, 200 with a takeaway.", ...CHART_GUIDE, ...CHART_KINDS],
@@ -436,8 +422,8 @@ export const MENU: Record<TemplateId, MenuEntry> = {
       caption: CAPTION,
       focus: FOCUS,
       notes: notes(false),
-      flow: FLOW,
-      flowSide: FLOW_SIDE,
+      diagram: { ...DIAGRAM, desc: "Optional, instead of notes: a diagram in the side column, how the table's figures are made (inputs, a model, the result)." },
+      diagramSide: DIAGRAM_SIDE,
       notesTitle: NOTES_TITLE,
     },
     variant: sideVariant,
@@ -448,6 +434,7 @@ export const MENU: Record<TemplateId, MenuEntry> = {
       "Bullets in cells: one column at most, in a table of at most 4 columns; 1–3 bullets of up to 50 characters; not with a note in the same cell.",
       "Header icons: on every column after the first, or none.",
       "With notes: at most 4 columns, 3 notes, and first-column text of at most 24 characters. Note text: 300 characters in total, 200 with a takeaway.",
+      sideFrameRule("consulting"), sideFrameRule("pitch"),
     ],
   },
   number: {
@@ -961,14 +948,14 @@ const count = <T extends object>(list: readonly (T | null | undefined)[] | undef
 /** Words that only decorate a label: every note is a note, none is less key than another. */
 const FILLER = /\b(key|main|important|notable|top)\b/i;
 
-/** The side column of a chart or table: notes or a flow, never both; its heading; the flow's own rules. */
+/** The side column of a chart or table: notes or a diagram, never both; its heading; the diagram's own checks. */
 function checkSide(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIMITS): void {
-  if (s.notes?.length && s.flow) out.errors.push("notes: notes or a flow beside the exhibit, not both. Keep the one that says more.");
-  if (s.flowSide && !s.flow) out.errors.push("flowSide: places a flow; this slide has none. Remove it.");
+  if (s.notes?.length && s.diagram) out.errors.push("notes: notes or a diagram beside the table, not both. Keep the one that says more.");
+  if (s.diagramSide && !s.diagram) out.errors.push("diagramSide: places a diagram; this slide has none. Remove it.");
   if (s.notes?.length) checkNotes(s, style, out, limits);
-  if (!s.flow) return;
-  checkFlow(s.flow, "flow", style, out, !!s.takeaway);
-  if (style === "consulting" && limits.fixedHeight && !s.notesTitle) out.warnings.push("notesTitle: the flow has no heading. Add one that says what it shows ('How cells are priced').");
+  if (!s.diagram) return;
+  checkDiagram(s, style, out, limits);
+  if (style === "consulting" && limits.fixedHeight && !s.notesTitle) out.warnings.push("notesTitle: the diagram has no heading. Add one that says what it shows ('How cells are priced').");
 }
 
 /** A diagram: its SVG against the vocabulary (refusals are errors), then its geometry in the slide's frame (warnings). */
@@ -992,48 +979,6 @@ function checkNotes(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
   // figure, with no label). Checks warn, they never write one.
   if (list.length && style === "consulting" && limits.fixedHeight && !s.notesTitle) out.warnings.push(`notesTitle: the notes have no label. Add one that says what they do for the ${s.template === "table" ? "table" : "exhibit"} ('Why margin rises'), or 'Drivers' / 'Observations'.`);
   if (s.notesTitle && FILLER.test(s.notesTitle)) out.warnings.push(`notesTitle: "${s.notesTitle}" leans on a filler word. Say what the notes do ('Why margin rises'), or use 'Drivers' / 'Observations'.`);
-}
-
-/** The flow's own rules beyond its fields: box kinds, text per width, chips, one strong tier, operators, height. */
-export function checkFlow(fl: Partial<Flow> | undefined, base: string, style: Style, out: Out, takeaway = false): void {
-  const tiers = Array.isArray(fl?.tiers) ? fl.tiers : [];
-  let cost = 0;
-  tiers.forEach((t, i) => {
-    const boxes = Array.isArray(t?.boxes) ? t.boxes : [], at = `${base}.tiers[${i}]`, n = boxes.length;
-    const grids = boxes.filter((b) => b && typeof b === "object" && "grid" in b).length, chips = n > 3;
-    // A box's line holds about this many characters (measured at the side column's width); a tier label takes 4.
-    const lineCap = (FLOW_LINE[n as 1 | 2 | 3] ?? FLOW_LINE[3]) - (t?.label ? 4 : 0);
-    boxes.forEach((b, j) => {
-      const p = `${at}.boxes[${j}]`, o = (b && typeof b === "object" ? b : {}) as Record<string, unknown>;
-      const isText = o.text !== undefined, isGrid = o.grid !== undefined || o.label !== undefined;
-      if (isText === isGrid) return out.errors.push(`${p}: a box is { text } or { label, grid }, ${isText ? "not both" : "and this has neither"}.`);
-      if (isGrid && (o.label === undefined || o.grid === undefined)) return out.errors.push(`${p}: a grid box needs both label and grid.`);
-      if (isText) {
-        const max = chips ? FLOW_TEXT.chip : FLOW_TEXT[n as 1 | 2 | 3], len = plain(String(o.text)).length;
-        if (len > max) out.errors.push(`${p}.text: ${len} characters; at most ${max} ${chips ? "as a chip" : n === 1 ? "alone in a tier" : `beside ${n - 1} other box${n > 2 ? "es" : ""}`}. Shorten it.`);
-        // A word never breaks, so one longer than the box's line runs out of the box.
-        const long = chips ? "" : plain(String(o.text)).split(/\s+/).find((w) => w.length > lineCap);
-        if (long) out.errors.push(`${p}.text: "${long}" is ${long.length} characters; a word here fits at most ${lineCap}${t?.label ? " beside the tier label" : ""}. Use a shorter word, fewer boxes in the tier${t?.label ? " or drop the label" : ""}.`);
-      }
-    });
-    if (chips && grids) out.errors.push(`${at}.boxes: ${n} boxes with a grid; a tier holds at most 3 boxes, and only text boxes run to 6 as chips.`);
-    if (t?.op && n < 2) out.errors.push(`${at}.op: an operator sits between boxes; this tier has ${n}. Remove it.`);
-    if (t?.op && chips) out.errors.push(`${at}.op: chips take no operator. Remove it.`);
-    // A box that wraps makes its tier taller: a quarter of a tier for each line past the first.
-    const lines = Math.max(1, ...boxes.map((b) => (b && typeof b === "object" && "text" in b ? Math.ceil(plain(String(b.text)).length / lineCap) : 1)));
-    cost += chips ? 0.6 * Math.ceil(n / 3) : grids ? 1.6 : 1 + 0.25 * (lines - 1);
-  });
-  if (tiers.filter((t) => t?.tone === "strong").length > 1) out.errors.push(`${base}.tiers: ${tiers.filter((t) => t?.tone === "strong").length} strong tiers; one strong tier, the model the flow turns on.`);
-  cost = Math.round(cost * 100) / 100;
-  const budget = FLOW_BUDGET[style][takeaway ? 1 : 0];
-  if (cost > budget) out.errors.push(`${base}: this flow costs ${cost}, budget ${budget} for ${style}${takeaway ? " beside a takeaway" : ""} (tier = 1, + 0.25 a line for a box that wraps, tier with a grid = 1.6, chips = 0.6 a row of three). Shorten the boxes that wrap, cut a tier${takeaway ? " or drop the takeaway" : ""}.`);
-}
-
-/** A flow on its own: its fields, then its rules. */
-export function validateFlow(fl: unknown, style: Style, takeaway = false): Validation {
-  const out = checkFields({ flow: FLOW }, { flow: fl }, style);
-  if (fl && typeof fl === "object") checkFlow(fl as Partial<Flow>, "flow", style, out, takeaway);
-  return out;
 }
 
 /** From this many rows, a table with no group headings is asked to group them. */
@@ -1166,7 +1111,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       if (style === "pitch" && s.takeaway && s.chart?.kind === "ranked" && (s.chart.ranking || []).length > 6)
         out.errors.push(`chart.ranking: ${s.chart.ranking?.length} items; pitch with a takeaway takes at most 6. Merge the smallest into 'Other' or drop the takeaway.`);
       checkSide(s, style, out, limits);
-      if (!s.notes?.length && !s.flow) break;
+      if (!hasSide(s)) break;
       const kind = s.chart?.kind || "bars", cats = s.chart?.categories || [], series = s.chart?.series || [];
       const items = s.chart?.items || [], periods = s.chart?.periods || [], rows = s.chart?.rows || [], annotations = s.chart?.annotations || [];
       if (kind === "waterfall" && items.length > 7) out.errors.push(`chart.items: ${items.length} items; with notes at most 7. Drop notes or merge small drivers.`);
@@ -1192,13 +1137,13 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       const t: Partial<Table> = s.table || {}, n = (t.columns || []).length;
       checkGrid(t, "table", style, out, false, limits);
       const rows = (t.rows || []).filter((r) => r && !(style === "pitch" && r.style === "muted"));
-      const side = !!(s.notes?.length || s.flow), whole = Array.isArray(t.columns) && (t.rows || []).every((r) => r && Array.isArray(r.cells));
+      const side = hasSide(s), whole = Array.isArray(t.columns) && (t.rows || []).every((r) => r && Array.isArray(r.cells));
       // Pitch hides cell notes. A note that wraps is fine while the table fits; one line reads best.
       if (style === "consulting" && limits.fixedHeight && whole) noteLines(t as Table, side).forEach((ls, i) => ls.forEach((k, j) => {
         if (k > 1) out.warnings.push(`table.rows[${i}].cells[${j}].note: wraps to ${k} lines in this column; about ${oneLineChars(t as Table, side, j)} characters stay on one line, which reads best.`);
       }));
       // Short group headings sit in a first column beside their rows and cost no height; long ones are heading rows.
-      const byColumn = groupLayout(t, roomOf(t, !!(s.notes?.length || s.flow))) === "column";
+      const byColumn = groupLayout(t, roomOf(t, hasSide(s))) === "column";
       const rowCost = (r: Table["rows"][number]) => {
         if (r.style === "group") return byColumn ? 0 : 1;
         if (style === "pitch") return 1;
@@ -1216,17 +1161,17 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
         // overflow through; a wrong refusal is cheaper than a slide that runs into its footnote.
         return cells.some((c) => markOf(String(c && typeof c === "object" ? c.value ?? "" : c ?? ""))) ? 1.15 : 1;
       };
-      const key = style === "consulting" && markKinds(t).has("balls") ? 1 : 0, icons = iconsMayStack(t, roomOf(t, !!(s.notes?.length || s.flow))) ? 1 : 0;
+      const key = style === "consulting" && markKinds(t).has("balls") ? 1 : 0, icons = iconsMayStack(t, roomOf(t, hasSide(s))) ? 1 : 0;
       const cost = Math.round((rows.reduce((sum, r) => sum + rowCost(r), 0) + (s.takeaway ? 1.5 : 0) + (s.caption ? 1 : 0) + key + icons + ((t.columns || []).some((c) => c?.target) ? 0.5 : 0) + (t.key && Object.values(t.key).some(Boolean) ? 1 : 0)) * 100) / 100, budget = style === "pitch" ? 7 : 10.5;
-      if (limits.fixedHeight && cost > budget) out.errors.push(`table: this table costs ${cost} rows, budget ${budget} for ${style} (row = 1, row with a mark = 1.15, row with a note under a number or mark = 1.5, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.${groupLayout(t, roomOf(t, !!(s.notes?.length || s.flow))) === "rows" ? ` Or shorten every group heading to ${roomOf(t, !!(s.notes?.length || s.flow)) === "full" ? 18 : 12} characters: short headings sit in a first column and cost nothing.` : ""}`);
+      if (limits.fixedHeight && cost > budget) out.errors.push(`table: this table costs ${cost} rows, budget ${budget} for ${style} (row = 1, row with a mark = 1.15, row with a note under a number or mark = 1.5, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.${groupLayout(t, roomOf(t, hasSide(s))) === "rows" ? ` Or shorten every group heading to ${roomOf(t, hasSide(s)) === "full" ? 18 : 12} characters: short headings sit in a first column and cost nothing.` : ""}`);
       checkSide(s, style, out, limits);
       if (s.notes?.length && s.notes.length > 3) out.errors.push(`notes: ${s.notes.length} notes; beside a table at most 3.`);
       // A 6th column fits only a grid of short figures (prices × limits); beside a side column, which leaves the table two
       // thirds of the slide, 4 columns, or that same grid of 6.
       const short = (t.rows || []).every((r) => r?.style === "group" || (r?.cells || []).slice(1).every((c) => plain(String(typeof c === "object" && c ? c.value ?? "" : c ?? "")).length <= 8));
-      if (limits.fixedHeight && n > 5 && !short && !(s.notes?.length || s.flow)) out.errors.push(`table.columns: ${n} columns; a 6th column only when every cell after the first is at most 8 characters. Drop a column or shorten the cells.`);
-      if (s.notes?.length || s.flow) {
-        if (n > (short ? 6 : 4)) out.errors.push(`table.columns: ${n} columns; beside ${s.flow ? "a flow" : "notes"} at most ${short ? 6 : "4 (6 when every cell after the first is at most 8 characters)"}. Drop a column${short ? "" : ", shorten the cells"} or the ${s.flow ? "flow" : "notes"}.`);
+      if (limits.fixedHeight && n > 5 && !short && !hasSide(s)) out.errors.push(`table.columns: ${n} columns; a 6th column only when every cell after the first is at most 8 characters. Drop a column or shorten the cells.`);
+      if (hasSide(s)) {
+        if (n > (short ? 6 : 4)) out.errors.push(`table.columns: ${n} columns; beside ${s.diagram ? "a diagram" : "notes"} at most ${short ? 6 : "4 (6 when every cell after the first is at most 8 characters)"}. Drop a column${short ? "" : ", shorten the cells"} or the ${s.diagram ? "diagram" : "notes"}.`);
         (t.rows || []).forEach((r, i) => { if (r?.style === "group") return; const c = r?.cells?.[0], v = typeof c === "object" ? c?.value : c;
           if (v && String(v).length > 24) out.errors.push(`table.rows[${i}].cells[0]: ${String(v).length} characters; beside a side column at most 24.`); });
       }
@@ -1396,8 +1341,9 @@ export function componentFields(template: TemplateId, style: Style, limits: Limi
   const table = fields.table?.fields, row = table?.rows?.of, rowFields = row?.fields;
   if (template !== "table" || limits.fixedHeight || !table?.columns || !table.rows || !row || !rowFields?.cells) return fields;
   const cells: FieldDef = { ...rowFields.cells, desc: `${CELLS_DESC} Keep a cell short: past ${WIDE_CELL_MAX} characters its row grows tall.`, of: { type: "cell", desc: "Cell." } };
-  // Target lines, heat, the key and a flow are drawn by slide fitters only (docs/figure.ts draws notes beside a table): not offered, so refused.
-  const { flow: _flow, flowSide: _side, ...rest } = fields;
+  // Target lines, heat, the key and a side diagram are drawn by slide fitters only (docs/figure.ts draws notes beside a
+  // table; a diagram is a figure of its own): not offered, so refused.
+  const { diagram: _diagram, diagramSide: _side, ...rest } = fields;
   const { key: _key, ...tableFields } = table;
   const column = table.columns.of, { target: _target, heat: _heat, ...columnFields } = column?.fields ?? {};
   if (columnFields.outline) columnFields.outline = { ...columnFields.outline, desc: "Outline this column: the reference others are read against ('most lenders'). One per table, never the first." };
@@ -1470,6 +1416,9 @@ export function upgrade(slide: Slide): Slide {
   }
   (s.table?.columns || []).forEach((col: LegacyColumn) => delete col.num);
   if (!NOTE_POINTS) (s.notes || []).forEach((n) => { if (n) delete n.point; });
+  // The flow beside a table gave way to a side diagram (2026-12): a saved flow is dropped, the table kept.
+  const gone = s as Slide & { flow?: unknown; flowSide?: unknown };
+  delete gone.flow; delete gone.flowSide;
   return s;
 }
 

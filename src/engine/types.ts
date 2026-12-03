@@ -34,13 +34,6 @@ export interface Step { when: string; title: string; text: string; focus?: boole
 export interface Point { title: string; text: string }
 export interface Person { photo?: ImageRef; name: string; role: string; text?: string }
 export interface LogoItem { logo: ImageRef; name: string }
-/** A flow: tiers of boxes, top to bottom, an arrow between tiers. A box holds one small component from a closed set
-    (components/flow.ts INNERS): text, or a label over a 5×5 heat grid. */
-export type FlowTone = 'plain' | 'light' | 'strong' | 'outline'
-export type FlowOp = '×' | '−' | '+' | '·'
-export type Inner = { text: string } | { label: string; grid: number[][] }
-export interface FlowTier { boxes: Inner[]; tone?: FlowTone; label?: string; op?: FlowOp }
-export interface Flow { tiers: FlowTier[] }
 /** A diagram: SVG contents in the closed vocabulary of components/diagram-svg.ts, drawn in its slot's frame
     (components/diagram-frames.ts). Occam themes it by class and checks it; it never rewrites it. */
 export interface Diagram { svg: string }
@@ -58,8 +51,6 @@ export interface Slide {
   focus?: 'auto'
   chart?: Chart; notes?: Note[]
   table?: Table; caption?: string; notesTitle?: string
-  /** Beside a chart or table, instead of notes: how its figures are produced. `flowSide` left puts it before the exhibit. */
-  flow?: Flow; flowSide?: 'left' | 'right'
   /** The diagram template's body; beside a table, instead of notes (`diagramSide` left puts it before the table). */
   diagram?: Diagram; diagramSide?: 'left' | 'right'
   number?: { value: string; caption: string; tone?: Tone }

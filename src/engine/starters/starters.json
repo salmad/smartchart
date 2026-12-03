@@ -2898,7 +2898,7 @@
   {
    "id": "table-flow",
    "group": "compare",
-   "label": "Table with a flow",
+   "label": "Table with a diagram",
    "blurb": "The figures, and how they are made",
    "consulting": {
     "template": "table",
@@ -2906,70 +2906,6 @@
     "title": "We will onboard first the teams that [[send a deck soonest]]",
     "caption": "New teams by type, fastest first · illustrative",
     "notesTitle": "How teams are scored",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "text": "Team size"
-        },
-        {
-         "text": "Role"
-        },
-        {
-         "text": "Deck volume"
-        },
-        {
-         "text": "Tools today"
-        },
-        {
-         "text": "Templates"
-        },
-        {
-         "text": "Sign-up page"
-        }
-       ]
-      },
-      {
-       "boxes": [
-        {
-         "text": "Occam scores every new team"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Will it activate?"
-        },
-        {
-         "text": "How many seats?"
-        }
-       ],
-       "tone": "light"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Days to first deck set the order"
-        }
-       ],
-       "tone": "outline"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Calls"
-        },
-        {
-         "text": "Email"
-        }
-       ],
-       "label": "Feeds"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3045,54 +2981,15 @@
      ]
     },
     "takeaway": "**Four team types** send a first deck inside the two-week goal.",
-    "footnote": "Illustrative figures, not a forecast. Days to first deck: sign-up to the first deck shared outside the team."
+    "footnote": "Illustrative figures, not a forecast. Days to first deck: sign-up to the first deck shared outside the team.",
+    "diagram": {
+     "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"522\" height=\"102\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"28\" dominant-baseline=\"central\">From the sign-up</text><text class=\"line\" x=\"25\" y=\"58\" dominant-baseline=\"central\">Team size · Role · Deck volume</text><text class=\"line\" x=\"25\" y=\"84\" dominant-baseline=\"central\">Tools today · Templates · Sign-up page</text></g><path class=\"link\" d=\"M262 103 L262 141\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"143\" width=\"522\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"175\" text-anchor=\"middle\" dominant-baseline=\"central\">Occam scores every new team</text></g><path class=\"link\" d=\"M129 207 L129 245\"/><path class=\"link\" d=\"M395 207 L395 245\"/><g class=\"box\"><rect x=\"1\" y=\"247\" width=\"256\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"279\" text-anchor=\"middle\" dominant-baseline=\"central\">Will it activate?</text></g><g class=\"box\"><rect x=\"267\" y=\"247\" width=\"256\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"279\" text-anchor=\"middle\" dominant-baseline=\"central\">How many seats?</text></g><path class=\"link\" d=\"M129 311 L129 349\"/><path class=\"link\" d=\"M395 311 L395 349\"/><g class=\"box\"><rect x=\"1\" y=\"351\" width=\"522\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"382\" text-anchor=\"middle\" dominant-baseline=\"central\">Days to first deck set the order</text><text class=\"line\" x=\"262\" y=\"412\" text-anchor=\"middle\" dominant-baseline=\"central\">Calls and email follow it</text></g>"
+    }
    },
    "pitch": {
     "template": "table",
     "title": "Onboarding",
     "subtitle": "The fastest teams [[first]].",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "text": "Team size"
-        },
-        {
-         "text": "Role"
-        },
-        {
-         "text": "Deck volume"
-        },
-        {
-         "text": "Tools today"
-        },
-        {
-         "text": "Templates"
-        },
-        {
-         "text": "Sign-up page"
-        }
-       ]
-      },
-      {
-       "boxes": [
-        {
-         "text": "Occam scores every new team"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Days to first deck set the order"
-        }
-       ],
-       "tone": "outline"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3142,7 +3039,10 @@
       }
      ]
     },
-    "takeaway": "**Three team types** inside two weeks."
+    "takeaway": "**Three team types** inside two weeks.",
+    "diagram": {
+     "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"522\" height=\"118\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"32\" dominant-baseline=\"central\">From the sign-up</text><text class=\"line\" x=\"25\" y=\"68\" dominant-baseline=\"central\">Team size · Role · Deck volume</text><text class=\"line\" x=\"25\" y=\"98\" dominant-baseline=\"central\">Tools today · Templates · Sign-up page</text></g><path class=\"link\" d=\"M262 119 L262 157\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"159\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"195\" text-anchor=\"middle\" dominant-baseline=\"central\">Occam scores every new team</text></g><path class=\"link\" d=\"M262 231 L262 271\"/><g class=\"box\"><rect x=\"1\" y=\"273\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"309\" text-anchor=\"middle\" dominant-baseline=\"central\">Order by days to first deck</text></g>"
+    }
    }
   },
   {
@@ -3156,164 +3056,6 @@
     "title": "We set seats and price together, so each plan is the [[most profitable one]] that passes both tests",
     "caption": "Gross profit a year per team · £k",
     "notesTitle": "How each cell is set",
-    "flowSide": "left",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "label": "Take-up",
-         "grid": [
-          [
-           60,
-           50,
-           40,
-           30,
-           20
-          ],
-          [
-           62,
-           52,
-           42,
-           32,
-           22
-          ],
-          [
-           64,
-           54,
-           44,
-           34,
-           24
-          ],
-          [
-           66,
-           56,
-           46,
-           36,
-           26
-          ],
-          [
-           68,
-           58,
-           48,
-           38,
-           28
-          ]
-         ]
-        },
-        {
-         "label": "Use",
-         "grid": [
-          [
-           20,
-           20,
-           20,
-           20,
-           20
-          ],
-          [
-           35,
-           35,
-           35,
-           35,
-           35
-          ],
-          [
-           50,
-           50,
-           50,
-           50,
-           50
-          ],
-          [
-           65,
-           65,
-           65,
-           65,
-           65
-          ],
-          [
-           80,
-           80,
-           80,
-           80,
-           80
-          ]
-         ]
-        },
-        {
-         "label": "AI cost",
-         "grid": [
-          [
-           8,
-           7,
-           6,
-           5,
-           4
-          ],
-          [
-           14,
-           13,
-           12,
-           11,
-           10
-          ],
-          [
-           20,
-           19,
-           18,
-           17,
-           16
-          ],
-          [
-           26,
-           25,
-           24,
-           23,
-           22
-          ],
-          [
-           32,
-           31,
-           30,
-           29,
-           28
-          ]
-         ]
-        }
-       ],
-       "op": "·"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Gross profit for every plan"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Margin ≥ 70%"
-        },
-        {
-         "text": "Churn < 3%"
-        }
-       ],
-       "tone": "outline",
-       "label": "Tests"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Most profitable cell that passes"
-        }
-       ],
-       "tone": "light"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3418,158 +3160,16 @@
      }
     },
     "takeaway": "Our plan: **50 seats at £30**. The market’s £15 fails at every size.",
-    "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use."
+    "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use.",
+    "diagramSide": "left",
+    "diagram": {
+     "svg": "<g class=\"box\"><rect x=\"1\" y=\"1\" width=\"163\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"82\" y=\"33\" text-anchor=\"middle\" dominant-baseline=\"central\">Take-up</text></g><g class=\"box\"><rect x=\"180\" y=\"1\" width=\"163\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"33\" text-anchor=\"middle\" dominant-baseline=\"central\">Use</text></g><g class=\"box\"><rect x=\"359\" y=\"1\" width=\"163\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"440\" y=\"33\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><path class=\"link\" d=\"M82 65 L82 103\"/><path class=\"link\" d=\"M261 65 L261 103\"/><path class=\"link\" d=\"M440 65 L440 103\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"105\" width=\"522\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit for every plan</text></g><path class=\"link\" d=\"M262 169 L262 207\"/><g class=\"group\"><rect x=\"1\" y=\"209\" width=\"522\" height=\"128\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"235\" dominant-baseline=\"central\">Tests</text><g class=\"box\"><rect x=\"25\" y=\"253\" width=\"229\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"139\" y=\"285\" text-anchor=\"middle\" dominant-baseline=\"central\">Margin ≥ 70%</text></g><g class=\"box\"><rect x=\"270\" y=\"253\" width=\"229\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"384\" y=\"285\" text-anchor=\"middle\" dominant-baseline=\"central\">Churn &lt; 3%</text></g></g><path class=\"link\" d=\"M262 337 L262 375\"/><g class=\"box\"><rect x=\"1\" y=\"377\" width=\"522\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"409\" text-anchor=\"middle\" dominant-baseline=\"central\">Most profitable cell that passes</text></g>"
+    }
    },
    "pitch": {
     "template": "table",
     "title": "Pricing",
     "subtitle": "The most profitable plan [[that passes]].",
-    "flowSide": "left",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "label": "Take-up",
-         "grid": [
-          [
-           60,
-           50,
-           40,
-           30,
-           20
-          ],
-          [
-           62,
-           52,
-           42,
-           32,
-           22
-          ],
-          [
-           64,
-           54,
-           44,
-           34,
-           24
-          ],
-          [
-           66,
-           56,
-           46,
-           36,
-           26
-          ],
-          [
-           68,
-           58,
-           48,
-           38,
-           28
-          ]
-         ]
-        },
-        {
-         "label": "Use",
-         "grid": [
-          [
-           20,
-           20,
-           20,
-           20,
-           20
-          ],
-          [
-           35,
-           35,
-           35,
-           35,
-           35
-          ],
-          [
-           50,
-           50,
-           50,
-           50,
-           50
-          ],
-          [
-           65,
-           65,
-           65,
-           65,
-           65
-          ],
-          [
-           80,
-           80,
-           80,
-           80,
-           80
-          ]
-         ]
-        },
-        {
-         "label": "AI cost",
-         "grid": [
-          [
-           8,
-           7,
-           6,
-           5,
-           4
-          ],
-          [
-           14,
-           13,
-           12,
-           11,
-           10
-          ],
-          [
-           20,
-           19,
-           18,
-           17,
-           16
-          ],
-          [
-           26,
-           25,
-           24,
-           23,
-           22
-          ],
-          [
-           32,
-           31,
-           30,
-           29,
-           28
-          ]
-         ]
-        }
-       ],
-       "op": "·"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Gross profit for every plan"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Best cell that passes"
-        }
-       ],
-       "tone": "light"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3672,6 +3272,10 @@
       "struck": "Fails a test",
       "outline": "Market price"
      }
+    },
+    "diagramSide": "left",
+    "diagram": {
+     "svg": "<g class=\"box\"><rect x=\"1\" y=\"1\" width=\"163\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"82\" y=\"37\" text-anchor=\"middle\" dominant-baseline=\"central\">Take-up</text></g><g class=\"box\"><rect x=\"180\" y=\"1\" width=\"163\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"37\" text-anchor=\"middle\" dominant-baseline=\"central\">Use</text></g><g class=\"box\"><rect x=\"359\" y=\"1\" width=\"163\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"440\" y=\"37\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><path class=\"link\" d=\"M82 73 L82 111\"/><path class=\"link\" d=\"M261 73 L261 111\"/><path class=\"link\" d=\"M440 73 L440 111\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"113\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"149\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit for every plan</text></g><path class=\"link\" d=\"M262 185 L262 225\"/><g class=\"box\"><rect x=\"1\" y=\"227\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"263\" text-anchor=\"middle\" dominant-baseline=\"central\">Best cell that passes</text></g>"
     }
    }
   },

@@ -73,8 +73,8 @@ test('L3: the body starts on the same line whatever the title, kicker or subtitl
 
 test('a target line sits where a bar of its value would end, from under the header to the last row, with no fit issues', async ({ page }) => {
   const lint = await open(page)
-  const { TABLE_FLOW } = await import('../fixtures/flow-slides')
-  const r = await lint(TABLE_FLOW as unknown as Slide)
+  const { TABLE_DIAGRAM } = await import('../fixtures/side-diagram-slides')
+  const r = await lint(TABLE_DIAGRAM as unknown as Slide)
   expect(r.issues, JSON.stringify(r)).toEqual([])
   const m = await page.$eval('.tbl', (tbl) => {
     const line = tbl.querySelector('.tbl-target') as HTMLElement, L = line.getBoundingClientRect()
@@ -91,7 +91,7 @@ test('a target line sits where a bar of its value would end, from under the head
 test('heat text contrast in both palettes: every shaded, best and struck cell reads at 4.5:1, with no fit issues', async ({ page }) => {
   await page.goto('/src/dev/fixture.html')
   await page.waitForFunction(() => window.ready)
-  const { HEAT_GRID: slide } = await import('../fixtures/flow-slides')
+  const { HEAT_GRID: slide } = await import('../fixtures/side-diagram-slides')
   for (const theme of ['ink', 'paper'] as const) {
     const r = await page.evaluate(([s, t]) => (window.lint as (s: Slide, st: Style, t: 'ink' | 'paper') => Promise<LintResult>)(s, 'consulting', t), [slide as unknown as Slide, theme] as const)
     expect(r.issues, `${theme} ${JSON.stringify(r)}`).toEqual([])
@@ -105,30 +105,28 @@ test('heat text contrast in both palettes: every shaded, best and struck cell re
   }
 })
 
-test('the gallery flow slides (a flow beside a table, right and left) fit in both palettes, the flow level with the table', async ({ page }) => {
-  const { TABLE_FLOW: S3, HEAT_GRID: S4 } = await import('../fixtures/flow-slides')
+test('the gallery side-diagram slides (a diagram beside a table, right and left) fit in both palettes, the diagram level with the table', async ({ page }) => {
+  const { TABLE_DIAGRAM: S3, HEAT_GRID: S4 } = await import('../fixtures/side-diagram-slides')
   await page.goto('/src/dev/fixture.html')
   await page.waitForFunction(() => window.ready)
   for (const [name, slide] of [['s3', S3], ['s4', S4]] as const) for (const theme of ['ink', 'paper'] as const) {
     const r = await page.evaluate(([s, t]) => (window.lint as (s: Slide, st: Style, t: 'ink' | 'paper') => Promise<LintResult>)(s, 'consulting', t), [slide as unknown as Slide, theme] as const)
     expect([...r.fit, ...r.issues], `${name} ${theme} ${JSON.stringify(r)}`).toEqual([])
     const m = await page.$eval('.split', (sp) => {
-      const main = (sp.querySelector(':scope > .main') as HTMLElement).getBoundingClientRect(), flow = (sp.querySelector(':scope > .flow') as HTMLElement).getBoundingClientRect()
-      return { top: Math.abs(main.top - flow.top), flowLeft: flow.left < main.left }
+      const main = (sp.querySelector(':scope > .main') as HTMLElement).getBoundingClientRect(), side = (sp.querySelector(':scope > .diagram') as HTMLElement).getBoundingClientRect()
+      return { top: Math.abs(main.top - side.top), sideLeft: side.left < main.left }
     })
     expect(m.top, `${name} ${theme}`).toBeLessThanOrEqual(2)
-    expect(m.flowLeft, name).toBe(name === 's4')
+    expect(m.sideLeft, name).toBe(name === 's4')
   }
 })
 
-test('a chip too wide for its box is a fit issue', async ({ page }) => {
-  const { TABLE_FLOW: S3 } = await import('../fixtures/flow-slides')
+test('a side diagram label too long for its box is a fit issue, measured', async ({ page }) => {
+  const { TABLE_DIAGRAM: S3 } = await import('../fixtures/side-diagram-slides')
   const lint = await open(page)
-  const tiers = S3.flow.tiers.map((t, i) => (i === 0 ? { ...t, boxes: [{ text: 'Wwwwwwwwwwwwww' }, ...t.boxes.slice(1)] } : t))
-  const r = await lint({ ...S3, flow: { tiers } })
-  expect(r.fit.some((m) => m.startsWith('fl-box') && /wider than its column/.test(m)), JSON.stringify(r)).toBe(true)
+  const r = await lint({ ...S3, diagram: { svg: S3.diagram.svg.replace('Will it activate?', 'Will it activate within its first fortnight?') } } as unknown as Slide)
+  expect(r.fit.some((m) => /Will it activate within/.test(m)), JSON.stringify(r)).toBe(true)
 })
-
 test('a table grows only as far as what follows it allows: a key under it never pushes the takeaway', async ({ page }) => {
   const lint = await open(page)
   const rows = ['£2.5k', '£5k', '£7.5k', '£10k', '£15k'].map((l, i) => ({ cells: [l, `£${10 + i}`, `£${20 + i}`, `[[£${30 + i}]]`] }))
@@ -140,12 +138,12 @@ test('a table grows only as far as what follows it allows: a key under it never 
 })
 
 test('the divider sits centred in the column gap over the exhibit; the arrow at its middle touches neither column', async ({ page }) => {
-  const { TABLE_FLOW: S3, HEAT_GRID: S4 } = await import('../fixtures/flow-slides')
+  const { TABLE_DIAGRAM: S3, HEAT_GRID: S4 } = await import('../fixtures/side-diagram-slides')
   const lint = await open(page)
   for (const [name, slide] of [['s3', S3], ['s4', S4]] as const) {
     await lint(slide)
     const m = await page.$eval('.split', (sp) => {
-      const main = sp.querySelector(':scope > .main') as HTMLElement, side = sp.querySelector(':scope > .flow') as HTMLElement
+      const main = sp.querySelector(':scope > .main') as HTMLElement, side = sp.querySelector(':scope > .diagram') as HTMLElement
       const M = main.getBoundingClientRect(), S = side.getBoundingClientRect(), line = getComputedStyle(main, '::after')
       const [l, r] = M.left < S.left ? [M, S] : [S, M], mid = (l.right + r.left) / 2, k = (sp.closest('.slide') as HTMLElement).getBoundingClientRect().width / 1920
       const lineX = M.left < S.left ? M.right + parseFloat(line.right) * -k : M.left + parseFloat(line.left) * k

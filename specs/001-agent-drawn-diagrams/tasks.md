@@ -150,10 +150,23 @@ failing before its implementation task.
 
 ## Phase 7: User Story 5 - A diagram beside a table; the flow removed (P3)
 
-- [ ] T023 [P] [US5] Tests in `tests/unit/diagram-schema.test.ts`: a table takes `diagram` + `diagramSide`; notes and a diagram together are an error; `diagramSide` without a diagram is an error; a side diagram renders in the split
-- [ ] T024 [US5] Table fields `diagram`/`diagramSide` replace `flow`/`flowSide`; `sideVariant`, `checkSide` and `side()` in render.ts read `diagram`; `.split` selectors in `components.css` read `.diagram`; `componentFields` refuses them in doc tables; until T023 passes
-- [ ] T025 [US5] Redraw the `table-flow` starters (both styles) as side diagrams saying the same thing; label "Table with a diagram"; keep the id
-- [ ] T026 [US5] Delete `src/engine/components/flow.ts`, `tests/unit/flow.test.ts`, the Flow CSS section, `FLOW`, `FLOW_SIDE`, `FLOW_TEXT`, `FLOW_LINE`, `FLOW_BUDGET`, `checkFlow`, `validateFlow`, the flow types and the flow rule in `edit.ts`; `npm run build` clean
+- [X] T023 [P] [US5] Tests in `tests/unit/diagram-schema.test.ts`: a table takes `diagram` + `diagramSide`; notes and a diagram together are an error; `diagramSide` without a diagram is an error; a side diagram renders in the split
+- [X] T024 [US5] Table fields `diagram`/`diagramSide` replace `flow`/`flowSide`; `sideVariant`, `checkSide` and `side()` in render.ts read `diagram`; `.split` selectors in `components.css` read `.diagram`; `componentFields` refuses them in doc tables; until T023 passes
+- [X] T025 [US5] Redraw the `table-flow` starters (both styles) as side diagrams saying the same thing; label "Table with a diagram"; keep the id
+- [X] T026 [US5] Delete `src/engine/components/flow.ts`, `tests/unit/flow.test.ts`, the Flow CSS section, `FLOW`, `FLOW_SIDE`, `FLOW_TEXT`, `FLOW_LINE`, `FLOW_BUDGET`, `checkFlow`, `validateFlow`, the flow types and the flow rule in `edit.ts`; `npm run build` clean
+
+Notes from the build (Phase 7):
+
+- The tests landed in `tests/unit/side-slot.test.ts` (the side column's file) rather than diagram-schema.test.ts: split
+  render at the side frame, notes + diagram, `diagramSide` alone, the heading warning, `diagram.svg` errors and side
+  frame warnings, `diagram.text[i]` edits, and `upgrade()` dropping a saved `flow`/`flowSide` (moved here from T007).
+- Both flow starters were redrawn: `table-flow` ("Table with a diagram") and `heat-grid` (diagram on the left). The
+  heat grid's three small 5×5 grids have no equivalent in the vocabulary: the inputs are now plain boxes.
+- The table card is at its token budget, so it carries one side-frame rule per style and points to `get_template
+  diagram` for how to draw; it does not carry `DIAGRAM_GUIDE`. The capability sample is notes only.
+- Open: the in-app agent (agent.ts) gets only the slide's own card and has no get_template, so for a side diagram it
+  sees the frame but not the drawing rules.
+- Stress slides 31/32 draw a side diagram that fills its frame (`sideDiagram` in tests/fixtures/stress.ts).
 
 ---
 

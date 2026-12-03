@@ -2,11 +2,22 @@
    Moved out of the engine's examples unchanged; only tests and the dev review page use it. */
 import { CELL_MAX, fieldsFor, MIXED_HALVES, WIDE_CELL_MAX, type FieldDef } from "@/engine/slides/schema";
 import type { Chart, Slide, Style, TemplateId } from "@/engine/types";
+import { DIAGRAM_EM, frameOf } from "@/engine/components/diagram-frames";
+import { AVG_CHAR, TEXT_PAD } from "@/engine/components/diagram-geometry";
 
 /* The claim under test: if a slide passes validate(), it fits. */
 const WORDS = ["market", "credit", "the", "growth", "customers", "revenue", "and", "for", "business", "card", "a", "lending", "of", "spend"];
 const W = (n: number) => { let t = "", i = 0; while (t.length < n) t += (t ? " " : "") + WORDS[i++ % WORDS.length]; return t.slice(0, n).trim(); };
 const TIMES = (n: number) => Array.from({ length: n });
+/** A side diagram that fills its frame: boxes 64 high with 40 between them, linked top to bottom, each title as long as
+    the estimate lets it be; the last box in the focus tone. */
+function sideDiagram(s: Pick<Slide, "template" | "caption" | "notesTitle" | "takeaway">, st: Style): { svg: string } {
+  const f = frameOf(s, st), em = DIAGRAM_EM[st].title, w = f.w - 3, n = Math.floor((f.h + 40) / 104);
+  const chars = Math.floor((w - 2 * TEXT_PAD - 4) / (AVG_CHAR * em));
+  const box = (i: number) => `<g class="box${i === n - 1 ? " tone-focus" : ""}"><rect x="1" y="${1 + i * 104}" width="${w}" height="64" rx="6"/><text class="title" x="${1 + w / 2}" y="${33 + i * 104}" text-anchor="middle" dominant-baseline="central">${W(chars)}</text></g>`;
+  const link = (i: number) => `<path class="link" d="M${1 + Math.round(w / 2)} ${65 + i * 104} L${1 + Math.round(w / 2)} ${103 + i * 104}"/>`;
+  return { svg: TIMES(n).map((_, i) => box(i) + (i < n - 1 ? link(i) : "")).join("") };
+}
 
 /** The limit of a field path for a style, read from the registry so the stress deck follows the schema. */
 function max(id: TemplateId, style: Style, ...path: string[]): number {
@@ -98,21 +109,12 @@ export function stressFor(st: Style): (Slide & { name: string })[] {
               : [...TIMES(4).map(() => ({ cells: [W(30), "(1,234)", "12,345", "(34)", "—"] })), { cells: [W(24), "£179", "£10", "£128", "£95"], style: "total" }] } },
     { template: "table", name: "Stress · table + notes", ...frame("table"), notes: notes(3, false), table: { columns: [{ label: W(20) }, ...TIMES(3).map((_, i) => ({ label: W(12), focus: i === 0 }))],
       rows: c ? [...rows(5, false), { cells: [W(24), "£179", "£10", "£128"], style: "total" }] : [...rows(4, false), { cells: [W(24), "£179", "£10", "£128"], style: "total" }] } },
-    // A flow at its limits beside a table: chips at 12, a strong box at 44, two at 28, three at 16 under a label (cost 5.2 of 5.5 in consulting),
-    // with the longest word each box allows (12 in a chip, 6 in three boxes beside a label).
-    { template: "table", name: "Stress · table + flow", ...frame("table"), ...(c ? { notesTitle: W(max("table", st, "notesTitle")) } : {}), flow: { tiers: [
-        { boxes: TIMES(6).map((_, i) => ({ text: i ? W(12) : "Underwriting" })) },
-        { boxes: [{ text: W(44) }], tone: "strong" as const },
-        { boxes: TIMES(2).map(() => ({ text: W(28) })), tone: "light" as const },
-        ...(c ? [{ boxes: TIMES(3).map((_, i) => ({ text: i ? W(16) : "Scored ranked" })), tone: "outline" as const, label: W(8) }] : []) ] },
+    // A diagram at its limits beside a table: a column of boxes filling the side frame, each title as long as the box holds.
+    { template: "table", name: "Stress · table + diagram", ...frame("table"), ...(c ? { notesTitle: W(max("table", st, "notesTitle")) } : {}), diagram: sideDiagram({ template: "table", ...frame("table"), ...(c ? { notesTitle: "x" } : {}) }, st),
       table: { columns: [{ label: W(20) }, ...TIMES(3).map((_, i) => ({ label: W(12), focus: i === 0 }))],
         rows: c ? [...rows(5, false), { cells: [W(24), "£179", "£10", "£128"], style: "total" }] : [...rows(4, false), { cells: [W(24), "£179", "£10", "£128"], style: "total" }] } },
-    // A heat grid at 6 columns of short figures, struck cells, an outlined column and a key, with a flow of grids on its left.
-    { template: "table", name: "Stress · heat table + flow left", ...frame("table"), ...(c ? { notesTitle: W(max("table", st, "notesTitle")) } : {}), flowSide: "left" as const, flow: { tiers: [
-        { boxes: TIMES(3).map((_, k) => ({ label: W(8), grid: TIMES(5).map((_, r) => TIMES(5).map((_, j) => (r + 1) * (j + k + 1)) as number[]) })), op: "×" as const },
-        { boxes: [{ text: W(44) }], tone: "strong" as const },
-        ...(c ? [{ boxes: TIMES(2).map((_, i) => ({ text: i ? W(13) : "Underwriting" })), tone: "outline" as const, label: W(8) }] : []),
-        { boxes: [{ text: W(36) }], tone: "light" as const } ] },
+    // A heat grid at 6 columns of short figures, struck cells, an outlined column and a key, with a diagram on its left.
+    { template: "table", name: "Stress · heat table + diagram left", ...frame("table"), ...(c ? { notesTitle: W(max("table", st, "notesTitle")) } : {}), diagramSide: "left" as const, diagram: sideDiagram({ template: "table", ...frame("table"), ...(c ? { notesTitle: "x" } : {}) }, st),
       table: { columns: [{ label: W(12) }, ...TIMES(5).map((_, j) => ({ label: W(8), heat: true, ...(j === 0 ? { outline: true } : {}) }))],
         rows: TIMES(c ? 6 : 4).map((_, r) => ({ cells: [W(12), ...TIMES(5).map((_, j) => (j === 0 && r < 2 ? { value: "−£1,234", struck: true } : r === 2 && j === 2 ? "[[£8,888]]" : `£${(r + 1) * (j + 2) * 97}`))] })),
         key: { focus: W(14), struck: W(14), outline: W(14) } } },

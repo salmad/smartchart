@@ -51,7 +51,7 @@ test('the space model matches the drawn table, and a table that validates fits',
       h: tr.getBoundingClientRect().height,
       lines: [...tr.children].map((td) => { const s = td.querySelector('small'); return s && td.classList.contains('al-text') ? Math.round(s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight)) : 0 }),
     })))
-    const side = !!(slide.notes?.length || slide.flow), t = slide.table as Table, model = noteLines(t, side)
+    const side = !!(slide.notes?.length || slide.diagram), t = slide.table as Table, model = noteLines(t, side)
     drawn.forEach((row, i) => row.lines.forEach((n, j) => {
       const m = model[i]?.[j] ?? 0
       expect(m >= n && m <= n + 1, `${name}: row ${i} column ${j} note draws ${n} lines, model ${m}`).toBe(true)

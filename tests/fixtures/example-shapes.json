@@ -1598,7 +1598,7 @@
    "variant": "split",
    "keys": [
     "caption",
-    "flow",
+    "diagram",
     "footnote",
     "kicker",
     "notesTitle",
@@ -1642,7 +1642,7 @@
    "template": "table",
    "variant": "split",
    "keys": [
-    "flow",
+    "diagram",
     "subtitle",
     "table",
     "takeaway",
@@ -1678,8 +1678,8 @@
    "variant": "split-flip",
    "keys": [
     "caption",
-    "flow",
-    "flowSide",
+    "diagram",
+    "diagramSide",
     "footnote",
     "kicker",
     "notesTitle",
@@ -1720,8 +1720,8 @@
    "template": "table",
    "variant": "split-flip",
    "keys": [
-    "flow",
-    "flowSide",
+    "diagram",
+    "diagramSide",
     "subtitle",
     "table",
     "template",

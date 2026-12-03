@@ -139,8 +139,3 @@ test("a table cell's bullets are a list: Enter adds the next one, up to three", 
   expect(next).toEqual({ "table.rows[0].cells[1].bullets": ["Full control", ""] });
 });
 
-test('a tier of grids grows to 3 boxes, a tier of text to 6 (chips)', () => {
-  const ops = listOps(starter('heat-grid'), 'consulting'), table = listOps(starter('table-flow'), 'consulting')
-  expect(must(ops.find((o) => o.path === 'flow.tiers[0].boxes')).max).toBe(3)
-  expect(must(table.find((o) => o.path === 'flow.tiers[0].boxes')).max).toBe(6)
-})
