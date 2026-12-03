@@ -31,8 +31,12 @@ describe('diagramHTML', () => {
     expect(h).not.toMatch(/class="title"/)
   })
 
-  test('texts carry no edit path until in-place editing reads them (US3)', () => {
-    expect(diagramHTML({ svg: LAYERS }, 'diagram', DIAGRAM_FRAMES.consulting.full)).not.toContain('data-path')
+  test('editable texts carry their edit path in document order; operators do not', () => {
+    const h = diagramHTML({ svg: LAYERS }, 'diagram', DIAGRAM_FRAMES.consulting.full)
+    expect(h).toContain('class="dg-title" x="25" y="34" dominant-baseline="central" data-path="diagram.text[0]" data-kind="esc"')
+    const op = diagramHTML({ svg: '<text class="op" x="0" y="0">×</text><text class="label" x="20" y="0">Seats</text>' }, 'side', { w: 100, h: 20 })
+    expect(op).toContain('<text class="dg-op" x="0" y="0">×</text>')
+    expect(op).toContain('data-path="side.text[0]"')
   })
 
   test('raw input never reaches the page', () => {

@@ -1,6 +1,7 @@
 /* Editing by hand (spec 4.2, 4.4): the operations the user's buttons make, as patch sets for applyPatch, so the
    human writes through the same path as the agent. Limits come from the schema; nothing here is per template. */
 import { parsePath } from "../agent/patch.js";
+import { diagramText, isDiagram } from "../components/diagram-svg.js";
 import { STARTERS, starterSlide } from "../starters/index.js";
 import { CELL_BULLETS, MENU, describe, fieldsFor, plain, type FieldView } from "./schema.js";
 import type { Slide, Style, TemplateId } from "../types.js";
@@ -10,7 +11,14 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
 
 export function getAt(slide: Slide, path: string): unknown {
-  return (parsePath(path) ?? []).reduce<unknown>((v, k) => (v !== null && typeof v === "object" ? (v as Record<string | number, unknown>)[k] : undefined), slide);
+  const keys = parsePath(path) ?? [], i = keys[keys.length - 1];
+  const at = (ks: (string | number)[]) => ks.reduce<unknown>((v, k) => (v !== null && typeof v === "object" ? (v as Record<string | number, unknown>)[k] : undefined), slide);
+  // A diagram's words: `<diagram>.text[i]` reads its i-th editable text out of the svg (agent/patch.ts writes it).
+  if (keys.length >= 3 && keys[keys.length - 2] === "text" && typeof i === "number") {
+    const d = at(keys.slice(0, -2));
+    if (isDiagram(d)) return diagramText(d.svg, i);
+  }
+  return at(keys);
 }
 
 export interface ListOp { path: string; min: number; max: number; length: number; required: boolean

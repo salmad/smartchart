@@ -139,9 +139,31 @@ export function walk(nodes: (SvgNode | string)[], visit: (n: SvgNode, parents: S
 /** A text's words, its tspans included. */
 export const textOf = (n: SvgNode): string => n.children.map((c) => (typeof c === "string" ? c : textOf(c))).join("");
 
-/** The editable texts (class title, line or label) in document order: `diagram.text[i]` is the i-th. */
+/** A text a person may edit in place (class title, line or label; an operator is drawn, not written). */
+export const isEditableText = (n: SvgNode) => n.tag === "text" && EDITABLE.some((c) => hasClass(n, c));
+
+/** The editable texts in document order: `diagram.text[i]` is the i-th. */
 export function diagramTexts(nodes: SvgNode[]): SvgNode[] {
   const out: SvgNode[] = [];
-  walk(nodes, (n) => { if (n.tag === "text" && EDITABLE.some((c) => hasClass(n, c))) out.push(n); });
+  walk(nodes, (n) => { if (isEditableText(n)) out.push(n); });
   return out;
+}
+
+/** A diagram field's value (`{ svg }`): what `….text[i]` paths reach into, wherever the diagram sits. */
+export const isDiagram = (v: unknown): v is { svg: string } => v !== null && typeof v === "object" && !Array.isArray(v) && typeof (v as { svg?: unknown }).svg === "string";
+
+/** The i-th editable text's words, or undefined when there is none. */
+export function diagramText(svg: string, index: number): string | undefined {
+  const t = diagramTexts(parseDiagram(svg).nodes)[index];
+  return t ? textOf(t) : undefined;
+}
+
+/** The SVG with the i-th editable text's words replaced and nothing else touched; null when there is no such text
+    (or the SVG does not parse). The words replace the text's children: no starter's editable text has tspans, and a
+    text that did would become one line. */
+export function setDiagramText(svg: string, index: number, text: string): string | null {
+  const { nodes, errors } = parseDiagram(svg), t = diagramTexts(nodes)[index];
+  if (errors.length || !t) return null;
+  t.children = [text];
+  return serializeDiagram(nodes);
 }

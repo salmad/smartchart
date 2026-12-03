@@ -1,7 +1,7 @@
 /* Measurements on a rendered slide: fit issues and layout lints. */
 import { LABEL_MIN } from "../components/fit.js";
 import { MIN_MARK, contrast } from "./colours.js";
-import { pathParts, textChecks, type Geometry, type Pt, type Rect, type ShapeKind } from "../components/diagram-geometry.js";
+import { pathParts, textIssues, type Geometry, type Pt, type Rect, type ShapeKind } from "../components/diagram-geometry.js";
 import type { Style } from "../types.js";
 
 /* ═════════════ Fit check (prototype): measures the rendered slide at 1920×1080 ═════════════ */
@@ -63,8 +63,9 @@ export const fitIssues = (slide: HTMLElement, style: Style): string[] => fitIssu
    box is its getBBox, so the result does not depend on how the slide or doc figure is scaled. */
 export function diagramIssuesAt(root: Element): Located[] {
   return [...root.querySelectorAll<SVGSVGElement>(".diagram > svg")].flatMap((svg) => {
-    const g = domGeometry(svg);
-    return textChecks(g).map((msg) => ({ msg: `diagram: ${msg}`, path: "diagram.svg" }));
+    const g = domGeometry(svg), texts = [...svg.querySelectorAll<SVGTextElement>("text")];
+    // The message points at the text it is about, so edit mode marks that label; an operator has no field of its own.
+    return textIssues(g).map(({ msg, text }) => ({ msg: `diagram: ${msg}`, path: texts[text]?.dataset.path ?? "diagram.svg" }));
   });
 }
 function domGeometry(svg: SVGSVGElement): Geometry {

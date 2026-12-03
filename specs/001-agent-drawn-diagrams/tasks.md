@@ -107,8 +107,21 @@ failing before its implementation task.
 
 ## Phase 5: User Story 3 - Fix a label without redrawing (P2)
 
-- [ ] T019 [P] [US3] Tests in `tests/unit/diagram-edit.test.ts`: `setDiagramText` changes one text and no geometry; out of range → `null`; `applyPatch(slide, { 'diagram.text[0]': 'New' })` writes through and `getAt` reads it; a longer label is applied and its overflow reported
-- [ ] T020 [US3] Implement `setDiagramText(svg, index, text)` in `diagram-svg.ts`; `applyPatch` in `src/engine/agent/patch.ts` and `getAt` in `src/engine/slides/edit.ts` handle `diagram.text[i]`; until T019 passes
+- [X] T019 [P] [US3] Tests in `tests/unit/diagram-edit.test.ts`: `setDiagramText` changes one text and no geometry; out of range → `null`; `applyPatch(slide, { 'diagram.text[0]': 'New' })` writes through and `getAt` reads it; a longer label is applied and its overflow reported
+- [X] T020 [US3] Implement `setDiagramText(svg, index, text)` in `diagram-svg.ts`; `applyPatch` in `src/engine/agent/patch.ts` and `getAt` in `src/engine/slides/edit.ts` handle `diagram.text[i]`; until T019 passes
+
+
+**Notes from the build (2026-12-03, US3)**:
+- `….text[i]` works on any diagram value (an object with a string `svg`), not only `diagram`, so a doc figure (T022)
+  and a side diagram (T024) take it with no more code. A text is changed, never removed (`null` is refused: take a
+  part out by redrawing); an index past the end gets the list wording ("the diagram has N texts (0–N-1)").
+- `setDiagramText` replaces the text's children: no starter has a tspan in an editable text.
+- Rendered texts carry `data-path="<path>.text[i]"` and `data-kind="esc"`; operators do not.
+- In place: no browser edits SVG `<text>` (checked in Chromium), so a click opens an HTML field laid over the text in
+  its font, size and colour (`src/app/edit/diagramText.ts`); it carries the data-path while open, so EditSurface's
+  typing, paste and leave handlers run unchanged. Browser test: `tests/browser/diagram-edit.spec.ts`.
+- The browser fit check now points at the text it is about (`textIssues`), so edit mode marks the overflowing label;
+  server warnings keep the `diagram: ` prefix of the contract and name the box by its text.
 
 ---
 

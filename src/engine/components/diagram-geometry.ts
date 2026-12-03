@@ -199,25 +199,28 @@ export function diagramChecks(g: Geometry, frame: Size): string[] {
 
 /** The checks that depend on text size: fit inside its part, and labels in clear space. The server runs them on
     estimated text boxes; the browser on measured ones (slides/lints.ts), with the same wording. */
-export function textChecks(g: Geometry): string[] {
-  const out: string[] = [], say = (m: string) => { if (!out.includes(m)) out.push(m); };
+export const textChecks = (g: Geometry): string[] => textIssues(g).map((x) => x.msg);
+
+/** textChecks with the text each message is about (its index in `g.texts`), so the editor can mark that label. */
+export function textIssues(g: Geometry): { msg: string; text: number }[] {
+  const out: { msg: string; text: number }[] = [], say = (msg: string, text: number) => { if (!out.some((x) => x.msg === msg)) out.push({ msg, text }); };
   const parts = g.shapes.filter((s) => !s.legend);
   // Text fit: a box's, group's or lane's text stays inside it, clear of its sides.
-  for (const t of g.texts) {
-    if (t.owner === null || t.legend) continue;
+  g.texts.forEach((t, i) => {
+    if (t.owner === null || t.legend) return;
     const s = g.shapes[t.owner], r = s.rect;
     const right = t.at.x + t.at.w - (r.x + r.w - TEXT_PAD), left = r.x + TEXT_PAD - t.at.x;
-    if (right > 0.5) say(`${nameOf(s)}: text runs ${Math.ceil(right)}px past its right edge`);
-    else if (left > 0.5) say(`${nameOf(s)}: text runs ${Math.ceil(left)}px past its left edge`);
-    if (t.at.y + t.at.h - (r.y + r.h) > 0.5) say(`${nameOf(s)}: text runs ${Math.ceil(t.at.y + t.at.h - r.y - r.h)}px past its bottom edge`);
-  }
+    if (right > 0.5) say(`${nameOf(s)}: text runs ${Math.ceil(right)}px past its right edge`, i);
+    else if (left > 0.5) say(`${nameOf(s)}: text runs ${Math.ceil(left)}px past its left edge`, i);
+    if (t.at.y + t.at.h - (r.y + r.h) > 0.5) say(`${nameOf(s)}: text runs ${Math.ceil(t.at.y + t.at.h - r.y - r.h)}px past its bottom edge`, i);
+  });
 
   // Labels: in clear space, never on a box, a link or another label.
-  const labels = g.texts.filter((t) => t.cls === "label" && (t.owner === null || g.shapes[t.owner].kind !== "box"));
-  labels.forEach((t, i) => {
-    for (const s of parts) if (s.kind === "box" && overlap(t.at, s.rect)) say(`label '${t.text}' overlaps ${nameOf(s)}`);
-    labels.slice(i + 1).forEach((u) => { if (overlap(t.at, u.at)) say(`label '${t.text}' overlaps label '${u.text}'`); });
-    if (g.links.some((l) => segments(l).some(([a, b]) => throughInterior(a, b, t.at, 0)))) say(`label '${t.text}' overlaps a link`);
+  const labels = g.texts.map((t, i) => ({ t, i })).filter(({ t }) => t.cls === "label" && (t.owner === null || g.shapes[t.owner].kind !== "box"));
+  labels.forEach(({ t, i }, j) => {
+    for (const s of parts) if (s.kind === "box" && overlap(t.at, s.rect)) say(`label '${t.text}' overlaps ${nameOf(s)}`, i);
+    labels.slice(j + 1).forEach(({ t: u }) => { if (overlap(t.at, u.at)) say(`label '${t.text}' overlaps label '${u.text}'`, i); });
+    if (g.links.some((l) => segments(l).some(([a, b]) => throughInterior(a, b, t.at, 0)))) say(`label '${t.text}' overlaps a link`, i);
   });
   return out;
 }
