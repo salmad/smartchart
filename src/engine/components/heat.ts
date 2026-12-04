@@ -1,5 +1,5 @@
-/* Heat shading: a figure's step on a 5-step scale by its share of the largest (0 = unshaded). Shared by a table's heat
-   columns and the small grids in a flow, so both read on one scale. */
+/* Heat shading: a figure's step on a 5-step scale by its share of the largest (0 = unshaded), for a table's heat
+   columns. */
 export type HeatStep = 0 | 1 | 2 | 3 | 4 | 5;
 const CUTS = [0.1, 0.25, 0.4, 0.65] as const;
 

@@ -40,7 +40,7 @@ export function linesIn(text: string, room: number, px: number, weight: 400 | 60
   return lines;
 }
 
-// Table widths: full slide, and beside a side column (notes or a flow).
+// Table widths: full slide, and beside a side column (notes or a diagram).
 const WIDTH = { full: 1664, split: 1051 } as const;
 // components.css: a cell's value is 28px (600 beside a note: weighted wide for all), its note 23px.
 const VALUE_PX = 28, NOTE_PX = 23, PAD_R = 28, FOCUS_PAD = 20;

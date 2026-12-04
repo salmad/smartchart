@@ -23,6 +23,7 @@ const TOOLS_OUTSIDE = `- New slide: create_slide with the whole slide JSON for i
 const SLIDE_STEPS = `- Start: list_decks, or create_deck if the user has none. get_deck gives the style, the links and every slide's slideId; address slides by slideId, never by position.
 - get_template once per template before writing or reviewing that kind of slide (its fields, limits, capabilities and an example; cards don't change within a session). A review weighs the capabilities the slide does not use yet (marks, icons, notes…), not only its words.
 - Loop: choose a template (list_templates yourself, or suggest_template) → create_slide with the whole slide → fix every issue it returns with the smallest edit → check_slide when the slide is done → check_storyline when the deck is.
+- Diagrams (how parts connect): get_template diagram first; its rules say how to draw.
 - Write "auto" where the card allows it; code decides. Never set style, layout, colours, page numbers or the footer. Change a slide's template only when the user asked.
 - Only when asked: fix the slide, then resolve_comment; undo with list_versions and restore_version.`;
 
@@ -34,7 +35,7 @@ export function guideText(style: Style): string {
 /** get_guide with style "doc": how to write a doc, from the doc format's own words. */
 export function docGuideText(): string {
   return [`# What a doc is
-A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` sections and \`###\` subsections), paragraphs, lists, quotes, dividers, code, and figures. A figure is one of Occam's components (chart, table, number, cards, steps, summary, pair, image, team, logos) or a callout, with a caption, notes, a source and a takeaway. Occam draws the page: the contents on the side, sections that fold, figures on a canvas. You write content; palette and accent are the user's Look settings, not fields you set on the doc.`,
+A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` sections and \`###\` subsections), paragraphs, lists, quotes, dividers, code, and figures. A figure is one of Occam's components (chart, table, number, cards, steps, summary, pair, image, team, logos, diagram) or a callout, with a caption, notes, a source and a takeaway. Occam draws the page: contents on the side, sections that fold, figures on a canvas. You write content; palette and accent are the user's Look settings, not fields you set on the doc.`,
   `# How to write
 - Start: list_docs, then get_doc (or create_doc), and give the user links.edit to watch. Finish with check_doc. get_template with style "doc" gives a figure's card and an example; read it once per kind before writing one.
 - Add text with create_block { after, markdown }; add a figure with create_block { after, figure: { kind, body } }. After a block's blockId, "start" or "end". Change a text block with write_doc_text and a figure with update_block at exact paths ({ "chart.series[0].values[3]": 42 }); null removes an item. Move and delete by blockId.

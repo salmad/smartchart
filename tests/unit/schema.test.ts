@@ -361,10 +361,10 @@ test("doc figures refuse target, heat and key, as fields the doc card does not h
   for (const p of ["table.columns[1].target", "table.columns[2].heat", "table.key"]) assert.equal(e.filter((m) => m.startsWith(`${p}:`) && /not a field/.test(m)).length, 1, p);
 });
 
-test("doc figures refuse a flow and its side: the figure draws only notes beside a table", async () => {
+test("doc figures refuse a side diagram: the figure draws only notes beside a table, and a diagram is its own figure", async () => {
   const { validateComponent } = await import("../../src/engine/slides/schema");
   const { DOC_LIMITS } = await import("../../src/engine/docs/validate");
-  const body = { table: { columns: [{ label: "L" }, { label: "A" }], rows: [{ cells: ["a", "5"] }] }, flowSide: "left", flow: { tiers: [{ boxes: [{ text: "In" }] }, { boxes: [{ text: "Out" }] }] } };
+  const body = { table: { columns: [{ label: "L" }, { label: "A" }], rows: [{ cells: ["a", "5"] }] }, diagramSide: "left", diagram: { svg: '<g class="box"><rect x="1" y="1" width="200" height="64"/><text class="title" x="20" y="33">In</text></g>' } };
   const e = validateComponent("table", body, "consulting", DOC_LIMITS).errors;
-  for (const p of ["flow", "flowSide"]) assert.equal(e.filter((m) => m.startsWith(`${p}:`) && /not a field/.test(m)).length, 1, p);
+  for (const p of ["diagram", "diagramSide"]) assert.equal(e.filter((m) => m.startsWith(`${p}:`) && /not a field/.test(m)).length, 1, p);
 });

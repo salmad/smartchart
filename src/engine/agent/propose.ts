@@ -43,8 +43,10 @@ export function docMarkdownWithIds(doc: Doc): string {
   return `---\n${head.join('\n')}\n---\n\n${body}\n`
 }
 
+/** The figures a suggestion may use. Not a diagram: drawing one takes its whole guide (coordinates, classes, frame),
+    which every suggestion call would carry; the agent draws diagrams when asked. */
 function catalogue(): string {
-  return FIGURE_KINDS.map((kind) => {
+  return FIGURE_KINDS.filter((kind) => kind !== 'diagram').map((kind) => {
     if (kind === 'callout') {
       const max = CALLOUT_FIELDS.text.max ?? 240
       return `callout: boxed note; text max ${max} characters; tones note | decision | risk`

@@ -2,7 +2,7 @@
    schema's JSON (no title, subtitle, kicker or talk), plus its furniture (caption, notes, source, footnote, takeaway). */
 import type { Callout, Slide, Theme } from '../types.js'
 
-export const FIGURE_KINDS = ['chart', 'table', 'number', 'cards', 'steps', 'summary', 'pair', 'image', 'team', 'logos', 'callout'] as const
+export const FIGURE_KINDS = ['chart', 'table', 'number', 'cards', 'steps', 'summary', 'pair', 'image', 'team', 'logos', 'diagram', 'callout'] as const
 export type FigureKind = (typeof FIGURE_KINDS)[number]
 export type FigureBody = Omit<Partial<Slide>, 'template' | 'title' | 'subtitle' | 'kicker' | 'talk'> & Partial<Callout>
 

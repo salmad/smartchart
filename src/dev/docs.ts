@@ -1,4 +1,4 @@
-/* Dev doc review page: one doc starter drawn by the read view, its figures checked (C1 chart labels, R15 colours).
+/* Dev doc review page: one doc starter drawn by the read view, its figures checked (C1 chart labels, R15 colours, a diagram's measured text).
    Query: blocks=1 (every figure starter, one after another), doc=<starter id>, file=<name> (tests/fixtures/docs/<name>.md), theme=ink|paper (over the doc's own), width=<px> (the figure column). Sets window.__docs. */
 import '@/fonts.css'
 import '@/engine/components/components.css'
@@ -6,7 +6,7 @@ import '@/engine/docs/doc.css'
 import { BLOCK_STARTERS, DOC_STARTERS, starterDoc } from '@/engine/starters'
 import { mountDoc } from '@/engine/docs/mount'
 import { parseDoc } from '@/engine/docs/parse'
-import { chartLabelLints, colourLints } from '@/engine/slides/lints'
+import { chartLabelLints, colourLints, diagramIssuesAt } from '@/engine/slides/lints'
 import { esc } from '@/engine/components/text'
 import type { Doc } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
@@ -40,7 +40,7 @@ void Promise.all(['800 100px Archivo', '900 100px Archivo', '400 30px Geist', '6
   .then(() => document.fonts.ready).then(() => {
     mountDoc(root, doc, blocks ? 'dev-blocks' : `dev-${starter.id}`)
     const figs = [...root.querySelectorAll<HTMLElement>('.doc-fig .fig')]
-    const issues = figs.flatMap((fig) => [...chartLabelLints(fig, fig.offsetWidth), ...colourLints(fig)].map((m) => `#${fig.closest<HTMLElement>('.doc-fig')?.id ?? 'code'}: ${m}`))
+    const issues = figs.flatMap((fig) => [...chartLabelLints(fig, fig.offsetWidth), ...colourLints(fig), ...diagramIssuesAt(fig).map((x) => x.msg)].map((m) => `#${fig.closest<HTMLElement>('.doc-fig')?.id ?? 'code'}: ${m}`))
     bar.insertAdjacentHTML('beforeend', `<span class="summary">${figs.length} figures · ${issues.length} issues</span>${issues.length ? `<ul>${issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}`)
     window.__docs = { issues }
   })

@@ -14,6 +14,11 @@ import { imgHTML, teamHTML, wallHTML } from '../components/pictures.js'
 import { numberHTML } from '../components/number.js'
 import { calloutHTML } from '../components/callout.js'
 import { codeHTML } from '../components/code.js'
+import { diagramHTML } from '../components/diagram.js'
+import { DIAGRAM_DOC, type Size } from '../components/diagram-frames.js'
+import { parseDiagram } from '../components/diagram-svg.js'
+import { readGeometry } from '../components/diagram-geometry.js'
+import type { Diagram } from '../types.js'
 import type { CodeBlock, FigureBlock, FigureKind } from './types.js'
 
 /** One scale for every figure: its words keep the doc's sizes (components.css, "Doc figures") at any width, and the canvas
@@ -23,8 +28,10 @@ export const isText = (kind: string): boolean => kind === 'callout' || kind === 
 /** The narrowest canvas a slide's layout holds together in (a pair, three summary columns, a five-column table). Under a
     frame of MIN_CANVAS × DOC_SCALE (600px: a phone) the canvas stops narrowing and shrinks instead, and the figure expands. */
 export const MIN_CANVAS = 1200
-/** The canvas's design width for a frame; words (a callout, code) always reflow at the doc's size. */
-export const widthOf = (kind: string, frame: number): number => (isText(kind) ? frame / DOC_SCALE : Math.max(MIN_CANVAS, frame / DOC_SCALE))
+/** The canvas's design width for a frame; words (a callout, code) always reflow at the doc's size. A diagram is drawn
+    1:1 in its fixed frame, so its canvas is that frame's width at any frame: it reads at the doc's size on the 720px
+    measure and scales down below it (mount.ts), never sideways. */
+export const widthOf = (kind: string, frame: number): number => (kind === 'diagram' ? DIAGRAM_DOC.frame.w : isText(kind) ? frame / DOC_SCALE : Math.max(MIN_CANVAS, frame / DOC_SCALE))
 /** A figure taller than this (css px) scrolls in its frame; the frame keeps this height. */
 export const FIG_MAX_H = 560
 /** The extra split class per kind, as the slide body sets it. */
@@ -33,6 +40,14 @@ const SPLIT: Partial<Record<FigureKind, string>> = { chart: 'grow', table: 'with
 /** The figure as the slide it would be (no head): what the variants, the colour allocator and the charts read. */
 export function asSlide(f: FigureBlock): Slide | null {
   return f.kind === 'callout' ? null : ({ ...f.body, template: f.kind, title: '' } as Slide)
+}
+
+/** A doc diagram's frame: DIAGRAM_DOC's width, and only the height the drawing reaches (it may not pass the frame's;
+    the checks say so), so a short diagram leaves no empty band under it. The strokes on its edge get a pixel. */
+export function docDiagramFrame(d: Diagram | undefined): Size {
+  const { frame, em } = DIAGRAM_DOC, g = readGeometry(parseDiagram(d?.svg ?? '').nodes, em)
+  const bottoms = [...g.shapes.map((s) => s.rect.y + s.rect.h), ...g.texts.map((t) => t.at.y + t.at.h), ...g.links.flatMap((l) => l.parts.flat().map(([, y]) => y))]
+  return { w: frame.w, h: bottoms.length ? Math.min(frame.h, Math.max(1, Math.ceil(Math.max(...bottoms)) + 1)) : frame.h }
 }
 
 function component(f: FigureBlock): string {
@@ -48,6 +63,7 @@ function component(f: FigureBlock): string {
     case 'image': return imgHTML(b.image, 'pic grow', 'image')
     case 'team': return teamHTML(b.people ?? [], s ? MENU.team.variant(s) : 'row', '')
     case 'logos': return wallHTML(b.logos ?? [], '')
+    case 'diagram': return diagramHTML(b.diagram ?? { svg: '' }, 'diagram', docDiagramFrame(b.diagram))
     case 'callout': return calloutHTML(b as Callout, '')
   }
 }

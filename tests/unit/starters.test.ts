@@ -3,9 +3,9 @@ import { STARTERS, GROUPS, startersFor, starterSlide } from '@/engine/starters'
 import { validateDeck, MIXED_HALVES } from '@/engine/slides/schema'
 import { stressFor } from '../fixtures/stress'
 
-test('count lock: 32 starters, unique ids, known groups', () => {
-  expect(STARTERS).toHaveLength(32)
-  expect(new Set(STARTERS.map((s) => s.id)).size).toBe(32)
+test('count lock: 36 starters, unique ids, known groups', () => {
+  expect(STARTERS).toHaveLength(36)
+  expect(new Set(STARTERS.map((s) => s.id)).size).toBe(36)
   for (const s of STARTERS) expect(GROUPS.map((g) => g.id)).toContain(s.group)
 })
 // Two more with mixed halves on (a chart beside a table, a number beside points).

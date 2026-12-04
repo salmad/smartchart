@@ -219,10 +219,12 @@ A third deck style for decks read rather than presented: 1:1 meetings, pre-reads
 - **Switching style on a deck:** checks warn where content outgrows the new limits (dense to consulting); nothing is rewritten.
 - **Open:** the style's name in the app and to the agent; whether pitch, consulting and dense share one gallery or each gets its own; the agent's guide for the dense style.
 
-## 33. Flows and heat tables: what the first build leaves out (2026-11-17)
-From the FinBridge conversion (plan `docs/superpowers/plans/2026-11-17-flow-and-heat-tables.md`). Agreed but not built:
-- **Editing a flow by hand** in the editor (tiers, boxes, tones); today only the agent and MCP write it.
-- **More inner components and deeper nesting**: a mini bar, a big number, an icon box inside a flow box; inners inside inners.
-- **Flows in docs**, and a **horizontal full-width flow** (tiers left to right) for a slide that is only the mechanism.
-- **A flow beside a chart**: the renderer and checks already handle it; the chart's template card needs to slim by ~420 tokens first.
-- **A pitch side heading with a takeaway** overflows by 12px beside a full table, for notes and flows alike; the fit lint catches it, but validate should refuse it (or the row budget count the heading).
+## 33. Flows and heat tables (closed 2026-12-05)
+The flow is gone: agent-drawn diagrams (`specs/001-agent-drawn-diagrams/`) replaced it, beside a table, full width and as a doc figure. Hand editing, nesting and docs are answered or superseded by #34. Still open from here: **a pitch side heading with a takeaway** overflows by 12px beside a full table (now for notes and side diagrams); the fit lint catches it, but validate should refuse it (or the row budget count the heading).
+
+## 34. Agent-drawn diagrams: what the first build leaves out (2026-12-05)
+From `specs/001-agent-drawn-diagrams/`. Agreed but not built:
+- **Dragging**: moving, resizing or adding a part by hand in the editor. Today a maker fixes a label in place (`diagram.text[i]`) and asks the agent for any layout change.
+- **A diagram beside a chart**: the renderer and side frame would carry it; the chart's template card has no room in the agent's token budget yet.
+- **Curves**: curved arrows (path commands beyond M, L, H, V, Z). Today an arrow is straight or an elbow the agent routes itself; a crossing is a check warning, never rerouted.
+- **The in-app agent drawing a side diagram**: it gets only the slide's own card and no `get_template`, so it sees the side frame but not the drawing rules.

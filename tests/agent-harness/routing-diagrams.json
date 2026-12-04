@@ -1,0 +1,83 @@
+[
+ {
+  "id": "d1",
+  "style": "consulting",
+  "gold": "diagram",
+  "prompt": "Our target credit architecture: decisioning (underwriting, pricing, product selection) passes proposed terms to a new credit management system (offer, contracting, drawdown, servicing), which sits on the shared ledger core."
+ },
+ {
+  "id": "d2",
+  "style": "consulting",
+  "gold": "diagram",
+  "prompt": "Map the loan approval workflow across the customer, the bank officer and the credit system: the customer applies, the system checks the bureau and scores, the officer reviews referrals, the system issues the offer, the customer signs."
+ },
+ {
+  "id": "d3",
+  "style": "pitch",
+  "gold": "diagram",
+  "prompt": "Show our profit driver tree: gross profit is revenue minus AI cost; revenue is seats times price per seat; AI cost is slides made times cost per slide."
+ },
+ {
+  "id": "d4",
+  "style": "consulting",
+  "gold": "diagram",
+  "prompt": "How our underwriting engine works: bureau data and bank statements go into the engine, which collects, scores and prices, then outputs an offer; declined cases loop back for manual review."
+ },
+ {
+  "id": "d5",
+  "style": "pitch",
+  "gold": "diagram",
+  "prompt": "How Occam works under the hood: the model writes the slide JSON, our engine renders, measures and validates it, and storage keeps decks and versions."
+ },
+ {
+  "id": "d6",
+  "style": "consulting",
+  "gold": "diagram",
+  "prompt": "Lay out the ecosystem: our platform in the middle, connecting merchants, card issuers, the bank partner and the accounting integrations (Xero, QuickBooks)."
+ },
+ {
+  "id": "d7",
+  "style": "consulting",
+  "gold": "diagram",
+  "prompt": "The org design for the new risk function: the CRO on top, with credit risk, fraud and model risk teams beneath, each with its own lead."
+ },
+ {
+  "id": "d8",
+  "style": "pitch",
+  "gold": "diagram",
+  "prompt": "Draw the data flow from a merchant's POS to settlement: POS to acquirer to card network to issuer, with the authorisation coming back the same way."
+ },
+ {
+  "id": "n1",
+  "style": "consulting",
+  "gold": "steps",
+  "prompt": "Our three-phase rollout: pilot in Q1 with 20 merchants, expand to 500 in Q2, national launch in Q3."
+ },
+ {
+  "id": "n2",
+  "style": "consulting",
+  "gold": "chart",
+  "acceptable": [
+   "number"
+  ],
+  "prompt": "Onboarding funnel: 10,000 sign-ups, 4,200 activated, 1,900 paid, 1,100 retained at month 3."
+ },
+ {
+  "id": "n3",
+  "style": "pitch",
+  "gold": "cards",
+  "prompt": "Three reasons customers switch to us: faster approval, higher limits, rewards on spend."
+ },
+ {
+  "id": "t1",
+  "style": "consulting",
+  "gold": "table",
+  "prompt": "Onboarding steps with the owner, the SLA and the drop-off for each: sign-up (growth, instant, 12%), KYC (operations, 1 day, 8%), card issued (operations, 3 days, 2%), first spend (customer success, 7 days, 15%)."
+ },
+ {
+  "id": "t2",
+  "style": "pitch",
+  "gold": "table",
+  "prompt": "Our month-end close, step by step, with who does it and how long it takes today vs with FinBridge: collect receipts (finance team, 2 days vs 0), categorise (accountant, 1 day vs 10 min), approve (manager, 1 day vs 1 hour), sync to Xero (accountant, half a day vs instant)."
+ }
+]

@@ -7,6 +7,7 @@ import type { Deck, Slide, SlideContext, Style } from '@/engine/types'
 import { caretRange, redraw, selectRange, setCaret, typed } from './fields'
 import type { SlideEdit } from './useSlideEdit'
 import { surfaceOf, type Surface } from './surface'
+import { diagramTextOf, openDiagramText, replaceDiagramText } from './diagramText'
 import './edit.css'
 
 /** Draws the shown slide into `el` and returns its root, with how to fit it to `el`'s width. A deck slide and a doc figure differ only here. */
@@ -38,14 +39,16 @@ export function EditSurface({ edit, deckStyle: style, render, onSurface, childre
       if (editRef.current.samples.has(f.dataset.path ?? '')) f.dataset.sample = ''
     })
     // After a structural change, the cursor goes back where it was asked to be (a new item's first field).
+    // A diagram text takes the cursor through its field (diagramText.ts).
+    const fieldAt = (f: Element) => (f instanceof SVGTextElement ? openDiagramText(f, el) : f instanceof HTMLElement ? f : null)
     const keep = editRef.current.takeSelect()
-    if (keep) { const f = s.querySelector<HTMLElement>(`[data-path="${keep.path}"]`); if (f) { f.focus(); selectRange(f, keep.from, keep.to) } }
+    if (keep) { const at = s.querySelector(`[data-path="${keep.path}"]`), f = at && fieldAt(at); if (f) { f.focus(); selectRange(f, keep.from, keep.to) } }
     const want = editRef.current.takeFocus()
     if (want) {
-      const f = s.querySelector<HTMLElement>(`[data-path="${want}"]`) ?? s.querySelector<HTMLElement>(`[data-item="${want}"] [data-path]`)
+      const at = s.querySelector(`[data-path="${want}"]`) ?? s.querySelector(`[data-item="${want}"] [data-path]`), f = at && fieldAt(at)
       if (f) { f.focus(); setCaret(f, 0) }
     }
-    const ro = new ResizeObserver(fit)
+    const ro = new ResizeObserver(() => { fit(); replaceDiagramText(el) })
     ro.observe(el)
     // No null between remounts: the mount stays, and a render without a surface would drop the tools' listeners.
     onSurface(surfaceOf(el))
@@ -96,6 +99,8 @@ export function EditSurface({ edit, deckStyle: style, render, onSurface, childre
       cur.patch(set, `${hit.op.path}[${hit.index + 1}]${tail}`)
     }
     // A menu or bar taking focus is not leaving: committing would redraw the slide under the selection it acts on.
+    // A click on a diagram text opens its field; the press must not move focus or start a selection first.
+    const onPress = (e: PointerEvent) => { const t = diagramTextOf(e.target); if (!t || editRef.current.saving) return; e.preventDefault(); openDiagramText(t, el) }
     const onLeave = (e: FocusEvent) => { const to = e.relatedTarget; if (fieldOf(e.target) && !fieldOf(to) && !(to instanceof Element && to.closest('[data-edit-chrome]'))) editRef.current.commit() }
     // What is selected, as the model sees it: a selection inside one field. Menus and bars read it.
     const onSelect = () => {
@@ -109,7 +114,9 @@ export function EditSurface({ edit, deckStyle: style, render, onSurface, childre
     document.addEventListener('selectionchange', onSelect)
     el.addEventListener('input', onInput); el.addEventListener('compositionend', onComposed)
     el.addEventListener('paste', onPaste); el.addEventListener('keydown', onKey); el.addEventListener('focusout', onLeave)
+    el.addEventListener('pointerdown', onPress)
     return () => {
+      el.removeEventListener('pointerdown', onPress)
       el.removeEventListener('input', onInput); el.removeEventListener('compositionend', onComposed)
       el.removeEventListener('paste', onPaste); el.removeEventListener('keydown', onKey); el.removeEventListener('focusout', onLeave); document.removeEventListener('selectionchange', onSelect)
     }

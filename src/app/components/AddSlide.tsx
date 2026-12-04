@@ -16,7 +16,7 @@ interface Props {
 }
 
 // Add slide opens on the group of the slide you are on: its likeliest neighbour.
-const GROUP_OF: Record<TemplateId, Group> = { chart: 'trend', pair: 'trend', table: 'compare', cards: 'case', number: 'number', quote: 'case', steps: 'plan', summary: 'open', image: 'case', team: 'case', logos: 'case', agenda: 'open', cover: 'trend', section: 'trend' }
+const GROUP_OF: Record<TemplateId, Group> = { chart: 'trend', pair: 'trend', table: 'compare', cards: 'case', number: 'number', quote: 'case', steps: 'plan', summary: 'open', image: 'case', team: 'case', logos: 'case', agenda: 'open', cover: 'trend', section: 'trend', diagram: 'plan' }
 // Per style: a starter with no version in the deck's style is not offered.
 const grouped = (style: Style) => GROUPS.map((g) => ({ ...g, starters: startersFor(style).filter((s) => s.group === g.id) })).filter((g) => g.starters.length)
 

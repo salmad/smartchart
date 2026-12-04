@@ -16,7 +16,7 @@ test('every capability sample validates in the styles it declares', () => {
 
 test('guidance only where there is a choice; at most 7 entries; use and avoid one sentence each', () => {
   const withCaps = (Object.keys(MENU) as TemplateId[]).filter((id) => MENU[id].capabilities?.length)
-  expect(withCaps.sort()).toEqual(['cards', 'chart', 'image', 'pair', 'steps', 'table', 'team'])
+  expect(withCaps.sort()).toEqual(['cards', 'chart', 'diagram', 'image', 'pair', 'steps', 'table', 'team'])
   for (const id of withCaps) {
     const caps = MENU[id].capabilities ?? []
     expect(caps.length, id).toBeLessThanOrEqual(7)
@@ -34,12 +34,18 @@ test('the card carries capabilities and shapes, filtered by style', () => {
   expect(describe('table', 'pitch').capabilities?.map((c) => c.name)).not.toContain('Bullets in a cell')
 })
 
-test('the table guides the side column (notes or a flow) and heat shading, still at 7 entries', () => {
+test('the table guides the side column (notes or a diagram) and heat shading, still at 7 entries', () => {
   const caps = MENU.table.capabilities ?? []
   expect(caps.length).toBe(7)
-  const side = caps.find((c) => c.name === 'Side column: notes or a flow')
-  expect(side?.sample.flow).toBeDefined()
+  const side = caps.find((c) => c.name === 'Side column: notes or a diagram')
+  expect(side?.use).toMatch(/diagramSide/)
   expect(caps.find((c) => c.name === 'Scoring')?.use).toMatch(/shading/)
   expect(caps.map((c) => c.name)).not.toContain('Notes')
   expect(MENU.chart.capabilities?.map((c) => c.name)).toContain('Notes')
+})
+
+test('diagram samples draw clean: no warnings in either style', () => {
+  for (const style of ['consulting', 'pitch'] as const) for (const cap of MENU.diagram.capabilities ?? []) {
+    expect(validate({ ...frame('diagram', style), ...cap.sample } as Slide, style).warnings.filter((w) => w.startsWith('diagram')), `${cap.name} / ${style}`).toEqual([])
+  }
 })

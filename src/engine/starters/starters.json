@@ -2898,7 +2898,7 @@
   {
    "id": "table-flow",
    "group": "compare",
-   "label": "Table with a flow",
+   "label": "Table with a diagram",
    "blurb": "The figures, and how they are made",
    "consulting": {
     "template": "table",
@@ -2906,70 +2906,6 @@
     "title": "We will onboard first the teams that [[send a deck soonest]]",
     "caption": "New teams by type, fastest first · illustrative",
     "notesTitle": "How teams are scored",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "text": "Team size"
-        },
-        {
-         "text": "Role"
-        },
-        {
-         "text": "Deck volume"
-        },
-        {
-         "text": "Tools today"
-        },
-        {
-         "text": "Templates"
-        },
-        {
-         "text": "Sign-up page"
-        }
-       ]
-      },
-      {
-       "boxes": [
-        {
-         "text": "Occam scores every new team"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Will it activate?"
-        },
-        {
-         "text": "How many seats?"
-        }
-       ],
-       "tone": "light"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Days to first deck set the order"
-        }
-       ],
-       "tone": "outline"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Calls"
-        },
-        {
-         "text": "Email"
-        }
-       ],
-       "label": "Feeds"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3045,54 +2981,15 @@
      ]
     },
     "takeaway": "**Four team types** send a first deck inside the two-week goal.",
-    "footnote": "Illustrative figures, not a forecast. Days to first deck: sign-up to the first deck shared outside the team."
+    "footnote": "Illustrative figures, not a forecast. Days to first deck: sign-up to the first deck shared outside the team.",
+    "diagram": {
+     "svg": "<g class=\"box chip\"><rect x=\"1\" y=\"1\" width=\"167\" height=\"44\" rx=\"6\"/><text class=\"title\" x=\"84\" y=\"23\" text-anchor=\"middle\" dominant-baseline=\"central\">Team size</text></g><g class=\"box chip\"><rect x=\"178\" y=\"1\" width=\"167\" height=\"44\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"23\" text-anchor=\"middle\" dominant-baseline=\"central\">Role</text></g><g class=\"box chip\"><rect x=\"355\" y=\"1\" width=\"167\" height=\"44\" rx=\"6\"/><text class=\"title\" x=\"438\" y=\"23\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck volume</text></g><g class=\"box chip\"><rect x=\"1\" y=\"53\" width=\"167\" height=\"44\" rx=\"6\"/><text class=\"title\" x=\"84\" y=\"75\" text-anchor=\"middle\" dominant-baseline=\"central\">Tools today</text></g><g class=\"box chip\"><rect x=\"178\" y=\"53\" width=\"167\" height=\"44\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"75\" text-anchor=\"middle\" dominant-baseline=\"central\">Templates</text></g><g class=\"box chip\"><rect x=\"355\" y=\"53\" width=\"167\" height=\"44\" rx=\"6\"/><text class=\"title\" x=\"438\" y=\"75\" text-anchor=\"middle\" dominant-baseline=\"central\">Sign-up page</text></g><line class=\"link step\" x1=\"262\" y1=\"97\" x2=\"262\" y2=\"127\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"127\" width=\"522\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"159\" text-anchor=\"middle\" dominant-baseline=\"central\">Occam scores every new team</text></g><line class=\"link step\" x1=\"262\" y1=\"191\" x2=\"262\" y2=\"221\"/><g class=\"box tone-2\"><rect x=\"1\" y=\"221\" width=\"256\" height=\"60\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"251\" text-anchor=\"middle\" dominant-baseline=\"central\">Will it activate?</text></g><g class=\"box tone-2\"><rect x=\"267\" y=\"221\" width=\"256\" height=\"60\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"251\" text-anchor=\"middle\" dominant-baseline=\"central\">How many seats?</text></g><line class=\"link step\" x1=\"262\" y1=\"281\" x2=\"262\" y2=\"311\"/><g class=\"box tone-outline\"><rect x=\"1\" y=\"311\" width=\"522\" height=\"60\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"341\" text-anchor=\"middle\" dominant-baseline=\"central\">Days to first deck set the order</text></g><line class=\"link step\" x1=\"262\" y1=\"371\" x2=\"262\" y2=\"401\"/><text class=\"label caps\" x=\"1\" y=\"431\" dominant-baseline=\"central\">Feeds</text><g class=\"box\"><rect x=\"88\" y=\"401\" width=\"212\" height=\"60\" rx=\"6\"/><text class=\"title\" x=\"194\" y=\"431\" text-anchor=\"middle\" dominant-baseline=\"central\">Calls</text></g><g class=\"box\"><rect x=\"310\" y=\"401\" width=\"212\" height=\"60\" rx=\"6\"/><text class=\"title\" x=\"416\" y=\"431\" text-anchor=\"middle\" dominant-baseline=\"central\">Email</text></g>"
+    }
    },
    "pitch": {
     "template": "table",
     "title": "Onboarding",
     "subtitle": "The fastest teams [[first]].",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "text": "Team size"
-        },
-        {
-         "text": "Role"
-        },
-        {
-         "text": "Deck volume"
-        },
-        {
-         "text": "Tools today"
-        },
-        {
-         "text": "Templates"
-        },
-        {
-         "text": "Sign-up page"
-        }
-       ]
-      },
-      {
-       "boxes": [
-        {
-         "text": "Occam scores every new team"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Days to first deck set the order"
-        }
-       ],
-       "tone": "outline"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3142,7 +3039,10 @@
       }
      ]
     },
-    "takeaway": "**Three team types** inside two weeks."
+    "takeaway": "**Three team types** inside two weeks.",
+    "diagram": {
+     "svg": "<g class=\"box chip\"><rect x=\"1\" y=\"1\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"25\" text-anchor=\"middle\" dominant-baseline=\"central\">Team size</text></g><g class=\"box chip\"><rect x=\"267\" y=\"1\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"25\" text-anchor=\"middle\" dominant-baseline=\"central\">Role</text></g><g class=\"box chip\"><rect x=\"1\" y=\"57\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"81\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck volume</text></g><g class=\"box chip\"><rect x=\"267\" y=\"57\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"81\" text-anchor=\"middle\" dominant-baseline=\"central\">Tools today</text></g><g class=\"box chip\"><rect x=\"1\" y=\"113\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Templates</text></g><g class=\"box chip\"><rect x=\"267\" y=\"113\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Sign-up page</text></g><line class=\"link step\" x1=\"262\" y1=\"161\" x2=\"262\" y2=\"195\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"195\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"231\" text-anchor=\"middle\" dominant-baseline=\"central\">Occam scores every new team</text></g><line class=\"link step\" x1=\"262\" y1=\"267\" x2=\"262\" y2=\"301\"/><g class=\"box tone-outline\"><rect x=\"1\" y=\"301\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"337\" text-anchor=\"middle\" dominant-baseline=\"central\">Order by days to first deck</text></g>"
+    }
    }
   },
   {
@@ -3156,74 +3056,6 @@
     "title": "We set seats and price together, so each plan is the [[most profitable one]] that passes both tests",
     "caption": "Gross profit a year per team · £k",
     "notesTitle": "How each cell is set",
-    "flowSide": "left",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "label": "Take-up",
-         "grid": [
-          [60, 50, 40, 30, 20],
-          [62, 52, 42, 32, 22],
-          [64, 54, 44, 34, 24],
-          [66, 56, 46, 36, 26],
-          [68, 58, 48, 38, 28]
-         ]
-        },
-        {
-         "label": "Use",
-         "grid": [
-          [20, 20, 20, 20, 20],
-          [35, 35, 35, 35, 35],
-          [50, 50, 50, 50, 50],
-          [65, 65, 65, 65, 65],
-          [80, 80, 80, 80, 80]
-         ]
-        },
-        {
-         "label": "AI cost",
-         "grid": [
-          [8, 7, 6, 5, 4],
-          [14, 13, 12, 11, 10],
-          [20, 19, 18, 17, 16],
-          [26, 25, 24, 23, 22],
-          [32, 31, 30, 29, 28]
-         ]
-        }
-       ],
-       "op": "·"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Gross profit for every plan"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Margin ≥ 70%"
-        },
-        {
-         "text": "Churn < 3%"
-        }
-       ],
-       "tone": "outline",
-       "label": "Tests"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Most profitable cell that passes"
-        }
-       ],
-       "tone": "light"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3328,68 +3160,16 @@
      }
     },
     "takeaway": "Our plan: **50 seats at £30**. The market’s £15 fails at every size.",
-    "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use."
+    "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use.",
+    "diagramSide": "left",
+    "diagram": {
+     "svg": "<g class=\"box chip\"><rect x=\"1\" y=\"1\" width=\"167\" height=\"56\" rx=\"6\"/><text class=\"title\" x=\"84\" y=\"29\" text-anchor=\"middle\" dominant-baseline=\"central\">Take-up</text></g><g class=\"box chip\"><rect x=\"178\" y=\"1\" width=\"167\" height=\"56\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"29\" text-anchor=\"middle\" dominant-baseline=\"central\">Use</text></g><g class=\"box chip\"><rect x=\"355\" y=\"1\" width=\"167\" height=\"56\" rx=\"6\"/><text class=\"title\" x=\"438\" y=\"29\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><line class=\"link step\" x1=\"262\" y1=\"57\" x2=\"262\" y2=\"101\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"101\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit for every plan</text></g><line class=\"link step\" x1=\"262\" y1=\"173\" x2=\"262\" y2=\"217\"/><text class=\"label caps\" x=\"1\" y=\"249\" dominant-baseline=\"central\">Tests</text><g class=\"box tone-outline\"><rect x=\"88\" y=\"217\" width=\"212\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"194\" y=\"249\" text-anchor=\"middle\" dominant-baseline=\"central\">Margin ≥ 70%</text></g><g class=\"box tone-outline\"><rect x=\"310\" y=\"217\" width=\"212\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"416\" y=\"249\" text-anchor=\"middle\" dominant-baseline=\"central\">Churn &lt; 3%</text></g><line class=\"link step\" x1=\"262\" y1=\"281\" x2=\"262\" y2=\"325\"/><g class=\"box tone-2\"><rect x=\"1\" y=\"325\" width=\"522\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"357\" text-anchor=\"middle\" dominant-baseline=\"central\">Most profitable cell that passes</text></g>"
+    }
    },
    "pitch": {
     "template": "table",
     "title": "Pricing",
     "subtitle": "The most profitable plan [[that passes]].",
-    "flowSide": "left",
-    "flow": {
-     "tiers": [
-      {
-       "boxes": [
-        {
-         "label": "Take-up",
-         "grid": [
-          [60, 50, 40, 30, 20],
-          [62, 52, 42, 32, 22],
-          [64, 54, 44, 34, 24],
-          [66, 56, 46, 36, 26],
-          [68, 58, 48, 38, 28]
-         ]
-        },
-        {
-         "label": "Use",
-         "grid": [
-          [20, 20, 20, 20, 20],
-          [35, 35, 35, 35, 35],
-          [50, 50, 50, 50, 50],
-          [65, 65, 65, 65, 65],
-          [80, 80, 80, 80, 80]
-         ]
-        },
-        {
-         "label": "AI cost",
-         "grid": [
-          [8, 7, 6, 5, 4],
-          [14, 13, 12, 11, 10],
-          [20, 19, 18, 17, 16],
-          [26, 25, 24, 23, 22],
-          [32, 31, 30, 29, 28]
-         ]
-        }
-       ],
-       "op": "·"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Gross profit for every plan"
-        }
-       ],
-       "tone": "strong"
-      },
-      {
-       "boxes": [
-        {
-         "text": "Best cell that passes"
-        }
-       ],
-       "tone": "light"
-      }
-     ]
-    },
     "table": {
      "columns": [
       {
@@ -3492,6 +3272,98 @@
       "struck": "Fails a test",
       "outline": "Market price"
      }
+    },
+    "diagramSide": "left",
+    "diagram": {
+     "svg": "<g class=\"box chip\"><rect x=\"1\" y=\"1\" width=\"167\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"84\" y=\"33\" text-anchor=\"middle\" dominant-baseline=\"central\">Take-up</text></g><g class=\"box chip\"><rect x=\"178\" y=\"1\" width=\"167\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"33\" text-anchor=\"middle\" dominant-baseline=\"central\">Use</text></g><g class=\"box chip\"><rect x=\"355\" y=\"1\" width=\"167\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"438\" y=\"33\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><line class=\"link step\" x1=\"262\" y1=\"65\" x2=\"262\" y2=\"113\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"113\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"149\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit for every plan</text></g><line class=\"link step\" x1=\"262\" y1=\"185\" x2=\"262\" y2=\"233\"/><g class=\"box tone-2\"><rect x=\"1\" y=\"233\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"269\" text-anchor=\"middle\" dominant-baseline=\"central\">Best cell that passes</text></g>"
+    }
+   }
+  },
+  {
+   "id": "diagram-layers",
+   "group": "plan",
+   "label": "Layered system",
+   "blurb": "Groups, hand-offs and a legend",
+   "consulting": {
+    "template": "diagram",
+    "title": "The model writes the content; Occam's engine owns the look and checks every slide",
+    "caption": "How a request becomes a slide",
+    "diagram": {
+     "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"172\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"34\" dominant-baseline=\"central\">The agent: a language model</text><g class=\"box\"><rect x=\"25\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"96\" dominant-baseline=\"central\">Routing</text><text class=\"line\" x=\"49\" y=\"130\" dominant-baseline=\"central\">Picks the template</text></g><g class=\"box\"><rect x=\"571\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"595\" y=\"96\" dominant-baseline=\"central\">Writing</text><text class=\"line\" x=\"595\" y=\"130\" dominant-baseline=\"central\">Fills the fields</text></g><g class=\"box\"><rect x=\"1117\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"1141\" y=\"96\" dominant-baseline=\"central\">Fixing</text><text class=\"line\" x=\"1141\" y=\"130\" dominant-baseline=\"central\">Redraws what fails</text></g></g><path class=\"link\" d=\"M832 173 L832 231\"/><text class=\"label\" x=\"852\" y=\"203\" dominant-baseline=\"central\">Slide JSON</text><g class=\"group tone-focus\"><rect x=\"1\" y=\"233\" width=\"1662\" height=\"172\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"266\" dominant-baseline=\"central\">The engine: Occam code</text><g class=\"box\"><rect x=\"25\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"328\" dominant-baseline=\"central\">Render</text><text class=\"line\" x=\"49\" y=\"362\" dominant-baseline=\"central\">Draws at 1920×1080</text></g><g class=\"box\"><rect x=\"571\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"595\" y=\"328\" dominant-baseline=\"central\">Measure</text><text class=\"line\" x=\"595\" y=\"362\" dominant-baseline=\"central\">Fits every line</text></g><g class=\"box\"><rect x=\"1117\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"1141\" y=\"328\" dominant-baseline=\"central\">Validate</text><text class=\"line\" x=\"1141\" y=\"362\" dominant-baseline=\"central\">Names what breaks</text></g></g><path class=\"link both\" d=\"M832 405 L832 445\"/><g class=\"group tone-2\"><rect x=\"1\" y=\"445\" width=\"1662\" height=\"64\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"477\" dominant-baseline=\"central\">Storage</text><text class=\"line\" x=\"180\" y=\"477\" dominant-baseline=\"central\">Decks, versions and comments</text></g><g class=\"legend\"><rect x=\"1\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"29\" y=\"537\" dominant-baseline=\"central\">Model</text><rect class=\"tone-focus\" x=\"150\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"178\" y=\"537\" dominant-baseline=\"central\">Occam code</text><rect class=\"tone-2\" x=\"357\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"385\" y=\"537\" dominant-baseline=\"central\">Database</text></g>"
+    }
+   },
+   "pitch": {
+    "template": "diagram",
+    "title": "How it works",
+    "subtitle": "The model writes, the engine designs.",
+    "diagram": {
+     "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"172\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"34\" dominant-baseline=\"central\">The agent: a language model</text><g class=\"box\"><rect x=\"25\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"96\" dominant-baseline=\"central\">Routing</text><text class=\"line\" x=\"49\" y=\"130\" dominant-baseline=\"central\">Picks the template</text></g><g class=\"box\"><rect x=\"571\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"595\" y=\"96\" dominant-baseline=\"central\">Writing</text><text class=\"line\" x=\"595\" y=\"130\" dominant-baseline=\"central\">Fills the fields</text></g><g class=\"box\"><rect x=\"1117\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"1141\" y=\"96\" dominant-baseline=\"central\">Fixing</text><text class=\"line\" x=\"1141\" y=\"130\" dominant-baseline=\"central\">Redraws what fails</text></g></g><path class=\"link\" d=\"M832 173 L832 231\"/><text class=\"label\" x=\"852\" y=\"203\" dominant-baseline=\"central\">Slide JSON</text><g class=\"group tone-focus\"><rect x=\"1\" y=\"233\" width=\"1662\" height=\"172\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"266\" dominant-baseline=\"central\">The engine: Occam code</text><g class=\"box\"><rect x=\"25\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"328\" dominant-baseline=\"central\">Render</text><text class=\"line\" x=\"49\" y=\"362\" dominant-baseline=\"central\">Draws at 1920×1080</text></g><g class=\"box\"><rect x=\"571\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"595\" y=\"328\" dominant-baseline=\"central\">Measure</text><text class=\"line\" x=\"595\" y=\"362\" dominant-baseline=\"central\">Fits every line</text></g><g class=\"box\"><rect x=\"1117\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"1141\" y=\"328\" dominant-baseline=\"central\">Validate</text><text class=\"line\" x=\"1141\" y=\"362\" dominant-baseline=\"central\">Names what breaks</text></g></g><path class=\"link both\" d=\"M832 405 L832 445\"/><g class=\"group tone-2\"><rect x=\"1\" y=\"445\" width=\"1662\" height=\"64\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"477\" dominant-baseline=\"central\">Storage</text><text class=\"line\" x=\"180\" y=\"477\" dominant-baseline=\"central\">Decks, versions and comments</text></g><g class=\"legend\"><rect x=\"1\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"29\" y=\"537\" dominant-baseline=\"central\">Model</text><rect class=\"tone-focus\" x=\"150\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"178\" y=\"537\" dominant-baseline=\"central\">Occam code</text><rect class=\"tone-2\" x=\"364\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"392\" y=\"537\" dominant-baseline=\"central\">Database</text></g>"
+    }
+   }
+  },
+  {
+   "id": "diagram-lanes",
+   "group": "plan",
+   "label": "Workflow in lanes",
+   "blurb": "Who does each step, in order",
+   "consulting": {
+    "template": "diagram",
+    "title": "Occam checks every draft before the partner reads it, so review goes to the argument",
+    "caption": "From first draft to approval",
+    "diagram": {
+     "svg": "<g class=\"lane\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"83\" dominant-baseline=\"central\">Analyst</text></g><g class=\"lane\"><rect x=\"1\" y=\"165\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"247\" dominant-baseline=\"central\">Occam</text></g><g class=\"lane\"><rect x=\"1\" y=\"329\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"411\" dominant-baseline=\"central\">Partner</text></g><g class=\"box\"><rect x=\"260\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"380\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Drafts</text></g><g class=\"box tone-focus\"><rect x=\"540\" y=\"211\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"660\" y=\"247\" text-anchor=\"middle\" dominant-baseline=\"central\">Checks</text></g><g class=\"box\"><rect x=\"820\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"940\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Reviews</text></g><g class=\"box\"><rect x=\"1100\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1220\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Fixes</text></g><g class=\"box\"><rect x=\"1380\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1500\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Approves</text></g><path class=\"link\" d=\"M380 119 L380 247 L536 247\"/><path class=\"link\" d=\"M660 283 L660 411 L816 411\"/><path class=\"link\" d=\"M940 375 L940 83 L1096 83\"/><path class=\"link\" d=\"M1220 119 L1220 411 L1376 411\"/><text class=\"label\" x=\"960\" y=\"247\" dominant-baseline=\"central\">Comments</text><g class=\"legend\"><rect x=\"1\" y=\"516\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"29\" y=\"525\" dominant-baseline=\"central\">Step</text><rect class=\"tone-focus\" x=\"130\" y=\"516\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"158\" y=\"525\" dominant-baseline=\"central\">Automated check</text></g>"
+    }
+   },
+   "pitch": {
+    "template": "diagram",
+    "title": "One review",
+    "subtitle": "Occam checks the draft before anyone else reads it.",
+    "diagram": {
+     "svg": "<g class=\"lane\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"83\" dominant-baseline=\"central\">Analyst</text></g><g class=\"lane\"><rect x=\"1\" y=\"165\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"247\" dominant-baseline=\"central\">Occam</text></g><g class=\"lane\"><rect x=\"1\" y=\"329\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"411\" dominant-baseline=\"central\">Partner</text></g><g class=\"box\"><rect x=\"260\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"380\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Drafts</text></g><g class=\"box tone-focus\"><rect x=\"540\" y=\"211\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"660\" y=\"247\" text-anchor=\"middle\" dominant-baseline=\"central\">Checks</text></g><g class=\"box\"><rect x=\"820\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"940\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Reviews</text></g><g class=\"box\"><rect x=\"1100\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1220\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Fixes</text></g><g class=\"box\"><rect x=\"1380\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1500\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Approves</text></g><path class=\"link\" d=\"M380 119 L380 247 L536 247\"/><path class=\"link\" d=\"M660 283 L660 411 L816 411\"/><path class=\"link\" d=\"M940 375 L940 83 L1096 83\"/><path class=\"link\" d=\"M1220 119 L1220 411 L1376 411\"/><text class=\"label\" x=\"960\" y=\"247\" dominant-baseline=\"central\">Comments</text><g class=\"legend\"><rect x=\"1\" y=\"516\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"29\" y=\"525\" dominant-baseline=\"central\">Step</text><rect class=\"tone-focus\" x=\"130\" y=\"516\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"158\" y=\"525\" dominant-baseline=\"central\">Automated check</text></g>"
+    }
+   }
+  },
+  {
+   "id": "diagram-tree",
+   "group": "change",
+   "label": "Driver tree",
+   "blurb": "What a number is made of",
+   "consulting": {
+    "template": "diagram",
+    "title": "Gross profit grows with seats and price, and with every cent cut from the cost of a slide",
+    "caption": "Gross profit, by driver",
+    "diagram": {
+     "svg": "<g class=\"box\"><rect x=\"1\" y=\"228\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"151\" y=\"260\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit</text></g><g class=\"box\"><rect x=\"461\" y=\"92\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"124\" text-anchor=\"middle\" dominant-baseline=\"central\">Revenue</text></g><g class=\"box\"><rect x=\"461\" y=\"364\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"396\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><g class=\"box\"><rect x=\"921\" y=\"24\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"56\" text-anchor=\"middle\" dominant-baseline=\"central\">Seats</text></g><g class=\"box\"><rect x=\"921\" y=\"160\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Price per seat</text></g><g class=\"box\"><rect x=\"921\" y=\"296\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"328\" text-anchor=\"middle\" dominant-baseline=\"central\">Slides made</text></g><g class=\"box tone-focus\"><rect x=\"921\" y=\"432\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"464\" text-anchor=\"middle\" dominant-baseline=\"central\">Cost per slide</text></g><path class=\"link plain\" d=\"M301 260 L381 260 M381 124 L381 396 M381 124 L461 124 M381 396 L461 396\"/><text class=\"op\" x=\"393\" y=\"260\" dominant-baseline=\"central\">−</text><path class=\"link plain\" d=\"M761 124 L841 124 M841 56 L841 192 M841 56 L921 56 M841 192 L921 192\"/><text class=\"op\" x=\"853\" y=\"124\" dominant-baseline=\"central\">×</text><path class=\"link plain\" d=\"M761 396 L841 396 M841 328 L841 464 M841 328 L921 328 M841 464 L921 464\"/><text class=\"op\" x=\"853\" y=\"396\" dominant-baseline=\"central\">×</text><text class=\"label\" x=\"1245\" y=\"464\" dominant-baseline=\"central\">Falls as checks move to code</text>"
+    }
+   },
+   "pitch": {
+    "template": "diagram",
+    "title": "Margin, by driver",
+    "subtitle": "Price and seats are set; the cost of a slide keeps falling.",
+    "diagram": {
+     "svg": "<g class=\"box\"><rect x=\"1\" y=\"228\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"151\" y=\"260\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit</text></g><g class=\"box\"><rect x=\"461\" y=\"92\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"124\" text-anchor=\"middle\" dominant-baseline=\"central\">Revenue</text></g><g class=\"box\"><rect x=\"461\" y=\"364\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"396\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><g class=\"box\"><rect x=\"921\" y=\"24\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"56\" text-anchor=\"middle\" dominant-baseline=\"central\">Seats</text></g><g class=\"box\"><rect x=\"921\" y=\"160\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Price per seat</text></g><g class=\"box\"><rect x=\"921\" y=\"296\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"328\" text-anchor=\"middle\" dominant-baseline=\"central\">Slides made</text></g><g class=\"box tone-focus\"><rect x=\"921\" y=\"432\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"464\" text-anchor=\"middle\" dominant-baseline=\"central\">Cost per slide</text></g><path class=\"link plain\" d=\"M301 260 L381 260 M381 124 L381 396 M381 124 L461 124 M381 396 L461 396\"/><text class=\"op\" x=\"393\" y=\"260\" dominant-baseline=\"central\">−</text><path class=\"link plain\" d=\"M761 124 L841 124 M841 56 L841 192 M841 56 L921 56 M841 192 L921 192\"/><text class=\"op\" x=\"853\" y=\"124\" dominant-baseline=\"central\">×</text><path class=\"link plain\" d=\"M761 396 L841 396 M841 328 L841 464 M841 328 L921 328 M841 464 L921 464\"/><text class=\"op\" x=\"853\" y=\"396\" dominant-baseline=\"central\">×</text><text class=\"label\" x=\"1245\" y=\"464\" dominant-baseline=\"central\">Falls as checks move to code</text>"
+    }
+   }
+  },
+  {
+   "id": "diagram-engine",
+   "group": "case",
+   "label": "Process in a frame",
+   "blurb": "Inputs, steps inside, the result",
+   "consulting": {
+    "template": "diagram",
+    "title": "Occam reads the files you give it, drafts the deck and checks every slide before you see it",
+    "caption": "How a deck is made",
+    "diagram": {
+     "svg": "<g class=\"box\"><rect x=\"1\" y=\"96\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"121\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\">Files</text></g><g class=\"box\"><rect x=\"1\" y=\"216\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"121\" y=\"252\" text-anchor=\"middle\" dominant-baseline=\"central\">Links</text></g><g class=\"group tone-focus\"><rect x=\"361\" y=\"60\" width=\"900\" height=\"232\" rx=\"12\"/><text class=\"title\" x=\"385\" y=\"93\" dominant-baseline=\"central\">Occam</text><g class=\"box\"><rect x=\"401\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"521\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Read</text></g><g class=\"box\"><rect x=\"681\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"801\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Draft</text></g><g class=\"box\"><rect x=\"961\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1081\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Check</text></g></g><path class=\"link\" d=\"M241 132 L357 132\"/><path class=\"link\" d=\"M241 252 L357 252\"/><path class=\"link\" d=\"M641 192 L677 192\"/><path class=\"link\" d=\"M921 192 L957 192\"/><g class=\"box\"><rect x=\"1381\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1501\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck</text></g><path class=\"link\" d=\"M1261 192 L1377 192\"/><path class=\"link dashed\" d=\"M1501 228 L1501 364 L801 364 L801 296\"/><text class=\"label\" x=\"1151\" y=\"398\" text-anchor=\"middle\" dominant-baseline=\"central\">Comments refine the next draft</text>"
+    }
+   },
+   "pitch": {
+    "template": "diagram",
+    "title": "Files to deck",
+    "subtitle": "Every comment makes the next draft better.",
+    "diagram": {
+     "svg": "<g class=\"box\"><rect x=\"1\" y=\"96\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"121\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\">Files</text></g><g class=\"box\"><rect x=\"1\" y=\"216\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"121\" y=\"252\" text-anchor=\"middle\" dominant-baseline=\"central\">Links</text></g><g class=\"group tone-focus\"><rect x=\"361\" y=\"60\" width=\"900\" height=\"232\" rx=\"12\"/><text class=\"title\" x=\"385\" y=\"93\" dominant-baseline=\"central\">Occam</text><g class=\"box\"><rect x=\"401\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"521\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Read</text></g><g class=\"box\"><rect x=\"681\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"801\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Draft</text></g><g class=\"box\"><rect x=\"961\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1081\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Check</text></g></g><path class=\"link\" d=\"M241 132 L357 132\"/><path class=\"link\" d=\"M241 252 L357 252\"/><path class=\"link\" d=\"M641 192 L677 192\"/><path class=\"link\" d=\"M921 192 L957 192\"/><g class=\"box\"><rect x=\"1381\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1501\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck</text></g><path class=\"link\" d=\"M1261 192 L1377 192\"/><path class=\"link dashed\" d=\"M1501 228 L1501 364 L801 364 L801 296\"/><text class=\"label\" x=\"1151\" y=\"398\" text-anchor=\"middle\" dominant-baseline=\"central\">Comments refine the next draft</text>"
     }
    }
   }
@@ -4331,6 +4203,19 @@
    }
   },
   {
+   "id": "diagram",
+   "kind": "diagram",
+   "label": "Diagram",
+   "blurb": "Boxes, groups and the links between them",
+   "body": {
+    "caption": "How a request becomes a figure",
+    "diagram": {
+     "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1438\" height=\"214\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"41\" dominant-baseline=\"central\">The agent: a language model</text><g class=\"box\"><rect x=\"25\" y=\"79\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"117\" dominant-baseline=\"central\">Routing</text><text class=\"line\" x=\"49\" y=\"163\" dominant-baseline=\"central\">Picks the figure</text></g><g class=\"box\"><rect x=\"496\" y=\"79\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"520\" y=\"117\" dominant-baseline=\"central\">Writing</text><text class=\"line\" x=\"520\" y=\"163\" dominant-baseline=\"central\">Fills the fields</text></g><g class=\"box\"><rect x=\"967\" y=\"79\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"991\" y=\"117\" dominant-baseline=\"central\">Fixing</text><text class=\"line\" x=\"991\" y=\"163\" dominant-baseline=\"central\">Redraws what fails</text></g></g><path class=\"link\" d=\"M720 215 L720 289\"/><text class=\"label\" x=\"744\" y=\"252\" dominant-baseline=\"central\">Figure JSON</text><g class=\"group tone-focus\"><rect x=\"1\" y=\"289\" width=\"1438\" height=\"214\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"329\" dominant-baseline=\"central\">The engine: Occam code</text><g class=\"box\"><rect x=\"25\" y=\"367\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"405\" dominant-baseline=\"central\">Render</text><text class=\"line\" x=\"49\" y=\"451\" dominant-baseline=\"central\">Draws every figure</text></g><g class=\"box\"><rect x=\"496\" y=\"367\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"520\" y=\"405\" dominant-baseline=\"central\">Measure</text><text class=\"line\" x=\"520\" y=\"451\" dominant-baseline=\"central\">Fits every line</text></g><g class=\"box\"><rect x=\"967\" y=\"367\" width=\"447\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"991\" y=\"405\" dominant-baseline=\"central\">Validate</text><text class=\"line\" x=\"991\" y=\"451\" dominant-baseline=\"central\">Names what breaks</text></g></g>"
+    },
+    "source": "Occam engineering"
+   }
+  },
+  {
    "id": "callout",
    "kind": "callout",
    "label": "Callout",
@@ -4348,11 +4233,40 @@
    "body": {
     "caption": "Income and gross margin, years 1–5 · £m, %",
     "chart": {
-     "categories": ["Year 1", "Year 2", "Year 3", "Year 4", "Year 5"],
+     "categories": [
+      "Year 1",
+      "Year 2",
+      "Year 3",
+      "Year 4",
+      "Year 5"
+     ],
      "format": "£{v}m",
      "series": [
-      { "name": "Revenue", "mark": "bar", "color": "focus", "values": [0.4, 3.1, 14, 36, 80] },
-      { "name": "Gross margin", "mark": "line", "color": "contrast", "format": "{v}%", "values": [12, 24, 31, 36, 38] }
+      {
+       "name": "Revenue",
+       "mark": "bar",
+       "color": "focus",
+       "values": [
+        0.4,
+        3.1,
+        14,
+        36,
+        80
+       ]
+      },
+      {
+       "name": "Gross margin",
+       "mark": "line",
+       "color": "contrast",
+       "format": "{v}%",
+       "values": [
+        12,
+        24,
+        31,
+        36,
+        38
+       ]
+      }
      ]
     },
     "source": "Company filings (illustrative)."
