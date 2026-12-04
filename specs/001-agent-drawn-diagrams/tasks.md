@@ -175,7 +175,7 @@ Notes from the build (Phase 7):
 - [X] T027 Update `docs/product/FUTURE.md`: close item 33; add what diagrams leave out (dragging, a diagram beside a chart, curves)
 - [X] T028 Review every new and changed starter at full size (consulting/pitch × ink/paper) and fix until no fit issues or lints
 - [X] T029 `npm run build && npm run lint && npm test && npm run test:browser` all pass
-- [ ] T030 Run quickstart.md "Through the agent" steps 1–5 over MCP and report with screenshots; offer the routing evaluation (`tests/agent-harness`, needs live models) rather than running it unasked
+- [X] T030 Run quickstart.md "Through the agent" steps 1–5 over MCP and report with screenshots; offer the routing evaluation (`tests/agent-harness`, needs live models) rather than running it unasked
 
 ---
 
@@ -208,4 +208,10 @@ Notes from the build (Phase 8):
 - T029: build and unit tests pass. Lint's 11 errors predate this work (untracked `.agents/`, scripts, one spec). Browser:
   doc-edit:56, roadmap-gantt:208 and :245, settings-menu:86 fail on the committed code too; three others fail only
   under full-suite load. Look-lock baselines recorded locally (`docs/temp/look/`, `LOOK=write`).
+- T030 ran against the local dev server's `/mcp/v1` with an eval account key (the session's MCP points at production,
+  which has no diagrams yet). 1: applied, check_slide clean. 2: refused naming `style`, `<script>`. 3: applied, one
+  text-fit warning, the rest of the SVG byte-identical. 4: block applied; no sideways scroll at 600px. 5: presentation
+  and presenter view themed. Doc HTML export from `npm run dev` carries no styles at all (dev injects CSS as `<style>`,
+  export copies `<link>`s): a dev-only gap for every doc; with the built stylesheet linked the diagram is themed.
+  Screenshots in `docs/temp/diagrams/t030/`. Share links turned off afterwards.
 
