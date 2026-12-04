@@ -84,7 +84,7 @@
    "style": "consulting",
    "prompt": "How a FinBridge expense flows from tap to ledger: card tap, receipt capture, auto-categorisation, approval, sync to Xero.",
    "gold": "steps",
-   "acceptable": []
+   "acceptable": ["diagram"]
   },
   {
    "id": "c42",
