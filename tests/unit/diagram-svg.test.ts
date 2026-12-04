@@ -76,6 +76,13 @@ describe('parseDiagram', () => {
   })
 
   test('the vocabulary is the contract list', () => {
-    expect([...DIAGRAM_CLASSES].sort()).toEqual(['both', 'box', 'dashed', 'group', 'label', 'lane', 'legend', 'line', 'link', 'op', 'plain', 'title', 'tone-2', 'tone-3', 'tone-focus'])
+    expect([...DIAGRAM_CLASSES].sort()).toEqual(['both', 'box', 'caps', 'chip', 'dashed', 'group', 'label', 'lane', 'legend', 'line', 'link', 'op', 'plain', 'step', 'title', 'tone-2', 'tone-3', 'tone-focus', 'tone-outline'])
+  })
+
+  test('chips, the outline tone, steps and caps labels go on their own elements', () => {
+    expect(parseDiagram('<g class="box chip"><rect x="0" y="0" width="90" height="40"/><text class="title" x="8" y="20">Role</text></g><g class="box tone-outline"><rect x="0" y="60" width="90" height="40"/></g><line class="link step" x1="45" y1="40" x2="45" y2="60"/><text class="label caps" x="0" y="120">Feeds</text>').errors).toEqual([])
+    expect(parseDiagram('<rect class="chip" x="0" y="0" width="1" height="1"/>').errors[0]).toMatch(/class "chip" goes on <g>/)
+    expect(parseDiagram('<g class="step"/>').errors[0]).toMatch(/class "step" goes on <line>/)
+    expect(parseDiagram('<g class="caps"/>').errors[0]).toMatch(/class "caps" goes on <text>/)
   })
 })

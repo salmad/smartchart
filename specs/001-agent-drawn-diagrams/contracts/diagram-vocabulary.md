@@ -20,13 +20,15 @@ Exposed to agents through `get_template` (slide and doc), `get_guide` (the Diagr
 |---|---|---|
 | `group` | `g` | A titled frame; its `rect` is the frame, its first `text` the title |
 | `box` | `g` | A box; its `rect` is the box, its `text`s the title and line |
+| `chip` | with `box` | One input among several: quieter, its title at the line size |
 | `lane` | `g` | A lane: a hairline row and its name (a `label` text) |
-| `tone-focus` `tone-2` `tone-3` | `group` `box`, legend swatches | Colour role; no tone is neutral |
+| `tone-focus` `tone-2` `tone-3` `tone-outline` | `group` `box`, legend swatches | Colour role; no tone is neutral; outline is a test or the outcome a stack ends on |
 | `title` `line` | `text` | The two text styles in a box or group |
 | `label` | `text` | A link label or annotation; also a lane's name |
+| `caps` | with `label` | A row's tag in a stack, in mono capitals |
 | `op` | `text` | An operator at a branch (− × + ÷) |
 | `link` | `line` `polyline` `path` | An arrow |
-| `both` `plain` `dashed` | with `link` | Two-way; no head; dashed |
+| `both` `plain` `dashed` `step` | with `link` | Two-way; no head; dashed; a chevron in the gap, no line (one straight hop) |
 | `legend` | `g` | The legend; swatches carry the tones they explain |
 
 Unknown classes are refused.

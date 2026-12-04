@@ -60,11 +60,11 @@ test('a side diagram is checked like any diagram: bad SVG is an error at diagram
 })
 
 test('a side diagram\'s label is edited in place through diagram.text[i]', () => {
-  const r = applyPatch(S3 as unknown as Slide, { 'diagram.text[0]': 'From the form' })
+  const r = applyPatch(S3 as unknown as Slide, { 'diagram.text[0]': 'Headcount' })
   expect(r.errors).toBeUndefined()
   const s = r.slide as Slide
-  expect(getAt(s, 'diagram.text[0]')).toBe('From the form')
-  expect(s.diagram?.svg.replace('From the form', 'From the sign-up')).toBe(S3.diagram.svg)
+  expect(getAt(s, 'diagram.text[0]')).toBe('Headcount')
+  expect(s.diagram?.svg.replace('Headcount', 'Team size')).toBe(S3.diagram.svg)
 })
 
 test('a saved flow is dropped on load; the table stays', () => {

@@ -24,6 +24,22 @@ describe('diagramHTML', () => {
     expect(diagramHTML({ svg: '<path class="link plain" d="M0 0 L10 0"/>' }, 'diagram', { w: 10, h: 10 })).not.toContain('marker-end')
   })
 
+  test('a step draws as a chevron at the middle of its line, with no head', () => {
+    const h = diagramHTML({ svg: '<line class="link step" x1="100" y1="40" x2="100" y2="80"/>' }, 'diagram', { w: 200, h: 100 })
+    expect(h).toContain('<line class="dg-link dg-step" x1="100" y1="40" x2="100" y2="80"/>')
+    expect(h).toContain('<path class="dg-chevron" d="M89 55L100 65L111 55"/>')
+    expect(h).not.toContain('marker-end')
+    // Sideways, the chevron turns with the line.
+    expect(diagramHTML({ svg: '<path class="link step" d="M0 50 L40 50"/>' }, 'diagram', { w: 100, h: 100 })).toContain('d="M15 61L25 50L15 39"')
+  })
+
+  test('chips and the outline tone are prefixed like any class', () => {
+    const h = diagramHTML({ svg: '<g class="box chip"><rect x="0" y="0" width="90" height="40"/></g><g class="box tone-outline"><rect x="0" y="60" width="90" height="40"/></g><text class="label caps" x="0" y="120">Feeds</text>' }, 'diagram', { w: 100, h: 130 })
+    expect(h).toContain('class="dg-box dg-chip"')
+    expect(h).toContain('class="dg-box dg-tone-outline"')
+    expect(h).toContain('class="dg-label dg-caps"')
+  })
+
   test('classes are prefixed, so slide styles never reach in', () => {
     const h = diagramHTML({ svg: LAYERS }, 'diagram', DIAGRAM_FRAMES.consulting.full)
     expect(h).toContain('class="dg-group dg-tone-focus"')

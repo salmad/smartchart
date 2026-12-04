@@ -16,10 +16,10 @@ const ENUMS: Record<string, readonly string[]> = {
 
 /** The class vocabulary, and the elements each class goes on. */
 const CLASS_ON: Record<string, readonly SvgTag[]> = {
-  group: ["g"], box: ["g"], lane: ["g"], legend: ["g"],
-  "tone-focus": ["g", "rect"], "tone-2": ["g", "rect"], "tone-3": ["g", "rect"],
-  title: ["text"], line: ["text"], label: ["text"], op: ["text"],
-  link: ["line", "polyline", "path"], both: ["line", "polyline", "path"], plain: ["line", "polyline", "path"], dashed: ["line", "polyline", "path"],
+  group: ["g"], box: ["g"], lane: ["g"], legend: ["g"], chip: ["g"],
+  "tone-focus": ["g", "rect"], "tone-2": ["g", "rect"], "tone-3": ["g", "rect"], "tone-outline": ["g", "rect"],
+  title: ["text"], line: ["text"], label: ["text"], op: ["text"], caps: ["text"],
+  link: ["line", "polyline", "path"], both: ["line", "polyline", "path"], plain: ["line", "polyline", "path"], dashed: ["line", "polyline", "path"], step: ["line", "polyline", "path"],
 };
 export const DIAGRAM_CLASSES: readonly string[] = Object.keys(CLASS_ON);
 /** Words that are refused outright, so the guide can name them. */

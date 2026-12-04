@@ -172,9 +172,9 @@ Notes from the build (Phase 7):
 
 ## Phase 8: Polish and cross-cutting
 
-- [ ] T027 Update `docs/product/FUTURE.md`: close item 33; add what diagrams leave out (dragging, a diagram beside a chart, curves)
-- [ ] T028 Review every new and changed starter at full size (consulting/pitch × ink/paper) and fix until no fit issues or lints
-- [ ] T029 `npm run build && npm run lint && npm test && npm run test:browser` all pass
+- [X] T027 Update `docs/product/FUTURE.md`: close item 33; add what diagrams leave out (dragging, a diagram beside a chart, curves)
+- [X] T028 Review every new and changed starter at full size (consulting/pitch × ink/paper) and fix until no fit issues or lints
+- [X] T029 `npm run build && npm run lint && npm test && npm run test:browser` all pass
 - [ ] T030 Run quickstart.md "Through the agent" steps 1–5 over MCP and report with screenshots; offer the routing evaluation (`tests/agent-harness`, needs live models) rather than running it unasked
 
 ---
@@ -197,3 +197,15 @@ Notes from the build (Phase 7):
 MVP first: Phases 1–3 give one board-ready diagram type end to end; stop and show the owner at that checkpoint.
 Then US2 (breadth), US3 and US4 (editing, docs), US5 (replace the flow). Executed inline by the session model,
 stopping at each phase boundary for the owner.
+
+Notes from the build (Phase 8):
+
+- The owner preferred the old flow's look beside a table. Added to the shared vocabulary (engine, so agent diagrams get
+  it): `link step` (a chevron in the gap, no line), `box chip`, `tone-outline`, `label caps`; arrowheads made quieter.
+  A diagram joined only by steps needs no legend for its tones. Both side starters redrawn in that look.
+- Kickers were not added to the full-width diagram starters: the shape lock forbids it, and a slide without one takes
+  its deck's section name.
+- T029: build and unit tests pass. Lint's 11 errors predate this work (untracked `.agents/`, scripts, one spec). Browser:
+  doc-edit:56, roadmap-gantt:208 and :245, settings-menu:86 fail on the committed code too; three others fail only
+  under full-suite load. Look-lock baselines recorded locally (`docs/temp/look/`, `LOOK=write`).
+

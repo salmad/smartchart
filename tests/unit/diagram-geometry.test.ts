@@ -71,6 +71,25 @@ describe('diagramChecks', () => {
     expect(checks(svg)).toContain('2 tones and no legend')
   })
 
+  test('a stack joined only by steps needs no legend: the order explains its tones', () => {
+    const stack = box(0, 0, 300, 60, 'Scores', ' tone-focus') + '<line class="link step" x1="150" y1="60" x2="150" y2="100"/>' + box(0, 100, 300, 60, 'Asks', ' tone-2')
+      + '<line class="link step" x1="150" y1="160" x2="150" y2="200"/>' + box(0, 200, 300, 60, 'Orders', ' tone-outline')
+    expect(checks(stack)).toEqual([])
+    // One ordinary arrow and the tones need their legend again.
+    expect(checks(stack.replace('link step" x1="150" y1="160"', 'link" x1="150" y1="160"'))).toContain('3 tones and no legend')
+  })
+
+  test('a step is one straight line', () => {
+    const svg = box(0, 0, 200, 60, 'A') + '<path class="link step" d="M100 60 L100 80 L300 80 L300 100"/>' + box(200, 100, 200, 60, 'B')
+    expect(checks(svg)).toContain("link from 'A': a step is one straight line")
+  })
+
+  test('a chip title is measured at the line size', () => {
+    const g = geo('<g class="box chip"><rect x="0" y="0" width="120" height="44"/><text class="title" x="60" y="22" text-anchor="middle" dominant-baseline="central">Deck volume</text></g>')
+    expect(g.texts[0].at.h).toBe(DIAGRAM_EM.consulting.line)
+    expect(checks('<g class="box chip"><rect x="0" y="0" width="160" height="44"/><text class="title" x="80" y="22" text-anchor="middle" dominant-baseline="central">Deck volume</text></g>')).toEqual([])
+  })
+
   test('a title longer than its box is reported from the estimate', () => {
     const svg = box(0, 0, 120, 60, 'A title of forty characters, give or take')
     expect(checks(svg).join(' ')).toMatch(/^box 'A title of forty characters, give or take': text runs \d+px past its right edge$/)

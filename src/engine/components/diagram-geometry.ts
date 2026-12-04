@@ -11,7 +11,7 @@ export type ShapeKind = "box" | "group" | "lane";
 /** A part: its rect, its first text (for messages), the innermost group or lane around it, its tone. */
 export interface Shape { kind: ShapeKind; rect: Rect; name: string; parent: number | null; tone: string | null; legend: boolean }
 /** A link: its polylines (a path's subpaths are separate), whether it is two-way, the part it starts from. */
-export interface Link { parts: Pt[][]; both: boolean; from: number | null }
+export interface Link { parts: Pt[][]; both: boolean; from: number | null; step?: boolean }
 /** A text's estimated box; `owner` is the box, group or lane it is written in. */
 export interface TextBox { owner: number | null; at: Rect; text: string; cls: string; legend: boolean }
 export interface Geometry { shapes: Shape[]; links: Link[]; texts: TextBox[]; legend: boolean }
@@ -24,7 +24,7 @@ export const AVG_CHAR = 0.55;
 export const TEXT_PAD = 16;
 /** A link touches the parts within this of its ends. */
 const TOUCH = 4;
-const TONES = ["tone-focus", "tone-2", "tone-3"];
+const TONES = ["tone-focus", "tone-2", "tone-3", "tone-outline"];
 
 const num = (v: string | undefined) => (v === undefined ? 0 : Number(v) || 0);
 const translate = (n: SvgNode): Pt => {
@@ -37,7 +37,8 @@ const firstText = (n: SvgNode): SvgNode | null => {
   for (const c of n.children.filter(isEl)) { if (c.tag === "text") return c; const t = c.tag === "g" ? firstText(c) : null; if (t) return t; }
   return null;
 };
-const sizeOf = (cls: string, em: DiagramEm) => (cls === "title" || cls === "op" ? em.title : cls === "label" ? em.label : em.line);
+/** A chip sets its title at the line size. */
+const sizeOf = (cls: string, em: DiagramEm, chip = false) => (chip && cls === "title" ? em.line : cls === "title" || cls === "op" ? em.title : cls === "label" ? em.label : em.line);
 
 /** The vertices of a path's M/L/H/V/Z commands, one polyline per subpath. */
 export function pathParts(d: string): Pt[][] {
@@ -59,11 +60,12 @@ export function pathParts(d: string): Pt[][] {
 /** Shapes, links and texts, in frame coordinates (translate-only transforms applied down the tree). */
 export function readGeometry(nodes: SvgNode[], em: DiagramEm): Geometry {
   const g: Geometry = { shapes: [], links: [], texts: [], legend: false };
-  type Ctx = { off: Pt; owner: number | null; anchor: string; baseline: string; legend: boolean };
+  type Ctx = { off: Pt; owner: number | null; anchor: string; baseline: string; legend: boolean; chip: boolean };
   const visit = (n: SvgNode, ctx: Ctx) => {
     const [tx, ty] = translate(n), off: Pt = [ctx.off[0] + tx, ctx.off[1] + ty];
     const here: Ctx = { ...ctx, off, anchor: n.attrs["text-anchor"] ?? ctx.anchor, baseline: n.attrs["dominant-baseline"] ?? ctx.baseline };
     if (n.tag === "g" && hasClass(n, "legend")) { g.legend = true; here.legend = true; }
+    if (n.tag === "g" && hasClass(n, "chip")) here.chip = true;
     const kind = kindOf(n);
     if (kind) {
       const r = n.children.filter(isEl).find((c) => c.tag === "rect");
@@ -75,7 +77,7 @@ export function readGeometry(nodes: SvgNode[], em: DiagramEm): Geometry {
       }
     }
     if (n.tag === "text") {
-      const cls = ["title", "line", "label", "op"].find((c) => hasClass(n, c)) ?? "line", size = sizeOf(cls, em), text = textOf(n);
+      const cls = ["title", "line", "label", "op"].find((c) => hasClass(n, c)) ?? "line", size = sizeOf(cls, em, here.chip), text = textOf(n);
       const w = text.length * AVG_CHAR * size, x = off[0] + num(n.attrs.x) + num(n.attrs.dx), y = off[1] + num(n.attrs.y) + num(n.attrs.dy);
       const left = here.anchor === "middle" ? x - w / 2 : here.anchor === "end" ? x - w : x;
       const top = ["central", "middle"].includes(here.baseline) ? y - size / 2 : here.baseline === "hanging" ? y : y - 0.8 * size;
@@ -87,11 +89,11 @@ export function readGeometry(nodes: SvgNode[], em: DiagramEm): Geometry {
       const parts = n.tag === "line" ? [[[num(n.attrs.x1), num(n.attrs.y1)], [num(n.attrs.x2), num(n.attrs.y2)]] as Pt[]]
         : n.tag === "polyline" ? [(n.attrs.points ?? "").split(/[\s,]+/).filter(Boolean).map(Number).reduce<Pt[]>((a, v, i, all) => (i % 2 ? a : [...a, [v, all[i + 1]]]), [])]
         : pathParts(n.attrs.d ?? "");
-      g.links.push({ parts: parts.map((p) => p.map(o)), both: hasClass(n, "both"), from: null });
+      g.links.push({ parts: parts.map((p) => p.map(o)), both: hasClass(n, "both"), from: null, step: hasClass(n, "step") });
     }
     n.children.filter(isEl).forEach((c) => visit(c, here));
   };
-  nodes.forEach((n) => visit(n, { off: [0, 0], owner: null, anchor: "start", baseline: "auto", legend: false }));
+  nodes.forEach((n) => visit(n, { off: [0, 0], owner: null, anchor: "start", baseline: "auto", legend: false, chip: false }));
   // A part belongs to the innermost group or lane whose rect holds it.
   g.shapes.forEach((s, i) => {
     let best: number | null = null;
@@ -188,9 +190,12 @@ export function diagramChecks(g: Geometry, frame: Size): string[] {
   for (const l of g.links) if (l.parts.flat().some(([x, y]) => !inFrame({ x, y, w: 0, h: 0 }))) say(`${linkName(g, l)} is outside ${where}`);
   for (const t of g.texts) if ((t.owner === null || t.legend) && !inFrame(t.at)) say(`'${t.text}' is outside ${where}`);
 
-  // Colour: two or more tones need a legend; density.
-  const tones = new Set(parts.map(([s]) => s.tone).filter(Boolean));
-  if (tones.size >= 2 && !g.legend) say(`${tones.size} tones and no legend`);
+  // A step is one straight hop between neighbours: its chevron sits in the middle of that line.
+  for (const l of g.links) if (l.step && (l.parts.length !== 1 || l.parts[0].length !== 2)) say(`${linkName(g, l)}: a step is one straight line`);
+
+  // Colour: two or more tones need a legend, unless steps alone join the parts: then the order explains them. Density.
+  const tones = new Set(parts.map(([s]) => s.tone).filter(Boolean)), sequence = g.links.length > 0 && g.links.every((l) => l.step);
+  if (tones.size >= 2 && !g.legend && !sequence) say(`${tones.size} tones and no legend`);
   const boxes = parts.filter(([s]) => s.kind === "box").length;
   if (boxes > DIAGRAM_LIMITS.boxes) say(`${boxes} boxes; at most ${DIAGRAM_LIMITS.boxes}. Split the diagram or merge boxes.`);
   if (g.links.length > DIAGRAM_LIMITS.links) say(`${g.links.length} links; at most ${DIAGRAM_LIMITS.links}. Split the diagram or drop the links the reader can infer.`);

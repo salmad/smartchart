@@ -575,11 +575,23 @@
 .diagram .dg-box.dg-tone-focus > rect { fill: var(--focus); stroke: transparent; } .diagram .dg-box.dg-tone-focus > text { fill: var(--on-focus); }
 .diagram .dg-box.dg-tone-2 > rect { fill: var(--heat-2); stroke: transparent; } .diagram .dg-box.dg-tone-2 > text { fill: var(--on-heat-2); }
 .diagram .dg-box.dg-tone-3 > rect { fill: var(--heat-3); stroke: transparent; } .diagram .dg-box.dg-tone-3 > text { fill: var(--on-heat-3); }
+/* Outline: a test or the outcome a stack ends on, drawn in the focus colour without its weight. */
+.diagram .dg-legend > rect.dg-tone-outline, .diagram .dg-box.dg-tone-outline > rect { fill: none; stroke: var(--focus); stroke-width: 2px; } .diagram .dg-box.dg-tone-outline > text { fill: var(--focus); }
 .diagram .dg-legend > rect { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.5px; rx: 4px; }
+/* A chip: one input among several, quieter than a box; its title is set at the line size (diagram-geometry.ts sizeOf). */
+.diagram .dg-box.dg-chip > rect { fill: var(--surface); stroke: var(--line); stroke-width: 1px; }
+.diagram .dg-chip > .dg-title { fill: var(--fg-2); font-weight: 500; }
+.style-consulting .diagram .dg-chip > .dg-title { font-size: 20px; } .style-pitch .diagram .dg-chip > .dg-title { font-size: 22px; }
+/* Caps: a row's tag in a stack (Feeds, Tests), set like the slide's mono labels. */
+.diagram .dg-label.dg-caps { font-family: var(--mono); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.style-consulting .diagram .dg-caps { font-size: 17px; } .style-pitch .diagram .dg-caps { font-size: 19px; }
 /* Links: right-angled hairlines; the head is the renderer's marker, drawn in the link's colour. */
 .diagram .dg-link { fill: none; stroke: var(--muted); stroke-width: 2px; stroke-linejoin: round; }
 .diagram .dg-link.dg-dashed { stroke-dasharray: 8 6; }
 .diagram .dg-head { fill: none; stroke: var(--muted); stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+/* A step: a chevron in the gap between two neighbours, no line; the line stays in the SVG for the checks. */
+.diagram .dg-link.dg-step { stroke: none; }
+.diagram .dg-chevron { fill: none; stroke: var(--line-2); stroke-width: 2.5px; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ═════════════ Divider: a hairline centred in the gap between a slide's columns, over the exhibit ═════════════
    Drawn from the exhibit column (split) or the first half (pair), so it adds no grid item and moves nothing. The arrow
@@ -634,3 +646,4 @@
 .fig .code { font-size: 26px; }
 /* Diagram: the doc's own text sizes (diagram-frames.ts DIAGRAM_DOC; a browser test compares them). */
 .fig .diagram :is(.dg-title, .dg-op) { font-size: 34px; } .fig .diagram :is(.dg-line, text:not([class])) { font-size: 30px; } .fig .diagram .dg-label { font-size: 26px; }
+.fig .diagram .dg-chip > .dg-title { font-size: 30px; } .fig .diagram .dg-caps { font-size: 22px; }
