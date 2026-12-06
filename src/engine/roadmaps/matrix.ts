@@ -289,7 +289,7 @@ export function matrixGrid(
   const keyOfCtx = (ctx: Context) => ctx.map((c) => `${c.fieldId}=${c.value ?? ''}`).join('/')
 
   const walk = (node: Issue, depth: number, ctx: Context) => {
-    const kids = sortIssues(idx.children(node.id).filter((k) => shown(k, ctx)), view.sort)
+    const kids = sortIssues(idx.children(node.id).filter((k) => shown(k, ctx)), view.sort, state.roadmap.fields)
     const open = kids.length > 0 && (found ? !collapsed.has(node.id) : expanded.has(node.id))
     rows.push({
       kind: 'issue',
@@ -304,7 +304,7 @@ export function matrixGrid(
     if (open) for (const k of kids) walk(k, depth + 1, ctx)
   }
 
-  const roots = sortIssues(idx.children(null), view.sort)
+  const roots = sortIssues(idx.children(null), view.sort, state.roadmap.fields)
   const levels = matrix.rows
     .map((id) => state.roadmap.fields.find((d) => d.id === id))
     .filter((d): d is FieldDef => d !== undefined)

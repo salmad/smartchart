@@ -1,9 +1,9 @@
 import type { Scale } from './gantt.js'
-import { issueFailsCheck, type CheckId } from './checks.js'
+import { checksOn, issueFailsCheck, type CheckId } from './checks.js'
 import { buildIndex, type IssueIndex } from './index.js'
 import { dateSpan, progress, progressUnder } from './rollup.js'
 import { nameMatches, nameQuery } from './search.js'
-import type { FieldDef, FieldValue, Issue, RoadmapState, Status } from './types.js'
+import type { BuiltinId, FieldDef, FieldValue, Issue, RoadmapState, Status, TableLayout } from './types.js'
 import { STATUS_LABEL, STATUSES } from './types.js'
 
 export type Chip =
@@ -32,6 +32,17 @@ export type GroupKey = { on: 'status' } | { on: 'assignee' } | { on: 'field'; fi
 
 export const MAX_GROUP_LEVELS = 2
 
+/** How rows are ordered: by hand, a built-in, or a field (`field:<id>`, empty values last). */
+export type SortKey = 'order' | 'due' | 'start' | 'status' | 'updated' | `field:${string}`
+
+export type FixedLayout = 'table' | 'gantt' | 'matrix' | 'checks' | 'sprint'
+
+/** The pivot a layout shows, or null for a fixed view. */
+export const pivotIdOf = (layout: string): string | null => (layout.startsWith('pivot:') ? layout.slice('pivot:'.length) : null)
+
+/** What a saved view is checked against: the built-ins that are on and, once loaded, the table's pivots. */
+type LiveTable = { builtins: readonly BuiltinId[]; pivots?: readonly { id: string }[] }
+
 export interface ViewSettings {
   chips: Chip[]
   /** Text typed in the search box: keeps issues whose name matches, loosely (see `search.ts`), and their parents. */
@@ -40,10 +51,12 @@ export interface ViewSettings {
   groupBy: GroupKey[]
   /** Group rows folded shut, by their path (`ws=gtm/c=uk`), shared by every view: their issues hide, their roll-up stays. */
   folded: string[]
-  sort: 'order' | 'due' | 'start' | 'status' | 'updated'
-  columns: string[]
+  sort: SortKey
+  /** Columns this person hid. The order and the columns themselves are the table's (`layout.columns`), shared by everyone. */
+  hidden: string[]
   collapsed: string[]
-  layout: 'table' | 'gantt' | 'matrix' | 'checks' | 'sprint'
+  /** A fixed view, or one of the table's pivots by id. */
+  layout: FixedLayout | `pivot:${string}`
   scale: Scale
   matrix: MatrixSettings
 }
@@ -79,11 +92,71 @@ export const DEFAULT_VIEW: ViewSettings = {
   groupBy: [],
   folded: [],
   sort: 'order',
-  columns: ['status', 'assignee', 'start', 'due'],
+  hidden: [],
   collapsed: [],
   layout: 'table',
   scale: 'month',
   matrix: DEFAULT_MATRIX,
+}
+
+/** The table's columns in its shared order, less the ones this person hid. */
+export function shownColumns(layout: TableLayout, view: Pick<ViewSettings, 'hidden'>): string[] {
+  return layout.columns.map((c) => c.id).filter((id) => !view.hidden.includes(id))
+}
+
+/** What the sort, grouping and filter menus may offer: only built-ins that are on (fields are offered as they are). */
+export function viewChoices(r: { builtins: readonly BuiltinId[] }): {
+  sorts: ViewSettings['sort'][]
+  groups: ('status' | 'assignee')[]
+  filters: ('status' | 'assignee' | 'dates')[]
+} {
+  const on = (b: BuiltinId) => r.builtins.includes(b)
+  const sorts: ViewSettings['sort'][] = ['order']
+  if (on('due')) sorts.push('due')
+  if (on('start')) sorts.push('start')
+  if (on('status')) sorts.push('status')
+  sorts.push('updated')
+  const groups = (['status', 'assignee'] as const).filter(on)
+  const filters: ('status' | 'assignee' | 'dates')[] = [...groups]
+  // The dates filter reads the due date (overdue, before, after).
+  if (on('due')) filters.push('dates')
+  return { sorts, groups, filters }
+}
+
+/** A saved view as this table can draw it: sorting, grouping and filters on a built-in that is off stop applying, and
+    the Sprints view falls back to the table. Read, never written, so it all applies again when the built-in comes back. */
+export function liveView(r: LiveTable, v: ViewSettings): ViewSettings {
+  const offered = viewChoices(r)
+  const checks = checksOn(r.builtins)
+  const sort = v.sort.startsWith('field:') || offered.sorts.includes(v.sort) ? v.sort : 'order'
+  const groupBy = v.groupBy.filter((g) => g.on === 'field' || offered.groups.includes(g.on))
+  const chips = v.chips.filter((c) => (c.on === 'field' ? true : c.on === 'check' ? checks.includes(c.id) : offered.filters.includes(c.on)))
+  const pivot = pivotIdOf(v.layout)
+  const gone = (v.layout === 'sprint' && !r.builtins.includes('sprint')) || (pivot !== null && r.pivots !== undefined && !r.pivots.some((p) => p.id === pivot))
+  const layout = gone ? 'table' : v.layout
+  if (sort === v.sort && groupBy.length === v.groupBy.length && chips.length === v.chips.length && layout === v.layout) return v
+  return { ...v, sort, groupBy, chips, layout }
+}
+
+/** Apply an edit made on the live view to the saved one. The edit sees and changes only what applies; the filters and
+    grouping levels set aside stay saved, and so do a sort and layout set aside unless the edit chose new ones. */
+export function editLive(
+  r: LiveTable,
+  saved: ViewSettings,
+  edit: ViewSettings | ((live: ViewSettings) => ViewSettings),
+): ViewSettings {
+  const live = liveView(r, saved)
+  const next = typeof edit === 'function' ? edit(live) : edit
+  if (live === saved) return next
+  const asideChips = saved.chips.filter((c) => !live.chips.includes(c))
+  const asideGroups = saved.groupBy.filter((g) => !live.groupBy.includes(g))
+  return {
+    ...next,
+    chips: [...next.chips, ...asideChips],
+    groupBy: [...next.groupBy, ...asideGroups],
+    sort: next.sort === live.sort ? saved.sort : next.sort,
+    layout: next.layout === live.layout ? saved.layout : next.layout,
+  }
 }
 
 const DONE: Status[] = ['done', 'cancelled']
@@ -137,7 +210,20 @@ export function matchesChips(issue: Issue, chips: readonly ViewFilter[], today: 
   return chips.every((c) => chipMatches(issue, c, today, idx))
 }
 
-export function sortIssues(list: Issue[], sort: ViewSettings['sort']): Issue[] {
+/** A field's values in their natural order: a choice by its options, a checkbox ticked first, numbers by size, the rest as text. */
+function fieldOrder(def: FieldDef | undefined, a: FieldValue | undefined, b: FieldValue | undefined): number {
+  if (a === undefined || b === undefined) return a === b ? 0 : a === undefined ? 1 : -1
+  if (def?.type === 'choice') {
+    const ix = (v: FieldValue) => def.options?.findIndex((o) => o.id === v) ?? -1
+    return ix(a) - ix(b)
+  }
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  return String(a).localeCompare(String(b))
+}
+
+export function sortIssues(list: Issue[], sort: SortKey, defs: readonly FieldDef[] = []): Issue[] {
+  const fieldId = sort.startsWith('field:') ? sort.slice(6) : null
+  const def = fieldId ? defs.find((d) => d.id === fieldId) : undefined
   const out = [...list]
   const statusRank = new Map(STATUSES.map((s, i) => [s, i]))
   out.sort((a, b) => {
@@ -170,6 +256,8 @@ export function sortIssues(list: Issue[], sort: ViewSettings['sort']): Issue[] {
       case 'updated':
         cmp = a.updatedAt - b.updatedAt
         break
+      default:
+        if (fieldId) cmp = fieldOrder(def, a.fields[fieldId], b.fields[fieldId])
     }
     if (cmp !== 0) return cmp
     if (a.sortKey !== b.sortKey) return a.sortKey < b.sortKey ? -1 : 1
@@ -245,6 +333,8 @@ function levelLabel(level: GroupKey, value: string | null, defs: FieldDef[], nam
   if (level.on === 'assignee') return value ? (names?.get(value) ?? value) : 'Unassigned'
   const def = defs.find((d) => d.id === level.field)
   if (value === null) return emptyLabel(def?.name ?? 'value')
+  // A ticked box groups under the field's own name ("Warm intro"), the rest under "No warm intro".
+  if (def?.type === 'checkbox') return def.name
   const opt = def?.type === 'choice' ? def.options?.find((o) => o.id === value) : undefined
   return def?.type === 'person' ? (names?.get(value) ?? value) : (opt?.name ?? value)
 }
@@ -269,7 +359,8 @@ function walkVisibleIssues(
   chips: ViewFilter[],
   today: string,
   collapsed: Set<string>,
-  sort: ViewSettings['sort'],
+  sort: SortKey,
+  defs: readonly FieldDef[],
   roots: Issue[],
   depth: number,
   keep?: (i: Issue) => boolean,
@@ -282,6 +373,7 @@ function walkVisibleIssues(
     const nextKids = sortIssues(
       kids.filter((c) => branchVisible(c.id, idx, chips, today, collapsed) && (keep?.(c) ?? true)),
       sort,
+      defs,
     )
     // A chevron only where something would open: under a filter, a parent whose sub-issues all drop out is a plain row.
     const hasChildren = nextKids.length > 0
@@ -308,14 +400,16 @@ function appendIssues(
   chips: ViewFilter[],
   today: string,
   collapsed: Set<string>,
-  sort: ViewSettings['sort'],
+  sort: SortKey,
+  defs: readonly FieldDef[],
   depth: number,
 ): { count: number; progressSum: number; progressN: number } {
   const roots = sortIssues(
     idx.children(null).filter((i) => branchVisible(i.id, idx, chips, today, collapsed)),
     sort,
+    defs,
   )
-  return walkVisibleIssues(out, issues, idx, chips, today, collapsed, sort, roots, depth)
+  return walkVisibleIssues(out, issues, idx, chips, today, collapsed, sort, defs, roots, depth)
 }
 
 /** Whether a search with something in it is on. */
@@ -375,13 +469,14 @@ export function tableRows(s: RoadmapState, v: ViewSettings, today: string, names
   const out: TableRow[] = []
 
   if (!levels.length) {
-    appendIssues(out, live, idx, chips, today, collapsed, v.sort, 0)
+    appendIssues(out, live, idx, chips, today, collapsed, v.sort, s.roadmap.fields, 0)
     return out
   }
 
   const tops = sortIssues(
     idx.children(null).filter((i) => branchVisible(i.id, idx, chips, today, collapsed)),
     v.sort,
+    s.roadmap.fields,
   )
 
   /* A field level places work the way the matrix does: a sub-issue with no value takes its parent's, and a parent
@@ -436,7 +531,7 @@ export function tableRows(s: RoadmapState, v: ViewSettings, today: string, names
       const rows: TableRow[] = []
       let count = 0
       const keep = (i: Issue) => fitting(i, inner).length > 0
-      for (const top of groupTops) count += walkVisibleIssues(rows, live, idx, chips, today, collapsed, v.sort, [top], 0, keep).count
+      for (const top of groupTops) count += walkVisibleIssues(rows, live, idx, chips, today, collapsed, v.sort, s.roadmap.fields, [top], 0, keep).count
       const leavesIn = (i: Issue) => fitting(i, inner).filter(leaf)
       const groupLeaves = groupTops.flatMap(leavesIn)
       const shown = rows.map((r): TableRow => {

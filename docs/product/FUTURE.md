@@ -228,3 +228,6 @@ From `specs/001-agent-drawn-diagrams/`. Agreed but not built:
 - **A diagram beside a chart**: the renderer and side frame would carry it; the chart's template card has no room in the agent's token budget yet.
 - **Curves**: curved arrows (path commands beyond M, L, H, V, Z). Today an arrow is straight or an elbow the agent routes itself; a crossing is a check warning, never rerouted.
 - **The in-app agent drawing a side diagram**: it gets only the slide's own card and no `get_template`, so it sees the side frame but not the drawing rules.
+
+## 35. Status as a Matrix axis (2026-12-06)
+From `specs/002-tables-pivots/` (FR-003 says the Matrix uses "any choice columns (or status)"). Today the Matrix spreads only across a table's fields, so a table with Status on and no fields is asked for a choice column (`viewNeeds` in `src/engine/roadmaps/builtins.ts`). To build: Status as a column axis in `liveMatrix` and `matrixGrid` (`src/engine/roadmaps/matrix.ts`), in its fixed order (Backlog → Cancelled), offered in the Matrix display menu only while Status is on; then `viewNeeds` asks for a choice column only when there is no field and Status is off.

@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
-import { DEFAULT_MATRIX, DEFAULT_VIEW, type GroupKey, type MatrixSettings, type ViewSettings } from '@/engine/roadmaps/view'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { builtinColumns } from '@/engine/roadmaps/builtins'
+import { BUILTIN_IDS, type BuiltinId } from '@/engine/roadmaps/types'
+import { DEFAULT_MATRIX, DEFAULT_VIEW, pivotIdOf, type GroupKey, type MatrixSettings, type ViewSettings } from '@/engine/roadmaps/view'
 
 const storeKey = (id: string) => `roadmap-view:${id}`
 
@@ -7,6 +9,8 @@ const storeKey = (id: string) => `roadmap-view:${id}`
     `matrix.folded` for the matrix. The matrix's rows win when it had them; they were the deeper grouping. */
 interface SavedView extends Omit<Partial<ViewSettings>, 'groupBy' | 'matrix'> {
   groupBy?: GroupKey[] | GroupKey | null
+  /** Before tables: the columns this person showed, in their order. Read once into `hidden`. */
+  columns?: string[]
   matrix?: Partial<MatrixSettings> & { rows?: string[]; folded?: string[] }
 }
 
@@ -17,16 +21,27 @@ function mergeGroupBy(raw: SavedView): GroupKey[] {
   return raw.groupBy ? [raw.groupBy] : []
 }
 
-function mergeView(raw: SavedView): ViewSettings {
+/** Hidden columns from a saved view; a view from before tables hid every table column missing from its own list. A
+    built-in's column is kept while it is off, so it is still hidden when it comes back. */
+function mergeHidden(raw: SavedView, tableColumns: readonly string[]): string[] {
+  if (Array.isArray(raw.hidden)) return raw.hidden.filter((id) => tableColumns.includes(id) || builtinColumns(BUILTIN_IDS).includes(id as BuiltinId))
+  if (raw.columns?.length) return tableColumns.filter((id) => !raw.columns?.includes(id))
+  return []
+}
+
+export function mergeView(raw: SavedView, tableColumns: readonly string[]): ViewSettings {
   const layout =
-    raw.layout === 'gantt' || raw.layout === 'matrix' || raw.layout === 'checks' || raw.layout === 'sprint' ? raw.layout : DEFAULT_VIEW.layout
+    raw.layout === 'gantt' || raw.layout === 'matrix' || raw.layout === 'checks' || raw.layout === 'sprint' || (typeof raw.layout === 'string' && pivotIdOf(raw.layout))
+      ? raw.layout
+      : DEFAULT_VIEW.layout
   const { rows: _rows, folded: oldFolded, ...matrixRaw } = raw.matrix ?? {}
+  const { columns: _columns, ...rest } = raw
   return {
     ...DEFAULT_VIEW,
-    ...raw,
+    ...rest,
     chips: raw.chips ?? DEFAULT_VIEW.chips,
     search: typeof raw.search === 'string' ? raw.search : '',
-    columns: raw.columns?.length ? raw.columns : DEFAULT_VIEW.columns,
+    hidden: mergeHidden(raw, tableColumns),
     collapsed: raw.collapsed ?? DEFAULT_VIEW.collapsed,
     groupBy: mergeGroupBy(raw),
     folded: raw.folded ?? oldFolded ?? DEFAULT_VIEW.folded,
@@ -51,27 +66,31 @@ export function encodeView(v: ViewSettings): string {
   return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-export function decodeView(raw: string | null): ViewSettings | null {
+/** A saved view and whether it was saved before tables (and so should be written back converted, once). */
+function decodeView(raw: string | null, tableColumns: readonly string[]): { view: ViewSettings; old: boolean } | null {
   if (!raw) return null
   try {
-    let b64 = raw.replace(/-/g, '+').replace(/\//g, '_')
+    let b64 = raw.replace(/-/g, '+').replace(/_/g, '/')
     while (b64.length % 4) b64 += '='
     const json = decodeURIComponent(escape(atob(b64)))
-    return mergeView(JSON.parse(json) as SavedView)
+    const saved = JSON.parse(json) as SavedView
+    return { view: mergeView(saved, tableColumns), old: !Array.isArray(saved.hidden) }
   } catch {
     return null
   }
 }
 
-function readView(roadmapId: string): ViewSettings {
-  const fromUrl = decodeView(new URL(location.href).searchParams.get('v'))
+function readSaved(roadmapId: string, tableColumns: readonly string[]): { view: ViewSettings; old: boolean } {
+  const fromUrl = decodeView(new URL(location.href).searchParams.get('v'), tableColumns)
   if (fromUrl) return fromUrl
   try {
-    return decodeView(localStorage.getItem(storeKey(roadmapId))) ?? DEFAULT_VIEW
+    return decodeView(localStorage.getItem(storeKey(roadmapId)), tableColumns) ?? { view: DEFAULT_VIEW, old: false }
   } catch {
-    return DEFAULT_VIEW
+    return { view: DEFAULT_VIEW, old: false }
   }
 }
+
+const readView = (roadmapId: string, tableColumns: readonly string[]) => readSaved(roadmapId, tableColumns).view
 
 function persist(roadmapId: string, v: ViewSettings) {
   try {
@@ -96,20 +115,35 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', notify)
 }
 
-/** Filter, sort, grouping and collapse for one roadmap; URL `?v=` first, then localStorage. */
-export function useViewSettings(roadmapId: string): [ViewSettings, (v: ViewSettings | ((prev: ViewSettings) => ViewSettings)) => void] {
-  const [view, setLocal] = useState(() => readView(roadmapId))
+/** Filter, sort, grouping, hidden columns and collapse for one table; URL `?v=` first, then localStorage. `tableColumns`
+    is the table's `layout.columns`, or null until the table has loaded: a view saved before tables converts against it once. */
+export function useViewSettings(
+  roadmapId: string,
+  tableColumns: readonly string[] | null,
+): [ViewSettings, (v: ViewSettings | ((prev: ViewSettings) => ViewSettings)) => void] {
+  const columnsRef = useRef<readonly string[]>(tableColumns ?? [])
+  columnsRef.current = tableColumns ?? []
+  const loaded = tableColumns !== null
+  const [view, setLocal] = useState(() => readView(roadmapId, columnsRef.current))
 
   useEffect(() => {
-    const sync = () => setLocal(readView(roadmapId))
+    const sync = () => setLocal(readView(roadmapId, columnsRef.current))
     sync()
     listeners.add(sync)
     return () => { listeners.delete(sync) }
   }, [roadmapId])
 
+  useEffect(() => {
+    if (!loaded) return
+    const saved = readSaved(roadmapId, columnsRef.current)
+    // Written back converted, so a column added later shows for this person too.
+    if (saved.old) persist(roadmapId, saved.view)
+    else setLocal(saved.view)
+  }, [roadmapId, loaded])
+
   const setView = useCallback(
     (next: ViewSettings | ((prev: ViewSettings) => ViewSettings)) => {
-      const v = typeof next === 'function' ? next(readView(roadmapId)) : next
+      const v = typeof next === 'function' ? next(readView(roadmapId, columnsRef.current)) : next
       persist(roadmapId, v)
       setLocal(v)
     },

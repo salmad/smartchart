@@ -11,6 +11,7 @@ import { MatrixTitleCell, TITLE_COL } from './MatrixTitle'
 import { MatrixGroupCellView, MatrixIssueCell } from './MatrixCell'
 import { cellSelector, firstMatrixFocus, useMatrixKeys, type MatrixFocus } from './useMatrixKeys'
 import { Button } from '../ui/button'
+import { NeedsPanel } from './ViewNeeds'
 import { Fold } from './GroupLabel'
 
 interface Props {
@@ -117,24 +118,14 @@ export function Matrix({ state, view, members, today, canEdit, onView, onOpenIss
   }, [cols.length, rows.length])
 
   if (!matrix.cols.length) {
-    // Every field already groups the rows: say so, rather than asking for a field the roadmap has.
-    const allGrouped = fields.length > 0
+    // A table without fields is asked for one before the matrix opens (ViewNeeds); here every field already groups the rows.
     return (
-      <section role="region" aria-label="Matrix" className={REGION}>
-        <div className="mx-auto w-full max-w-sm px-6 py-16 text-center">
-          <h2 className="text-[15px] font-medium tracking-[-.01em] text-ink">{allGrouped ? 'No field left for the columns' : 'The matrix needs a field'}</h2>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
-            {allGrouped
-              ? 'Every field groups the rows. Group by fewer in Display, and the one you free makes the columns.'
-              : 'Add a field such as Country or Workstream. Its values become the columns.'}
-          </p>
-          {canEdit && onOpenFields && (
-            <Button type="button" variant={allGrouped ? 'outline' : 'default'} className="mt-5" onClick={onOpenFields}>
-              Add a field
-            </Button>
-          )}
-        </div>
-      </section>
+      <NeedsPanel
+        label="Matrix"
+        title="No column left for the matrix"
+        text="Every field groups the rows. Group by fewer in Display, and the one you free makes the columns."
+        action={canEdit && onOpenFields && <Button type="button" variant="outline" onClick={onOpenFields}>Go to the table</Button>}
+      />
     )
   }
 

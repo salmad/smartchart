@@ -1,3 +1,5 @@
+import type { Chip } from './view.js'
+
 export type Role = 'owner' | 'editor' | 'viewer'
 
 export const STATUSES = ['backlog', 'todo', 'in_progress', 'blocked', 'done', 'cancelled'] as const
@@ -12,7 +14,14 @@ export const STATUS_LABEL: Record<Status, string> = {
   cancelled: 'Cancelled',
 }
 
-export type FieldType = 'choice' | 'text' | 'number' | 'date' | 'person'
+export type FieldType = 'choice' | 'text' | 'number' | 'date' | 'person' | 'url' | 'email' | 'checkbox'
+
+/** How a number field reads: plain ("1,200"), currency ("£1.5m", compact) or percent (0.25 → "25%"). */
+export interface NumberFormat {
+  kind: 'plain' | 'currency' | 'percent'
+  /** Currency only: £, $, €, … */
+  symbol?: string
+}
 
 export interface FieldOption {
   id: string
@@ -25,10 +34,12 @@ export interface FieldDef {
   name: string
   type: FieldType
   options?: FieldOption[]
+  /** Number fields only. */
+  format?: NumberFormat
 }
 
-/** Option id, plain text, number, ISO date, or workspace user id. */
-export type FieldValue = string | number
+/** Option id, plain text, number, ISO date, workspace user id, link, email, or `true` for a ticked checkbox (unticked is absent). */
+export type FieldValue = string | number | boolean
 
 export interface Issue {
   id: string
@@ -60,6 +71,32 @@ export interface SprintRhythm {
   rolled: string | null
 }
 
+export const BUILTIN_IDS = ['status', 'assignee', 'start', 'due', 'sprint', 'subrows'] as const
+/** A built-in column a table can switch off for everyone; its stored values stay. */
+export type BuiltinId = (typeof BUILTIN_IDS)[number]
+
+export interface TableLayout {
+  /** Shared order of every column that is on: built-in ids and field ids. The title column is always first and not listed. */
+  columns: { id: string; width?: number }[]
+  /** The title column's header ("Name" for a CRM). */
+  title: string
+  /** Show row keys ("INV-3") in the table. */
+  keys: boolean
+}
+
+export type PivotAxis = { column: string; bucket?: 'week' | 'month' | 'quarter' }
+
+/** A named summary of a table, saved with it. Computed on read (`pivot.ts`), never stored as numbers. */
+export interface Pivot {
+  id: string
+  name: string
+  rows: PivotAxis | null
+  split: PivotAxis | null
+  value: { op: 'count' } | { op: 'sum' | 'avg' | 'min' | 'max'; field: string }
+  chips: Chip[]
+  form: 'table' | 'chart' | 'number'
+}
+
 export interface Roadmap {
   id: string
   workspaceId: string
@@ -69,6 +106,9 @@ export interface Roadmap {
   nextNumber: number
   sprints: SprintRhythm | null
   seq: number
+  builtins: BuiltinId[]
+  layout: TableLayout
+  pivots: Pivot[]
 }
 
 export interface IssueEvent {

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { applyOp, rolloverDue, SYSTEM_USER } from '../../src/engine/roadmaps/ops.js'
-import type { FieldDef, Issue, IssueComment, IssueEvent, Roadmap, SprintRhythm } from '../../src/engine/roadmaps/types.js'
+import type { BuiltinId, FieldDef, Issue, IssueComment, IssueEvent, Pivot, Roadmap, SprintRhythm, TableLayout } from '../../src/engine/roadmaps/types.js'
+import { tableSettings } from '../../src/engine/roadmaps/builtins.js'
 import { NO_EDIT, type PageRef } from '../../src/engine/pages/tree.js'
 import { rolesFor, type Role } from './access.js'
 import { may, roleOf } from './db-decks.js'
@@ -19,6 +20,8 @@ export const isoDate = (d: string | Date | null | undefined): string | null => {
 
 type RoadmapRow = {
   id: string; workspace_id: string; name: string; prefix: string; fields: FieldDef[]; sprints: SprintRhythm | null; next_number: number; seq: string | number; role: Role
+  /** Null on a roadmap saved before tables, and `layout` until its first layout write: `tableSettings` fills them in. */
+  builtins: BuiltinId[] | null; layout: TableLayout | null; pivots: Pivot[] | null
 }
 
 type IssueRow = {
@@ -48,8 +51,12 @@ const toIssue = (r: IssueRow): Issue => ({
   deletedAt: r.deleted_at ? ms(r.deleted_at) : null,
 })
 
-const toRoadmap = (m: Omit<RoadmapRow, 'role'>): Roadmap =>
-  ({ id: m.id, workspaceId: m.workspace_id, name: m.name, prefix: m.prefix, fields: m.fields, sprints: m.sprints ?? null, nextNumber: m.next_number, seq: Number(m.seq) })
+export const toRoadmap = (m: Omit<RoadmapRow, 'role'>): Roadmap => ({
+  id: m.id, workspaceId: m.workspace_id, name: m.name, prefix: m.prefix, fields: m.fields, sprints: m.sprints ?? null, nextNumber: m.next_number, seq: Number(m.seq),
+  ...tableSettings(m, m.fields),
+})
+
+const ROADMAP_COLUMNS = `id, workspace_id, name, prefix, fields, sprints, next_number, seq, builtins, layout, pivots`
 
 const ISSUE_COLUMNS = `id, number, parent_id, sort_key, title, status, assignee, start_date, due_date, sprint, carried, fields, body_rev, seq, created_by, created_at, updated_at, deleted_at`
 
@@ -80,7 +87,7 @@ export function roadmapCalls(q: Q, tx: Tx): Pick<Db, Calls> {
 
   const readRoadmap = async (u: string, id: string, roles: ReturnType<typeof R>) => {
     const head = await q<RoadmapRow>(
-      `select id, workspace_id, name, prefix, fields, sprints, next_number, seq, ${roleOf('roadmaps', '$1')} as role
+      `select ${ROADMAP_COLUMNS}, ${roleOf('roadmaps', '$1')} as role
        from roadmaps where id = $2 and ${may('roadmaps', '$1', '$3')}`,
       [u, id, roles])
   return head[0] ?? null
@@ -90,7 +97,7 @@ export function roadmapCalls(q: Q, tx: Tx): Pick<Db, Calls> {
   const rollIfDue = async (id: string) => {
     await retrying(async () => {
       const head = (await q<Omit<RoadmapRow, 'role'>>(
-        `select id, workspace_id, name, prefix, fields, sprints, next_number, seq from roadmaps where id = $1`, [id]))[0]
+        `select ${ROADMAP_COLUMNS} from roadmaps where id = $1`, [id]))[0]
       if (!head) return 'gone'
       const roadmap = toRoadmap(head)
       const day = today()
@@ -229,9 +236,11 @@ export function roadmapCalls(q: Q, tx: Tx): Pick<Db, Calls> {
       const { roadmap } = state
       const tok = token()
       const stmts: [string, unknown[]][] = [[
-        `update roadmaps set name = $3, fields = $4::jsonb, next_number = $5, seq = $6, write_id = $10, sprints = $11::jsonb, updated_at = now()
+        `update roadmaps set name = $3, fields = $4::jsonb, next_number = $5, seq = $6, write_id = $10, sprints = $11::jsonb,
+           builtins = $12::jsonb, layout = $13::jsonb, pivots = $14::jsonb, updated_at = now()
          where id = $1 and seq = $2 and workspace_id = $7 and ${may('roadmaps', '$8', '$9')} returning seq`,
-        [id, read.readSeq, roadmap.name, JSON.stringify(roadmap.fields), roadmap.nextNumber, roadmap.seq, read.m.workspace_id, u, R('write'), tok, JSON.stringify(roadmap.sprints)],
+        [id, read.readSeq, roadmap.name, JSON.stringify(roadmap.fields), roadmap.nextNumber, roadmap.seq, read.m.workspace_id, u, R('write'), tok, JSON.stringify(roadmap.sprints),
+          JSON.stringify(roadmap.builtins), JSON.stringify(roadmap.layout), JSON.stringify(roadmap.pivots)],
       ]]
       for (const row of changed) {
         stmts.push(upsertIssue(row, id, tok))

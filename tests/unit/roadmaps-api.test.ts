@@ -284,3 +284,29 @@ describe('roadmaps API', () => {
     })
   })
 })
+
+describe('table ops through the server (header edits, new types, checkbox ticks)', () => {
+  it('keeps layout, built-ins, formats, the new field types and a ticked checkbox', async () => {
+    const { as } = world(), A = as(ann)
+    const ws = await A.ws()
+    expect((await A.roadmaps('POST', '', { id: 'rm_t', name: 'Investors', prefix: 'INV', workspaceId: ws, preset: 'investors' })).status).toBe(200)
+    const fields = [
+      { id: 'fld_cheque', name: 'Cheque', type: 'number', format: { kind: 'currency', symbol: '$' } },
+      { id: 'fld_site', name: 'Website', type: 'url' },
+      { id: 'fld_mail', name: 'Email', type: 'email' },
+      { id: 'fld_warm', name: 'Warm intro', type: 'checkbox' },
+    ]
+    expect((await A.roadmaps('POST', '?id=rm_t', { op: { op: 'roadmap', fields } })).status).toBe(200)
+    const layout = { columns: [{ id: 'fld_warm' }, { id: 'fld_cheque', width: 200 }, { id: 'fld_site' }, { id: 'fld_mail' }], title: 'Investor', keys: false }
+    expect((await A.roadmaps('POST', '?id=rm_t', { op: { op: 'roadmap', layout } })).status).toBe(200)
+    expect((await A.roadmaps('POST', '?id=rm_t', { op: { op: 'roadmap', builtins: ['status'] } })).status).toBe(200)
+    await A.roadmaps('POST', '?id=rm_t', { op: { op: 'create', issues: [{ id: 'i_1', parentId: null, title: 'Northwind' }] } })
+    expect((await A.roadmaps('POST', '?id=rm_t', { op: { op: 'set', ids: ['i_1'], props: { fields: { fld_warm: true, fld_cheque: 250000 } } } })).status).toBe(200)
+    const got = await json<{ roadmap: { fields: { id: string; format?: unknown }[]; layout: { title: string; columns: { id: string; width?: number }[] }; builtins: string[] }; issues: { fields: Record<string, unknown> }[] }>(A.roadmaps('GET', '?id=rm_t'))
+    expect(got.roadmap.fields.find((f) => f.id === 'fld_cheque')?.format).toEqual({ kind: 'currency', symbol: '$' })
+    expect(got.roadmap.layout.title).toBe('Investor')
+    expect(got.roadmap.layout.columns.find((c) => c.id === 'fld_cheque')?.width).toBe(200)
+    expect(got.roadmap.builtins).toEqual(['status'])
+    expect(got.issues[0].fields).toEqual({ fld_warm: true, fld_cheque: 250000 })
+  })
+})

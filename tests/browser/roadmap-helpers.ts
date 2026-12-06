@@ -21,17 +21,18 @@ export function signInRoadmapTests() {
   signInAsDev()
 }
 
-export async function openFreshRoadmap(page: import('@playwright/test').Page, { checkPrefix = false } = {}) {
+/** A new table from the Roadmap preset, empty. */
+export async function openFreshRoadmap(page: import('@playwright/test').Page) {
   await page.goto('/new')
   await page.getByRole('button', { name: /^(Show|Hide) the sidebar$/ }).waitFor()
   const show = page.getByRole('button', { name: 'Show the sidebar' })
   if (await show.isVisible()) await show.click()
   await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'New page' }).click()
-  await page.getByRole('menuitem', { name: 'New roadmap' }).click()
-  const dialog = page.getByRole('dialog', { name: 'New roadmap' })
+  await page.getByRole('menuitem', { name: 'New table' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New table' })
   await dialog.getByLabel('Name').fill('SME credit launch')
-  if (checkPrefix) await expect(dialog.getByLabel('Prefix')).toHaveValue('SCL')
-  await dialog.getByRole('button', { name: 'Create roadmap' }).click()
+  await dialog.getByRole('radio', { name: /^Roadmap/ }).click()
+  await dialog.getByRole('button', { name: 'Create table' }).click()
   await expect(page).toHaveURL(/\/r\/rm_[\w-]+$/)
   await expect(page.getByText(EMPTY)).toBeVisible()
 }
@@ -210,5 +211,50 @@ export async function seedSixIssues(
       localStorage.setItem(key, JSON.stringify(all))
     },
     { roadmapId: id, key: ROADMAPS_KEY, overrides: over },
+  )
+}
+
+/** A new table from a preset, by name; lands on its table. */
+export async function openFreshTable(page: import('@playwright/test').Page, preset: 'Blank' | 'Investor CRM', name = 'Seed round investors') {
+  await page.goto('/new')
+  await page.getByRole('button', { name: /^(Show|Hide) the sidebar$/ }).waitFor()
+  const show = page.getByRole('button', { name: 'Show the sidebar' })
+  if (await show.isVisible()) await show.click()
+  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'New page' }).click()
+  await page.getByRole('menuitem', { name: 'New table' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New table' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('radio', { name: new RegExp(`^${preset}`) }).click()
+  await dialog.getByRole('button', { name: 'Create table' }).click()
+  await expect(page).toHaveURL(/\/r\/rm_[\w-]+$/)
+}
+
+/** Twelve investors in an Investor CRM table, its preset's field ids; two have no stage. */
+export async function seedInvestors(page: import('@playwright/test').Page) {
+  const id = /\/r\/(rm_[\w-]+)/.exec(page.url())?.[1]
+  if (!id) throw new Error('Expected a table URL')
+  await page.evaluate(
+    ({ roadmapId, key }) => {
+      const now = Date.now()
+      const all = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, { issues: unknown[]; nextNumber: number; seq: number }>
+      const rm = all[roadmapId]
+      if (!rm) return
+      const rows: [string, string | null, number][] = [
+        ['Northwind Ventures', 'intro', 250000], ['Halcyon Capital', 'intro', 500000], ['Larch Partners', 'pitched', 750000],
+        ['Meridian Seed', 'pitched', 1000000], ['Copperleaf', 'dd', 1500000], ['Saltmarsh Fund', 'dd', 500000],
+        ['Brightwater', 'term_sheet', 2000000], ['Foxglove VC', 'committed', 1000000], ['Kestrel Angels', 'committed', 250000],
+        ['Ironbark', 'passed', 1250000], ['Quarry Hill', null, 750000], ['Juniper & Co', null, 300000],
+      ]
+      rm.issues = rows.map(([title, stage, cheque], i) => ({
+        id: `inv_${i + 1}`, number: i + 1, parentId: null, sortKey: `a${String(i).padStart(2, '0')}`, title, status: 'todo',
+        assignee: null, start: null, due: null, sprint: null, carried: 0,
+        fields: { ...(stage ? { fld_stage: stage } : {}), fld_cheque: cheque, fld_site: `https://${title.toLowerCase().replace(/[^a-z]+/g, '')}.example.com` },
+        bodyRev: 0, seq: 1, createdBy: 'local', createdAt: now, updatedAt: now, deletedAt: null, body: '', comments: [],
+      }))
+      rm.nextNumber = rows.length + 1
+      rm.seq = 1
+      localStorage.setItem(key, JSON.stringify(all))
+    },
+    { roadmapId: id, key: ROADMAPS_KEY },
   )
 }

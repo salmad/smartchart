@@ -49,7 +49,7 @@ test('checks tab, count, row opens filtered table', async ({ page }) => {
   await seedOverdueClean(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   const requests: string[] = []
   page.on('request', (r) => requests.push(r.url()))
 
@@ -64,7 +64,7 @@ test('checks tab, count, row opens filtered table', async ({ page }) => {
 
   const overdue = page.getByRole('button', { name: 'Overdue, 1 issues' })
   await overdue.click()
-  await expect(nav.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(nav.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('Late task')).toBeVisible()
   await expect(page.getByText('Clean task')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Overdue' })).toBeVisible()
@@ -79,7 +79,7 @@ test('checks layout keeps filter row and hides display', async ({ page }) => {
   await openFreshRoadmap(page)
   await seedOverdueClean(page)
   await page.reload()
-  await page.getByRole('navigation', { name: 'Roadmap views' }).getByRole('button', { name: /Checks/ }).click()
+  await page.getByRole('navigation', { name: 'Table views' }).getByRole('button', { name: /Checks/ }).click()
   await expect(page.getByRole('button', { name: 'Filter' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Display' })).toBeHidden()
 })

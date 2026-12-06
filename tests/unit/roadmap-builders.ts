@@ -1,6 +1,8 @@
 import { keyBetween } from '../../src/engine/pages/tree'
 import type { FieldDef, Issue, Roadmap, RoadmapState } from '../../src/engine/roadmaps/types'
 import type { OpCtx } from '../../src/engine/roadmaps/ops'
+import { defaultLayout } from '../../src/engine/roadmaps/builtins'
+import { BUILTIN_IDS } from '../../src/engine/roadmaps/types'
 
 const now = 1_700_000_000_000
 let lastSortKey: string | null = null
@@ -39,7 +41,9 @@ export function state(road: Partial<Roadmap> = {}, issues: Issue[] = []): Roadma
   return { roadmap: roadmap(road), issues }
 }
 
+/** A roadmap as every existing one reads back: all six built-ins on and the default layout for its fields. */
 export function roadmap(over: Partial<Roadmap> = {}): Roadmap {
+  const builtins = over.builtins ?? [...BUILTIN_IDS]
   return {
     id: 'rm_test',
     workspaceId: 'ws_test',
@@ -49,6 +53,9 @@ export function roadmap(over: Partial<Roadmap> = {}): Roadmap {
     nextNumber: 1,
     sprints: null,
     seq: 0,
+    builtins,
+    layout: defaultLayout(builtins, over.fields ?? []),
+    pivots: [],
     ...over,
   }
 }

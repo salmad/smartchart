@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { INSTRUCTIONS } from '../../src/engine/tools/instructions'
-import { docGuideText, guideText } from '../../src/engine/tools/guide-text'
+import { docGuideText, guideText, tableGuideText } from '../../src/engine/tools/guide-text'
 import { describe as card, MENU, OFFERED } from '../../src/engine/slides/schema'
 import { exampleFor } from '../../src/engine/agent/prompts'
 
@@ -11,6 +11,10 @@ describe('context budgets (tokens ≈ chars / 4)', () => {
   // A router only: each kind's steps live in its get_guide. Some clients cut instructions past 2,000 characters.
   it('instructions under 2,000 characters', () => expect(INSTRUCTIONS.length).toBeLessThan(2000))
   it('get_guide doc ≤ 1250', () => expect(tokens(docGuideText())).toBeLessThanOrEqual(1250))
+  // 501 for the roadmap guide on 2026-12-06; the table guide (2026-12-06, T022) also holds the value formats, row
+  // actions and field rules that moved out of the tool descriptions, which shrank by more than this grew.
+  // 957 on 2026-12-06 (T041): the Pivots section (write_pivot's shape and rules) stays here, not in the tool descriptions.
+  it('get_guide table ≤ 960', () => expect(tokens(tableGuideText())).toBeLessThanOrEqual(960))
   // 2000, plus about 260 for the slide steps that moved here from the instructions.
   it.each(['consulting', 'pitch'] as const)('get_guide %s ≤ 2260', (s) => expect(tokens(guideText(s))).toBeLessThanOrEqual(2260))
   // 660 for fifteen templates (450 for ten, 400 for seven): about 44 tokens each.

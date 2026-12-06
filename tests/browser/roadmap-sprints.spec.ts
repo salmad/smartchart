@@ -9,7 +9,7 @@ test('set up sprints, put an issue in the current sprint, and see it in the Spri
   await seedSixIssues(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Sprint' }).click()
   const sprint = page.getByRole('region', { name: 'Sprint' })
   await expect(sprint.getByText("Sprints aren't set up for this roadmap.")).toBeVisible()
@@ -19,7 +19,7 @@ test('set up sprints, put an issue in the current sprint, and see it in the Spri
   await expect(sprint.getByRole('heading', { name: /^Sprint 1 · / })).toBeVisible()
   await expect(sprint.getByText('Nothing left in Sprint 1.')).toBeVisible()
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   await page.getByText('France task A').click()
   const panel = page.getByRole('complementary', { name: 'Issue panel' })
   await panel.getByRole('button', { name: 'Sprint', exact: true }).click()
@@ -39,7 +39,7 @@ test('Add tasks picks open tasks from the Sprint view and puts them in the sprin
   await seedSixIssues(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Sprint' }).click()
   const sprint = page.getByRole('region', { name: 'Sprint' })
   await sprint.getByRole('button', { name: 'Set up sprints' }).click()

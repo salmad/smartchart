@@ -1,6 +1,6 @@
 import type { DragEvent, ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import type { FieldDef, Issue, MemberLite, Roadmap } from '@/engine/roadmaps/types'
+import type { Issue, MemberLite, Roadmap } from '@/engine/roadmaps/types'
 import type { TableRow } from '@/engine/roadmaps/view'
 import { keyOf } from '@/engine/roadmaps/fields'
 import { dateSpan, progress } from '@/engine/roadmaps/rollup'
@@ -16,7 +16,7 @@ import { StatusGlyph } from './StatusGlyph'
 import { Checkbox } from '../ui/checkbox'
 import { Input } from '../ui/input'
 import { shortDate } from './dates'
-import { columnWidth, progressColumn, titleColumn } from './issueTableView'
+import { colSpanOf, columnProps, plusColumn, progressColumn, titleColumn, type TableShape } from './issueTableView'
 import { cn } from '@/app/lib/utils'
 import type { ComposeDraft } from './useTableKeys'
 
@@ -54,13 +54,22 @@ function ProgressCell({ value, className }: { value: number | null; className?: 
 }
 
 interface ColProps {
-  fields: FieldDef[]
-  columns: string[]
+  shape: TableShape
+}
+
+/** The cells after the columns: the ＋ column's empty cell, then Progress. */
+function TailCells({ shape, progress }: { shape: TableShape; progress?: ReactNode }) {
+  return (
+    <>
+      {shape.plus && <td className={plusColumn} aria-hidden />}
+      {shape.progress && (progress ?? <td className={progressColumn} />)}
+    </>
+  )
 }
 
 interface GroupProps {
   row: Extract<TableRow, { kind: 'group' }>
-  colCount: number
+  shape: TableShape
   person?: boolean
   onToggle: (key: string, all: boolean) => void
 }
@@ -70,21 +79,23 @@ const groupCell = 'sticky z-10 h-9 border-b border-hair bg-panel p-0'
 const groupTop = ['top-[35px]', 'top-[71px]']
 
 /** A group's header: the fold, its name and count, its progress. The whole row folds it. */
-export function IssueGroupRow({ row, colCount, person, onToggle }: GroupProps) {
+export function IssueGroupRow({ row, shape, person, onToggle }: GroupProps) {
   const cell = cn(groupCell, groupTop[row.depth] ?? groupTop[0])
   return (
     <tr className="cursor-default" onClick={(e) => onToggle(row.key, e.altKey)}>
-      <td colSpan={colCount - 1} className={cell}>
+      <td colSpan={colSpanOf(shape) - (shape.progress ? 1 : 0)} className={cell}>
         <div className="sticky left-0 flex w-fit items-center whitespace-nowrap pl-3 pr-3">
           <GroupHeader label={row.label} count={row.count} person={person} empty={row.empty} open={row.open} depth={row.depth} onToggle={(all) => onToggle(row.key, all)} />
         </div>
       </td>
-      <ProgressCell value={row.progress} className={cell} />
+      {shape.progress && <ProgressCell value={row.progress} className={cell} />}
     </tr>
   )
 }
 
 interface ComposeProps extends ColProps {
+  /** Whether the table has Status, so the new row shows its glyph. */
+  status: boolean
   draft: ComposeDraft
   depth: number
   onTitle: (title: string) => void
@@ -92,31 +103,33 @@ interface ComposeProps extends ColProps {
 }
 
 /** A new issue being typed: a real row's columns, with the title still to come. */
-export function ComposeIssueRow({ draft, depth, fields, columns, onTitle, onCommit }: ComposeProps) {
+export function ComposeIssueRow({ draft, depth, shape, status, onTitle, onCommit }: ComposeProps) {
   return (
     <tr className={cn(rowTint, tinted, 'animate-in fade-in-0 duration-150 motion-reduce:animate-none')}>
       <td className={titleCell}>
         <div className={titleLine}>
           <span className={gutter} aria-hidden />
           <Indent depth={depth} />
-          <span className="grid h-6 w-11 shrink-0 place-items-center pl-5" aria-hidden>
-            <StatusGlyph status="todo" className="opacity-50" />
-          </span>
+          {status && (
+            <span className="grid h-6 w-11 shrink-0 place-items-center pl-5" aria-hidden>
+              <StatusGlyph status="todo" className="opacity-50" />
+            </span>
+          )}
           <Input
             autoFocus
             value={draft.title}
             onChange={(e) => onTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); onCommit() } }}
             className="ml-1.5 h-7 min-w-0 flex-1 rounded-none border-0 px-0 text-[13px] text-ink shadow-none placeholder:text-ink-3 focus-visible:ring-0 md:text-[13px]"
-            aria-label="New issue title"
-            placeholder="Issue title"
+            aria-label="New row title"
+            placeholder="Title"
           />
         </div>
       </td>
-      {columns.map((c) => (
-        <td key={c} className={columnWidth(c, fields)} />
+      {shape.columns.map((c) => (
+        <td key={c} {...columnProps(c, shape)} />
       ))}
-      <td className={progressColumn} />
+      <TailCells shape={shape} />
     </tr>
   )
 }
@@ -145,8 +158,9 @@ interface RowProps extends ColProps {
 }
 
 export function IssueDataRow({
-  row, roadmap, fields, columns, members, allIssues, today, canEdit, act, onToggleCollapse, focused, selected, onFocus, onOpen, onSelect, drag,
+  row, roadmap, shape, members, allIssues, today, canEdit, act, onToggleCollapse, focused, selected, onFocus, onOpen, onSelect, drag,
 }: RowProps) {
+  const { fields, columns } = shape
   const { issue, depth, dim, hasChildren, open } = row
   const late = !!issue.due && issue.due < today && issue.status !== 'done' && issue.status !== 'cancelled'
   // Under a group a parent shows only that group's part of its work.
@@ -221,20 +235,23 @@ export function IssueDataRow({
             >
               <ChevronRight className={cn('size-3.5 transition-transform duration-120', open && 'rotate-90')} strokeWidth={2} aria-hidden />
             </button>
-          ) : (
+          ) : roadmap.builtins.includes('subrows') ? (
             <span className="w-5 shrink-0" aria-hidden />
+          ) : null}
+          {roadmap.builtins.includes('status') && (
+            <span data-skip-select className="shrink-0">
+              <StatusCell status={issue.status} disabled={!canEdit} onPick={(status) => patch({ status })} />
+            </span>
           )}
-          <span data-skip-select className="shrink-0">
-            <StatusCell status={issue.status} disabled={!canEdit} onPick={(status) => patch({ status })} />
-          </span>
           <span className={cn('ml-1.5 truncate', hasChildren && 'font-medium')} title={issue.title}>{issue.title}</span>
-          <span className="ml-2 shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink-3">{keyOf(roadmap, issue)}</span>
+          {roadmap.layout.keys && <span className="ml-2 shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink-3">{keyOf(roadmap, issue)}</span>}
         </div>
       </td>
       {columns.map((col) => {
         const custom = fields.find((f) => f.id === col)
+        const props = (id: string) => { const p = columnProps(id, shape); return { ...p, className: cn(p.className, 'px-1.5') } }
         return (
-          <td key={col} className={cn(columnWidth(col, fields), 'px-1.5')} data-skip-select>
+          <td key={col} {...props(col)} data-skip-select>
             {col === 'assignee' ? (
               <PersonCell assignee={issue.assignee} members={members} disabled={!canEdit} onPick={(id) => patch({ assignee: id })} />
             ) : col === 'start' || col === 'due' ? (
@@ -247,7 +264,7 @@ export function IssueDataRow({
           </td>
         )
       })}
-      <ProgressCell value={hasChildren ? (row.part ? row.part.progress : progress(allIssues, issue.id)) : null} />
+      <TailCells shape={shape} progress={<ProgressCell value={hasChildren ? (row.part ? row.part.progress : progress(allIssues, issue.id)) : null} />} />
     </tr>
   )
 }

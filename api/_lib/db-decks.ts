@@ -4,6 +4,7 @@ import { KEEP, type Tree } from '../../src/engine/versions.js'
 import type { Slide } from '../../src/engine/types.js'
 import { rolesFor, type Action, type Role } from './access.js'
 import { appendKey, canAdd, canMove, CYCLE, descendants, NO_EDIT, NO_PAGE, slotKey, type PageNode, type PageRef } from '../../src/engine/pages/tree.js'
+import { preset } from '../../src/engine/roadmaps/presets.js'
 import { MAX_PAGES, shareToken, type Db, type DeckRow, type DeckSummary, type DocSummary, type PageSummary, type Presence, type PutResult, type Q } from './db.js'
 
 /** The caller `u` may take `action` on a row of `t` (decks or docs): a member with a role allowed it, or, on a deck
@@ -273,10 +274,11 @@ export function deckCalls(q: Q): Pick<Db, Calls> {
       const name = r.name.trim(), prefix = r.prefix.trim()
       if (!name) return 'Every roadmap needs a name.'
       if (!prefix) return 'Every roadmap needs a prefix.'
+      const p = preset(r.preset ?? 'roadmap')
       const ins = await q<{ id: string }>(
-        `insert into roadmaps (id, workspace_id, user_id, name, prefix, parent_kind, parent_id, sort_key) select $1, h.ws, $2, $3, $4, $5, $6, $7 from ${home('$8', '$2')} h
+        `insert into roadmaps (id, workspace_id, user_id, name, prefix, parent_kind, parent_id, sort_key, fields, builtins, layout) select $1, h.ws, $2, $3, $4, $5, $6, $7, $10::jsonb, $11::jsonb, $12::jsonb from ${home('$8', '$2')} h
          where h.ws is not null and ${editorIn('h.ws', '$2', '$9')} on conflict (id) do nothing returning id`,
-        [r.id, u, name, prefix, at.parent?.kind ?? null, at.parent?.id ?? null, at.key, at.ws, R('write')])
+        [r.id, u, name, prefix, at.parent?.kind ?? null, at.parent?.id ?? null, at.key, at.ws, R('write'), JSON.stringify(p.fields), JSON.stringify(p.builtins), JSON.stringify(p.layout)])
       return ins.length ? 'ok' : 'foreign'
     },
     deleteRoadmap: (u, id) => deleteTree(u, { kind: 'roadmap', id }),

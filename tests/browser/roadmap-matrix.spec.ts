@@ -21,9 +21,9 @@ async function configureMatrixDisplay(page: Page) {
 
 test('empty roadmap can open matrix layout', async ({ page }) => {
   await openFreshRoadmap(page)
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
-  await expect(page.getByRole('heading', { name: 'The matrix needs a field' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'The matrix needs a choice column' })).toBeVisible()
 })
 
 test('Display picks apply while Matrix is open', async ({ page }) => {
@@ -31,7 +31,7 @@ test('Display picks apply while Matrix is open', async ({ page }) => {
   await seedWorkedMatrix(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
   await page.getByRole('button', { name: 'Display' }).click()
   await pick(page, 'Columns', 'Country')
@@ -44,7 +44,7 @@ test('switches to Matrix and keeps settings after reload', async ({ page }) => {
   await seedSixIssues(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
   await expect(nav.getByRole('button', { name: 'Matrix' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('region', { name: 'Matrix' })).toBeVisible()
@@ -63,9 +63,9 @@ test('switches to Matrix and keeps settings after reload', async ({ page }) => {
   await expect(colPick).toHaveText('Country')
   await page.keyboard.press('Escape')
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   await expect(page.getByRole('region', { name: 'Matrix' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('worked tree shows country columns and opens from a cell', async ({ page }) => {
@@ -73,7 +73,7 @@ test('worked tree shows country columns and opens from a cell', async ({ page })
   await seedWorkedMatrix(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
   await configureMatrixDisplay(page)
 
@@ -93,7 +93,7 @@ test('blocked filter pivots the UK cell to Chase', async ({ page }) => {
   await seedWorkedMatrix(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
   await configureMatrixDisplay(page)
 
@@ -112,14 +112,14 @@ test('duplicate country row then set field shows it in the matrix', async ({ pag
   await seedWorkedMatrix(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
   await configureMatrixDisplay(page)
   const matrix = page.getByRole('region', { name: 'Matrix' })
   await expect(matrix.getByRole('columnheader', { name: 'UK' })).toBeVisible()
   await expect(matrix.getByRole('button', { name: 'Duplicate' })).toHaveCount(0)
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   const ukRow = page.locator('tr[data-issue-id="U-uk"]')
   await ukRow.getByLabel('Select Underwriting').check()
   await page.getByRole('button', { name: 'Duplicate' }).click()
@@ -142,12 +142,12 @@ test('Matrix opens already configured: the second choice field makes the columns
   await seedWorkedMatrix(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Matrix' }).click()
   const matrix = page.getByRole('region', { name: 'Matrix' })
   await expect(matrix.getByRole('columnheader', { name: 'UK' })).toBeVisible()
   await expect(matrix.getByRole('columnheader', { name: 'France' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'The matrix needs a field' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'The matrix needs a choice column' })).toHaveCount(0)
 })
 
 test('arrows move between cells and Enter opens the focused one', async ({ page }) => {
@@ -155,7 +155,7 @@ test('arrows move between cells and Enter opens the focused one', async ({ page 
   await seedWorkedMatrix(page)
   await page.reload()
 
-  await page.getByRole('navigation', { name: 'Roadmap views' }).getByRole('button', { name: 'Matrix' }).click()
+  await page.getByRole('navigation', { name: 'Table views' }).getByRole('button', { name: 'Matrix' }).click()
   const matrix = page.getByRole('region', { name: 'Matrix' })
   const first = matrix.locator('[data-matrix-cell]').first()
   await first.focus()

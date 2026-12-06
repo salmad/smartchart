@@ -38,7 +38,14 @@ export function FilterChip({ chip, fields, members, onPut }: Props) {
       {parts && values && property ? (
         <>
           <span className="whitespace-nowrap pl-2 pr-1 text-ink-3">{parts.on}</span>
-          <span className="whitespace-nowrap pr-0.5 text-ink-3">{parts.is ? 'is' : 'is not'}</span>
+          <button
+            type="button"
+            className={cn(PART, 'text-ink-3 hover:text-ink-2')}
+            aria-label={parts.is ? 'Change to is not' : 'Change to is'}
+            onClick={() => onPut({ ...chip, is: !parts.is } as Chip)}
+          >
+            {parts.is ? 'is' : 'is not'}
+          </button>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
               <button type="button" className={cn(PART, 'font-medium text-ink')} aria-label={`Change ${label}`}>

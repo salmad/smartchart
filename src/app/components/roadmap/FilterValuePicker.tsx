@@ -36,6 +36,8 @@ export function pickOptions(property: FilterProperty, members: MemberLite[]): Pi
         ]
       }
       if (property.def.type === 'person') return [...people, { value: null, label: emptyLabel(property.def.name) }]
+      // A ticked box stores true; unticked stores nothing.
+      if (property.def.type === 'checkbox') return [{ value: 'true', label: 'Ticked' }, { value: null, label: 'Not ticked' }]
       return []
     case 'dates':
       return []

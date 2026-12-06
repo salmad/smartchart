@@ -1,7 +1,21 @@
-import type { FieldDef, FieldType, Issue, Roadmap } from './types.js'
+import type { FieldDef, FieldType, FieldValue, Issue, Roadmap } from './types.js'
 import { MAX_FIELDS, MAX_OPTIONS } from './types.js'
 
-const FIELD_TYPES = new Set<FieldType>(['choice', 'text', 'number', 'date', 'person'])
+export const FIELD_TYPES = new Set<FieldType>(['choice', 'text', 'number', 'date', 'person', 'url', 'email', 'checkbox'])
+const FORMAT_KINDS = new Set(['plain', 'currency', 'percent'])
+
+/** A link: http or https, a host, no spaces. */
+export function isUrl(v: string): boolean {
+  if (/\s/.test(v)) return false
+  try {
+    const u = new URL(v)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname
+  } catch {
+    return false
+  }
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const isEmail = (v: string): boolean => EMAIL_RE.test(v)
 
 function normName(name: string): string {
   return name.trim().toLowerCase()
@@ -17,7 +31,7 @@ export function isIsoDate(s: string): boolean {
 }
 
 export function checkFieldDefs(defs: FieldDef[]): 'ok' | string {
-  if (defs.length > MAX_FIELDS) return `A roadmap has at most ${MAX_FIELDS} fields.`
+  if (defs.length > MAX_FIELDS) return `A table has at most ${MAX_FIELDS} fields.`
   const ids = new Set<string>()
   const names = new Set<string>()
   for (const def of defs) {
@@ -50,6 +64,15 @@ export function checkFieldDefs(defs: FieldDef[]): 'ok' | string {
     } else if (def.options?.length) {
       return `Only choice fields have options.`
     }
+    if (def.format !== undefined) {
+      if (def.type !== 'number') return 'Only number fields have a format.'
+      const f = def.format
+      if (!f || typeof f !== 'object' || !FORMAT_KINDS.has(f.kind)) return `“${name}” is formatted as plain, currency or percent.`
+      if (f.kind === 'currency' && (typeof f.symbol !== 'string' || !f.symbol.trim() || f.symbol.trim().length > 3)) {
+        return `“${name}” is currency: give its symbol (£, $, €).`
+      }
+      if (f.kind !== 'currency' && f.symbol !== undefined) return `Only currency takes a symbol; “${name}” is ${f.kind}.`
+    }
   }
   return 'ok'
 }
@@ -76,6 +99,15 @@ export function checkValue(def: FieldDef, v: unknown, members?: string[]): 'ok' 
       if (typeof v !== 'string' || !v.trim()) return `“${name}” must be a workspace member.`
       if (members && !members.includes(v)) return `“${name}” must be a workspace member.`
       return 'ok'
+    case 'url':
+      if (typeof v !== 'string' || !isUrl(v)) return `“${name}” must be a link starting http:// or https://.`
+      return 'ok'
+    case 'email':
+      if (typeof v !== 'string' || !isEmail(v)) return `“${name}” must be an email address.`
+      return 'ok'
+    case 'checkbox':
+      if (v !== true) return `“${name}” is ticked with true, or cleared with null.`
+      return 'ok'
     default:
       return `“${name}” has an unknown type.`
   }
@@ -92,7 +124,7 @@ export function checkValues(defs: FieldDef[], values: Record<string, unknown>, m
   return 'ok'
 }
 
-/** Validates only the keys present in `patch` (null means remove — not validated). */
+/** Validates only the keys present in `patch` (null means remove — not validated; false unticks a checkbox). */
 export function checkFieldPatch(
   defs: FieldDef[],
   patch: Record<string, unknown>,
@@ -103,6 +135,7 @@ export function checkFieldPatch(
     if (v === null) continue
     const def = byId.get(fieldId)
     if (!def) return 'No such field.'
+    if (v === false && def.type === 'checkbox') continue
     const r = checkValue(def, v, members)
     if (r !== 'ok') return r
   }
@@ -142,4 +175,50 @@ export function stripField(issues: Issue[], fieldId: string): Issue[] {
 
 export function keyOf(r: Roadmap, i: Pick<Issue, 'number'>): string {
   return `${r.prefix}-${i.number}`
+}
+
+const PLURAL: Partial<Record<FieldDef['type'], [one: string, many: string]>> = {
+  url: ['a link', 'links'],
+  email: ['an email address', 'email addresses'],
+  number: ['a number', 'numbers'],
+}
+const NOUN: Record<FieldDef['type'], string> = {
+  choice: 'choices', text: 'text', number: 'numbers', date: 'dates', person: 'people', url: 'links', email: 'email addresses', checkbox: 'checkboxes',
+}
+
+/** One value under a new type, or undefined when it would not survive (research R4). */
+function convertValue(from: FieldDef, to: FieldDef, v: FieldValue): FieldValue | undefined {
+  const text = from.type === 'choice' ? from.options?.find((o) => o.id === v)?.name : from.type === 'checkbox' ? (v === true ? 'Yes' : undefined) : String(v)
+  const textual = (t: FieldDef['type']) => t === 'text' || t === 'url' || t === 'email'
+  if (to.type === 'text' && (textual(from.type) || from.type === 'number' || from.type === 'choice' || from.type === 'checkbox')) return text
+  if ((to.type === 'url' || to.type === 'email') && textual(from.type)) return checkValue(to, v) === 'ok' ? v : undefined
+  if (to.type === 'number' && from.type === 'text' && typeof v === 'string') {
+    const n = Number(v.replace(/,/g, '').trim())
+    return v.trim() && Number.isFinite(n) ? n : undefined
+  }
+  return undefined
+}
+
+/** Values of a field whose type changed, converted where nothing is lost; otherwise a refusal with the count. Rows
+    with no value are untouched. Returns the rows that changed. */
+export function convertField(issues: Issue[], from: FieldDef, to: FieldDef): { rows: Issue[] } | { refused: string } {
+  const rows: Issue[] = []
+  let bad = 0
+  for (const i of issues) {
+    if (!(from.id in i.fields)) continue
+    const v = convertValue(from, to, i.fields[from.id])
+    if (v === undefined) bad++
+    else rows.push({ ...i, fields: { ...i.fields, [from.id]: v } })
+  }
+  if (!bad) return { rows }
+  const name = to.name.trim()
+  // A change that converts some values names what the rest are not; one that never converts says it can't.
+  const textual = from.type === 'text' || from.type === 'url' || from.type === 'email'
+  const w = (textual && (to.type === 'url' || to.type === 'email')) || (from.type === 'text' && to.type === 'number') ? PLURAL[to.type] : undefined
+  if (w) {
+    return bad === 1
+      ? { refused: `1 value in ${name} is not ${w[0]}. Change it first, or keep the type.` }
+      : { refused: `${bad} values in ${name} are not ${w[1]}. Change them first, or keep the type.` }
+  }
+  return { refused: `${bad} value${bad === 1 ? '' : 's'} in ${name} can't become ${NOUN[to.type]}. Clear ${bad === 1 ? 'it' : 'them'} first, or keep the type.` }
 }

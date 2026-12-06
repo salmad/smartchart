@@ -13,7 +13,8 @@ import { DeleteDeck } from '../DeleteDeck'
 import { MovePicker } from './MovePicker'
 import { Members } from './Members'
 import { NewDoc } from './NewDoc'
-import { NewRoadmap } from '../roadmap/NewRoadmap'
+import { NewTable } from '../roadmap/NewRoadmap'
+import type { PresetId } from '@/engine/roadmaps/presets'
 import { pathTo, type Row } from './flatten'
 import { PageTree as PageTreePanel } from './PageTree.tsx'
 import { usePageTree } from './usePageTree'
@@ -134,9 +135,9 @@ export function Sidebar({ ws, rows: actions, repos, open, busy, onOpenDeck, onNe
     const name = s ? starterDoc(s).title || s.label : BLANK_TITLE, text = s ? s.markdown.join('\n') : serializeDoc({ title: BLANK_TITLE, blocks: [] })
     if (wsId) actions.createDoc({ id: newDocId(), name, text, workspaceId: wsId, ...(making?.parent ? { parent: making.parent } : {}) })
   }
-  const createRoadmap = async (name: string, prefix: string) => {
+  const createRoadmap = async (name: string, prefix: string, preset: PresetId) => {
     const workspaceId = wsId ?? LOCAL_WORKSPACE
-    actions.createRoadmap({ id: newRoadmapId(), name, prefix, workspaceId, ...(makingRoadmap?.parent ? { parent: makingRoadmap.parent } : {}) })
+    actions.createRoadmap({ id: newRoadmapId(), name, prefix, preset, workspaceId, ...(makingRoadmap?.parent ? { parent: makingRoadmap.parent } : {}) })
   }
 
   return (
@@ -173,7 +174,7 @@ export function Sidebar({ ws, rows: actions, repos, open, busy, onOpenDeck, onNe
         }} />
       {actions.notice && <p role="alert" className="border-t border-line px-4 py-3 text-[12.5px] leading-[1.45] text-ink-2">{actions.notice}</p>}
       <NewDoc open={making !== null} onCreate={createDoc} onClose={() => setMaking(null)} />
-      <NewRoadmap open={makingRoadmap !== null} onCreate={createRoadmap} onClose={() => setMakingRoadmap(null)} />
+      <NewTable open={makingRoadmap !== null} onCreate={createRoadmap} onClose={() => setMakingRoadmap(null)} />
       {/* Leaving opens the most recently used workspace that is left. */}
       <Members workspace={members ? ws.current : null} repo={repos.workspaces} me={me} onClose={() => setMembers(false)}
         onLeft={() => { setMembers(false); void ws.reload().then(() => onNewDeck(null)) }} />

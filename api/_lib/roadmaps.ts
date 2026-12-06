@@ -6,10 +6,12 @@ import { parseDoc } from '../../src/engine/docs/parse.js'
 import { serializeDoc } from '../../src/engine/docs/serialize.js'
 import { NO_EDIT } from '../../src/engine/pages/tree.js'
 import type { RoadmapOp, IssueProps } from '../../src/engine/roadmaps/ops.js'
-import { STATUSES, PREFIX, type FieldDef, type FieldOption, type FieldType, type Status } from '../../src/engine/roadmaps/types.js'
+import { FIELD_TYPES } from '../../src/engine/roadmaps/fields.js'
+import { STATUSES, PREFIX, type BuiltinId, type FieldDef, type FieldOption, type FieldType, type NumberFormat, type Pivot, type Status, type TableLayout } from '../../src/engine/roadmaps/types.js'
 import type { Db } from './db.js'
 import { viewerIn } from './decks.js'
 import { movePage, parentOf, subpages } from './pages.js'
+import { isPresetId } from '../../src/engine/roadmaps/presets.js'
 
 const ID = /^[\w-]{1,64}$/
 const MAX_BYTES = 1_000_000
@@ -25,7 +27,6 @@ const refusedRoadmap = async (db: Db, userId: string, id: string) =>
 
 const str = (x: unknown) => (typeof x === 'string' ? x : undefined)
 const isStatus = (v: unknown): v is Status => typeof v === 'string' && (STATUSES as readonly string[]).includes(v)
-const FIELD_TYPES = new Set<FieldType>(['choice', 'text', 'number', 'date', 'person'])
 
 function fieldOption(v: unknown): FieldOption | null {
   const o = v && typeof v === 'object' ? v as { id?: unknown; name?: unknown; emoji?: unknown } : null
@@ -36,7 +37,7 @@ function fieldOption(v: unknown): FieldOption | null {
 }
 
 function fieldDef(v: unknown): FieldDef | null {
-  const o = v && typeof v === 'object' ? v as { id?: unknown; name?: unknown; type?: unknown; options?: unknown } : null
+  const o = v && typeof v === 'object' ? v as { id?: unknown; name?: unknown; type?: unknown; options?: unknown; format?: unknown } : null
   if (!o || typeof o.id !== 'string' || !ID.test(o.id) || typeof o.name !== 'string' || !o.name.trim()) return null
   if (typeof o.type !== 'string' || !FIELD_TYPES.has(o.type as FieldType)) return null
   const def: FieldDef = { id: o.id, name: o.name.trim().slice(0, 200), type: o.type as FieldType }
@@ -46,7 +47,26 @@ function fieldDef(v: unknown): FieldDef | null {
     if (options.length !== o.options.length) return null
     def.options = options
   }
+  // The shape only; the roadmap op says what a format may be.
+  if (o.format !== undefined) {
+    const f = o.format && typeof o.format === 'object' ? o.format as { kind?: unknown; symbol?: unknown } : null
+    if (!f || typeof f.kind !== 'string' || (f.symbol !== undefined && typeof f.symbol !== 'string')) return null
+    def.format = { kind: f.kind, ...(f.symbol !== undefined ? { symbol: f.symbol } : {}) } as NumberFormat
+  }
   return def
+}
+
+/** A table layout's shape; the roadmap op checks it against the columns that are on. */
+function tableLayout(v: unknown): TableLayout | null {
+  const o = v && typeof v === 'object' ? v as { columns?: unknown; title?: unknown; keys?: unknown } : null
+  if (!o || !Array.isArray(o.columns) || typeof o.title !== 'string' || typeof o.keys !== 'boolean') return null
+  const columns: TableLayout['columns'] = []
+  for (const c of o.columns) {
+    const x = c && typeof c === 'object' ? c as { id?: unknown; width?: unknown } : null
+    if (!x || typeof x.id !== 'string' || !ID.test(x.id) || (x.width !== undefined && typeof x.width !== 'number')) return null
+    columns.push({ id: x.id, ...(x.width !== undefined ? { width: x.width } : {}) })
+  }
+  return { columns, title: o.title, keys: o.keys }
 }
 
 function issueProps(v: unknown): IssueProps | null {
@@ -73,11 +93,11 @@ function issueProps(v: unknown): IssueProps | null {
   }
   if ('fields' in o) {
     if (!o.fields || typeof o.fields !== 'object' || Array.isArray(o.fields)) return null
-    const fields: Record<string, string | number | null> = {}
+    const fields: Record<string, string | number | boolean | null> = {}
     for (const [k, val] of Object.entries(o.fields as Record<string, unknown>)) {
       if (!ID.test(k)) return null
       if (val === null) fields[k] = null
-      else if (typeof val === 'string' || typeof val === 'number') fields[k] = val
+      else if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') fields[k] = val
       else return null
     }
     props.fields = fields
@@ -143,7 +163,7 @@ export function roadmapOp(v: unknown): RoadmapOp | null {
       return { op: o.op, ids }
     }
     case 'roadmap': {
-      const row: { op: 'roadmap'; name?: string; fields?: FieldDef[]; sprints?: { start: string; weeks: number } | null } = { op: 'roadmap' }
+      const row: Extract<RoadmapOp, { op: 'roadmap' }> = { op: 'roadmap' }
       if ('name' in o) {
         if (typeof (o as { name?: unknown }).name !== 'string') return null
         row.name = (o as { name: string }).name
@@ -164,7 +184,23 @@ export function roadmapOp(v: unknown): RoadmapOp | null {
           row.sprints = { start: r.start, weeks: r.weeks }
         }
       }
-      if (row.name === undefined && row.fields === undefined && row.sprints === undefined) return null
+      if ('builtins' in o) {
+        const builtins = (o as { builtins?: unknown }).builtins
+        if (!Array.isArray(builtins) || !builtins.every((b) => typeof b === 'string')) return null
+        row.builtins = builtins as BuiltinId[]
+      }
+      if ('layout' in o) {
+        const layout = tableLayout((o as { layout?: unknown }).layout)
+        if (!layout) return null
+        row.layout = layout
+      }
+      // Pivots are checked in full by applyOp (checkPivot); here only that they are a list of objects.
+      if ('pivots' in o) {
+        const pivots = (o as { pivots?: unknown }).pivots
+        if (!Array.isArray(pivots) || !pivots.every((p) => p && typeof p === 'object' && !Array.isArray(p))) return null
+        row.pivots = pivots as Pivot[]
+      }
+      if (row.name === undefined && row.fields === undefined && row.sprints === undefined && row.builtins === undefined && row.layout === undefined && row.pivots === undefined) return null
       return row
     }
     default:
@@ -237,7 +273,8 @@ export function roadmapsHandler(deps: { userFrom: UserFrom; db: () => Db | null 
       if (!o || !rid || !ID.test(rid) || !name || !prefix || !workspaceId || !ID.test(workspaceId) || parent === 'bad')
         return err(400, 'Bad roadmap.')
       if (!PREFIX.test(prefix.trim())) return err(400, 'Bad roadmap.')
-      const created = await db.createRoadmap(user.id, { id: rid, name: name.slice(0, 200), prefix: prefix.trim(), workspaceId, parent: parent ?? undefined })
+      if (o.preset !== undefined && !isPresetId(o.preset)) return err(400, 'Bad roadmap.')
+      const created = await db.createRoadmap(user.id, { id: rid, name: name.slice(0, 200), prefix: prefix.trim(), workspaceId, parent: parent ?? undefined, preset: isPresetId(o.preset) ? o.preset : undefined })
       if (created === 'ok') return Response.json({ ok: true })
       if (created === 'foreign') {
         if (!await db.getRoadmap(user.id, rid) && await viewerIn(db, user.id, workspaceId))

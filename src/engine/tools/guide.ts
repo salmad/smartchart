@@ -4,11 +4,11 @@ import { FIGURE_KINDS, type FigureKind } from "../docs/types.js";
 import { CALLOUT_FIELDS, DOC_LIMITS } from "../docs/validate.js";
 import { exampleFor } from "../agent/prompts.js";
 import type { Style, TemplateId } from "../types.js";
-import { docGuideText, guideText, roadmapGuideText } from "./guide-text.js";
+import { docGuideText, guideText, tableGuideText } from "./guide-text.js";
 import { READ, ToolError, tool } from "./types.js";
 
 const STYLE = { type: "string", enum: ["consulting", "pitch", "doc"], description: "The deck's style (get_deck shows it), or \"doc\" for writing docs." } as const;
-const GET_GUIDE_STYLE = { type: "string", enum: ["consulting", "pitch", "doc", "roadmap"], description: "The deck's style (get_deck shows it), \"doc\" for writing docs, or \"roadmap\" for a roadmap." } as const;
+const GET_GUIDE_STYLE = { type: "string", enum: ["consulting", "pitch", "doc", "table"], description: "The deck's style (get_deck shows it), \"doc\" for writing docs, or \"table\" for tables." } as const;
 const TEMPLATE = { type: "string", enum: [...OFFERED, "callout"], description: "A template id from list_templates (a figure kind, with style \"doc\")." } as const;
 const DOC_HEAD = ["title", "subtitle", "kicker", "talk"];
 
@@ -23,13 +23,13 @@ function docCard(kind: FigureKind): { card: unknown; example: unknown } {
 }
 
 export const guideTools = [
-  tool<{ style: Style | "doc" | "roadmap" }>({ name: "get_guide", title: "Writing guide", group: "guide", scope: "account", annotations: READ,
-    description: "The steps and rules for one kind of Occam page: \"consulting\" or \"pitch\" for a deck in that style (figures, starting plain, when to ask, slide JSON and patches), \"doc\" for docs (blocks, figures, captions, checks), \"roadmap\" for roadmaps (issues, fields, checks). Read it once per kind before your first write to it.",
+  tool<{ style: Style | "doc" | "table" }>({ name: "get_guide", title: "Writing guide", group: "guide", scope: "account", annotations: READ,
+    description: "The steps and rules for one kind of Occam page: \"consulting\" or \"pitch\" for a deck in that style (figures, starting plain, when to ask, slide JSON and patches), \"doc\" for docs (blocks, figures, captions, checks), \"table\" for tables (rows, values, fields). Read it once per kind before your first write to it.",
     input: { type: "object", additionalProperties: false, required: ["style"], properties: { style: GET_GUIDE_STYLE } },
     run: async (_ctx, { style }) => ({
       result: {
         style,
-        guide: style === "roadmap" ? roadmapGuideText() : style === "doc" ? docGuideText() : guideText(style as Style),
+        guide: style === "table" ? tableGuideText() : style === "doc" ? docGuideText() : guideText(style as Style),
       },
     }) }),
   tool<{ style: Style | "doc" }>({ name: "list_templates", title: "List templates", group: "guide", scope: "account", annotations: READ,

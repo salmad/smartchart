@@ -1,24 +1,18 @@
-import { ListFilter, Settings } from 'lucide-react'
-import { useRef, useState } from 'react'
-import type { Chip, ViewSettings } from '@/engine/roadmaps/view'
-import type { FieldDef, MemberLite } from '@/engine/roadmaps/types'
-import { liveChips } from '@/engine/roadmaps/view'
-import { cn } from '@/app/lib/utils'
-import { Toggle } from '../Toggle'
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
+import { useCallback } from 'react'
+import type { ViewSettings } from '@/engine/roadmaps/view'
+import type { MemberLite, Roadmap } from '@/engine/roadmaps/types'
+import { viewChoices } from '@/engine/roadmaps/view'
 import { DisplayMenu, groupByLabel } from './DisplayMenu'
-import { FilterAddMenu } from './FilterAddMenu'
-import { FilterChip } from './FilterChip'
+import { FilterChips } from './FilterChips'
 import { GanttControls } from './GanttControls'
 import { RoadmapSearch } from './RoadmapSearch'
-import { ToolButton } from './ToolButton'
+import type { ChipsChange } from './useFilterPut'
 
 type ViewChange = ViewSettings | ((prev: ViewSettings) => ViewSettings)
 
 interface Props {
-  fields: FieldDef[]
-  /** Whether the roadmap has sprints. */
-  sprints: boolean
+  /** The table: its fields, the built-ins that are on, and its shared column layout. */
+  table: Roadmap
   members: MemberLite[]
   today: string
   view: ViewSettings
@@ -27,69 +21,31 @@ interface Props {
   matchCount?: number
   onChange: (v: ViewChange) => void
   onToday: () => void
-  /** Roadmap settings: its state and how to open it. Absent for a viewer who cannot edit. */
-  settings?: { open: boolean; onOpen: () => void }
+  /** The view can't draw yet (it needs a built-in or a column): its own controls step back. */
+  waiting?: boolean
 }
 
 /** The one row under the bar, the same height on every view. Left: search, Filter and its chips. Right: the count, the Gantt's
-    scale and Today, Display, and the roadmap's settings. */
-export function FilterBar({ fields, sprints, members, today, view, issueCount, matchCount, onChange, onToday, settings }: Props) {
+    scale and Today, and Display. */
+export function FilterBar({ table, members, today, view, issueCount, matchCount, onChange, onToday, waiting }: Props) {
+  const fields = table.fields
   const group = view.layout === 'checks' || view.layout === 'sprint' ? null : groupByLabel(view, fields)
-  const [open, setOpen] = useState(false)
-  // A menu reopened mid-close keeps its component; a fresh key starts it at the first step.
-  const [menuKey, setMenuKey] = useState(0)
-  // Where the filter being ticked in the open menu sits among the chips, once its first value is ticked.
-  const slot = useRef<number | null>(null)
-  const putAt = (i: number, chip: Chip | null) =>
-    onChange((v) => ({ ...v, chips: chip ? v.chips.map((c, j) => (j === i ? chip : c)) : v.chips.filter((_, j) => j !== i) }))
-  const chips = view.chips.map((chip, i) => ({ live: liveChips(fields, [chip])[0], i })).filter((c): c is { live: Chip; i: number } => Boolean(c.live))
+  const onChips = useCallback<ChipsChange>((next) => onChange((v) => ({ ...v, chips: next(v.chips) })), [onChange])
 
   return (
-    <div role="toolbar" aria-label="Roadmap toolbar" className="flex h-11 flex-none items-center gap-3 border-b border-hair pl-3 pr-4">
+    <div role="toolbar" aria-label="Table toolbar" className="flex h-11 flex-none items-center gap-3 border-b border-hair pl-3 pr-4">
       {issueCount > 0 && view.layout !== 'checks' && (
         <RoadmapSearch value={view.search ?? ''} onChange={(search) => onChange((v) => ({ ...v, search }))} />
       )}
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-        {issueCount > 0 && (
-          <Popover open={open} onOpenChange={(next) => { if (next) { setMenuKey((k) => k + 1); slot.current = null } setOpen(next) }}>
-            <PopoverTrigger asChild>
-              <ToolButton className="flex-none">
-                <ListFilter strokeWidth={1.75} aria-hidden />
-                Filter
-              </ToolButton>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              sideOffset={8}
-              className={cn('w-[min(16rem,calc(100vw-1.5rem))] overflow-hidden p-0')}
-              aria-label="Add a filter"
-            >
-              <FilterAddMenu
-                key={menuKey}
-                fields={fields}
-                members={members}
-                today={today}
-                onAdd={(chip) => { onChange((v) => ({ ...v, chips: [...v.chips, chip] })); setOpen(false) }}
-                onPut={(chip) => {
-                  if (slot.current !== null) {
-                    putAt(slot.current, chip)
-                    if (!chip) slot.current = null
-                  } else if (chip) {
-                    slot.current = view.chips.length
-                    onChange((v) => ({ ...v, chips: [...v.chips, chip] }))
-                  }
-                }}
-              />
-            </PopoverContent>
-          </Popover>
-        )}
-        {chips.map(({ live, i }) => (
-          <FilterChip key={`${live.on}-${i}`} chip={live} fields={fields} members={members} onPut={(chip) => putAt(i, chip)} />
-        ))}
-        {chips.length > 1 && (
-          <ToolButton className="h-7 flex-none px-2 text-[12px]" onClick={() => onChange((v) => ({ ...v, chips: [] }))}>Clear all</ToolButton>
-        )}
-      </div>
+      <FilterChips
+        fields={fields}
+        offered={viewChoices(table).filters}
+        members={members}
+        today={today}
+        chips={view.chips}
+        onChips={onChips}
+        canAdd={issueCount > 0}
+      />
       <div className="flex flex-none items-center gap-1">
         {issueCount > 0 && (
           <p className="whitespace-nowrap px-2 text-[12px] tabular-nums text-ink-3">
@@ -97,11 +53,8 @@ export function FilterBar({ fields, sprints, members, today, view, issueCount, m
             {matchCount !== undefined && matchCount < issueCount ? `${matchCount} of ${issueCount}` : issueCount} {issueCount === 1 ? 'issue' : 'issues'}
           </p>
         )}
-        {view.layout === 'gantt' && <GanttControls scale={view.scale} onScale={(scale) => onChange((v) => ({ ...v, scale }))} onToday={onToday} />}
-        {view.layout !== 'checks' && view.layout !== 'sprint' && <DisplayMenu fields={fields} sprints={sprints} view={view} onChange={onChange} />}
-        {settings && (
-          <Toggle open={settings.open} onClick={settings.onOpen} label="Roadmap settings"><Settings className="size-[17px]" strokeWidth={1.75} /></Toggle>
-        )}
+        {view.layout === 'gantt' && !waiting && <GanttControls scale={view.scale} onScale={(scale) => onChange((v) => ({ ...v, scale }))} onToday={onToday} />}
+        {view.layout !== 'checks' && view.layout !== 'sprint' && !waiting && <DisplayMenu table={table} view={view} onChange={onChange} />}
       </div>
     </div>
   )

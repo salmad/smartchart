@@ -4,6 +4,7 @@ import { localPageRepo } from '@/app/pages'
 import { LOCAL_WORKSPACE } from '@/app/workspaces'
 import type { LoadedRoadmap } from '@/engine/roadmaps/types'
 import { localRoadmapRepo, remoteRoadmapRepo } from '@/app/roadmaps'
+import { roadmap } from './roadmap-builders'
 
 beforeEach(() => { vi.stubGlobal('indexedDB', new IDBFactory()); vi.stubGlobal('IDBKeyRange', IDBKeyRange) })
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules() })
@@ -11,7 +12,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.resetModules() })
 const mem = () => { const m: Record<string, string> = {}; return { getItem: (k: string) => m[k] ?? null, setItem: (k: string, v: string) => { m[k] = v }, m } }
 
 const sample = (id: string): LoadedRoadmap => ({
-  roadmap: { id, workspaceId: 'w1', name: 'Plan', prefix: 'PLN', fields: [], sprints: null, nextNumber: 1, seq: 0 },
+  roadmap: roadmap({ id, workspaceId: 'w1', name: 'Plan', prefix: 'PLN' }),
   issues: [],
   role: 'owner',
   members: [{ id: 'u1', name: 'Ann', email: 'ann@example.com' }],

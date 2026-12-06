@@ -2,7 +2,7 @@ import type { Style } from "../types.js";
 import { getAt } from "../slides/edit.js";
 import { openComments } from "../comments.js";
 import { deckLook, storylineRows } from "./doc.js";
-import { pageArg, pageSchema, type PageArg } from "./pages.js";
+import { pageArg, pageOut, pageSchema, type PageArg } from "./pages.js";
 import { IDEMPOTENT, READ, ToolError, WRITE, tool, type DeckDoc, type ToolContext } from "./types.js";
 
 const DECK_ID = { type: "string", description: "The deck id from list_decks or create_deck." } as const;
@@ -26,17 +26,20 @@ export function commentsView(doc: DeckDoc, slideId?: string): { comments?: { com
 
 export const deckTools = [
   tool<{ limit?: number; cursor?: number; workspaceId?: string }>({ name: "list_decks", title: "List decks", group: "decks", scope: "account", annotations: READ,
-    description: "A workspace's decks, newest first: id, name, style, number of slides, last change, whether a share link is on and parent (the page it sits under, a doc, a deck or a roadmap, or null at the top level). Start here, then open one with get_deck. Before your first slide write, read get_guide with the deck's style. Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
+    description: "A workspace's decks, newest first: id, name, style, number of slides, last change, whether a share link is on and parent (the page it sits under, a doc, a deck or a table, or null at the top level). Start here, then open one with get_deck. Before your first slide write, read get_guide with the deck's style. Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
     input: { type: "object", additionalProperties: false, properties: { limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: { type: "integer", minimum: 0 }, workspaceId: WORKSPACE_ID } },
-    run: async (ctx, { limit = 25, cursor = 0, workspaceId }) => ({ result: await ctx.port.listDecks(limit, cursor, workspaceId) }) }),
+    run: async (ctx, { limit = 25, cursor = 0, workspaceId }) => {
+      const got = await ctx.port.listDecks(limit, cursor, workspaceId);
+      return { result: { ...got, decks: got.decks.map((x) => ({ ...x, parent: x.parent && pageOut(x.parent) })) } };
+    } }),
 
   tool<{ style: Style; name?: string; workspaceId?: string; parent?: PageArg }>({ name: "create_deck", title: "Create a deck", group: "decks", scope: "create", annotations: WRITE,
-    description: "Start a new, empty deck. Style is consulting (action titles, dense evidence) or pitch (topic titles, big numbers) and is fixed once the deck has slides. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace; without it, at the top level. Returns the deck with its editor link: give it to the user so they can watch.",
+    description: "Start a new, empty deck. Style is consulting (action titles, dense evidence) or pitch (topic titles, big numbers) and is fixed once the deck has slides. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a table) it goes last under that page, in that page's workspace; without it, at the top level. Returns the deck with its editor link: give it to the user so they can watch.",
     input: { type: "object", additionalProperties: false, required: ["style"], properties: { style: STYLE, name: { type: "string" }, workspaceId: WORKSPACE_ID, parent: pageSchema("Put the deck under this page.") } },
     run: async (ctx, { style, name, workspaceId, parent }) => {
       const under = parent === undefined ? undefined : pageArg(parent, "parent");
       const doc = deckLook({ id: ctx.port.newDeckId(), name: name?.trim().slice(0, 200) || "Untitled deck", style, theme: ctx.userLook.theme, accent: ctx.userLook.accent, slides: [], comments: [] }, ctx.userLook);
-      return { result: { ...deckView(ctx, doc, 1), parent: under ?? null }, deck: doc, named: !!name, workspaceId, ...(under ? { parent: under } : {}), events: [{ slideId: null, what: "deck", paths: ["created"] }] };
+      return { result: { ...deckView(ctx, doc, 1), parent: under ? pageOut(under) : null }, deck: doc, named: !!name, workspaceId, ...(under ? { parent: under } : {}), events: [{ slideId: null, what: "deck", paths: ["created"] }] };
     } }),
 
   tool<{ deckId: string }>({ name: "get_deck", title: "Open a deck", group: "decks", scope: "deck", annotations: READ,

@@ -11,7 +11,8 @@ import { IssueDeleteDialog } from './IssueDeleteDialog'
 import { useSelection } from './useSelection'
 import { useRowDrag } from './useRowDrag'
 import { useTableKeys, type ComposeDraft } from './useTableKeys'
-import { liveColumns, personGroup, useGroupToggle, ROW_H, rowSlice, TableHead, visibleRows, VIRT } from './issueTableView'
+import { colSpanOf, liveColumns, personGroup, useGroupToggle, ROW_H, rowSlice, visibleRows, VIRT, type TableShape } from './issueTableView'
+import { TableHeader } from './TableHeader'
 import { newIssueId } from './issueIds'
 
 interface Props {
@@ -33,8 +34,17 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
   const all = useMemo(() => tableRows(state, view, today, names), [state, view, today, names])
   const filtersActive = filtering(view)
   const rows = useMemo(() => visibleRows(all), [all])
-  const columns = useMemo(() => liveColumns(view, state.roadmap.fields, state.roadmap.sprints !== null), [view, state.roadmap.fields, state.roadmap.sprints])
-  const colCount = columns.length + 2
+  const columns = useMemo(() => liveColumns(view, state.roadmap), [view, state.roadmap])
+  // A width being dragged shows live; the stored widths are the table's, shared by everyone.
+  const [liveWidth, setLiveWidth] = useState<{ id: string; width: number } | null>(null)
+  const shape = useMemo((): TableShape => {
+    const widths: Record<string, number> = {}
+    for (const c of state.roadmap.layout.columns) if (c.width !== undefined) widths[c.id] = c.width
+    if (liveWidth) widths[liveWidth.id] = liveWidth.width
+    const on = state.roadmap.builtins
+    return { fields: state.roadmap.fields, columns, widths, plus: canEdit, progress: on.includes('status') && on.includes('subrows') }
+  }, [state.roadmap, columns, liveWidth, canEdit])
+  const colCount = colSpanOf(shape)
   const liveIssues = useMemo(() => state.issues.filter((i) => i.deletedAt === null), [state.issues])
   const issueOrder = useMemo(
     // A parent shown under two groups is one issue: keys and selection step over it once.
@@ -62,11 +72,14 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
 
   const focusedIssue = focusId ? liveIssues.find((i) => i.id === focusId) ?? null : null
 
-  const startCompose = useCallback((asChild: boolean) => {
+  const nests = state.roadmap.builtins.includes('subrows')
+  const startCompose = useCallback((wantChild: boolean) => {
+    // With sub-rows off, Shift-C adds an ordinary row like C.
+    const asChild = wantChild && nests
     const parentId = asChild ? focusedIssue?.id ?? null : focusedIssue?.parentId ?? null
     const after = asChild ? undefined : focusedIssue?.id
     setCompose({ id: newIssueId(), parentId, after, title: '' })
-  }, [focusedIssue])
+  }, [focusedIssue, nests])
 
   useEffect(() => {
     if (newIssue > 0) setCompose({ id: newIssueId(), parentId: null, title: '' })
@@ -90,6 +103,7 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
 
   const drag = useRowDrag({
     issues: liveIssues,
+    nests,
     canEdit,
     act,
     onRefused,
@@ -131,14 +145,27 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
 
   const shared = {
     roadmap: state.roadmap,
-    fields: state.roadmap.fields,
-    columns,
+    shape,
     members,
     allIssues: liveIssues,
-    colCount,
     canEdit,
     act,
   }
+
+  const header = (
+    <TableHeader
+      table={state.roadmap}
+      shape={shape}
+      issues={state.issues}
+      members={members}
+      today={today}
+      view={view}
+      onView={onView}
+      canEdit={canEdit}
+      act={act}
+      onLiveWidth={(id, width) => setLiveWidth(width === undefined ? null : { id, width })}
+    />
+  )
 
   const bulkSet = (props: import('@/engine/roadmaps/ops').IssueProps) => {
     const ids = [...selection.selected]
@@ -189,10 +216,10 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
     return (
       <div className="overflow-x-auto px-4">
         <table className="w-full min-w-[640px] border-collapse text-left">
-          <TableHead columns={columns} fields={state.roadmap.fields} />
+          {header}
         </table>
         <p className="px-2 py-8 text-[13px] text-ink-3">
-          {filtersActive ? 'No issues match these filters.' : 'No issues yet. Press C or New issue to add the first.'}
+          {filtersActive ? 'No rows match these filters.' : 'No rows yet. Press C or New row to add the first.'}
         </p>
       </div>
     )
@@ -218,7 +245,7 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
       {said && <p role="status" className="border-b border-line bg-panel px-4 py-2 text-[12.5px] text-ink-2">{said}</p>}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto" onScroll={onScroll}>
         <table className="w-full min-w-[640px] border-collapse text-left">
-          <TableHead columns={columns} fields={state.roadmap.fields} />
+          {header}
           <tbody>
             {padTop > 0 && (
               <tr aria-hidden className="border-0">
@@ -255,6 +282,7 @@ export function IssueTable({ state, view, members, today, onView, canEdit, act, 
                 depth={composeDepth}
                 onTitle={(title) => setCompose({ ...compose, title })}
                 onCommit={commitCompose}
+                status={state.roadmap.builtins.includes('status')}
                 {...shared}
               />
             )}

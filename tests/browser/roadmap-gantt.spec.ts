@@ -9,7 +9,7 @@ test('switches to Gantt and keeps it after reload', async ({ page }) => {
   await seedSixIssues(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
   await expect(nav.getByRole('button', { name: 'Gantt' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('region', { name: 'Timeline' })).toBeVisible()
@@ -21,7 +21,7 @@ test('switches to Gantt and keeps it after reload', async ({ page }) => {
   await expect(nav.getByRole('button', { name: 'Gantt' })).toHaveAttribute('aria-pressed', 'true')
   await expect(scale.getByRole('button', { name: 'Quarter' })).toHaveAttribute('aria-pressed', 'true')
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   await expect(page.getByRole('columnheader', { name: 'Title' })).toBeVisible()
 })
 
@@ -46,7 +46,7 @@ test('draws bars, a bracket, a milestone and alert labels', async ({ page }) => 
   })
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
   const timeline = page.getByRole('region', { name: 'Timeline' })
   await expect(timeline).toBeVisible()
@@ -72,7 +72,7 @@ test('draws bars, a bracket, a milestone and alert labels', async ({ page }) => 
   await expect(lane('i_done')).toHaveCount(0)
   await expect(lane('i_blk')).toHaveCount(0)
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   await expect(page.getByText('Shipped piece')).toHaveCount(0)
 
   await nav.getByRole('button', { name: 'Gantt' }).click()
@@ -149,14 +149,14 @@ test('drags a bar, its end, and a click still opens', async ({ page }) => {
   })
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
   const lane = (id: string) => page.getByRole('region', { name: 'Timeline' }).locator(`[data-issue="${id}"]`)
   await lane('i_fr_b').waitFor()
 
   await dragOnLane(page, 'i_fr_b', 60)
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   const row = page.locator('tr', { hasText: 'France task B' })
   await expect(row.getByRole('button', { name: 'Start date: 2026-12-11' })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Due date: 2026-12-20' })).toBeVisible()
@@ -164,7 +164,7 @@ test('drags a bar, its end, and a click still opens', async ({ page }) => {
   await nav.getByRole('button', { name: 'Gantt' }).click()
   await dragOnLane(page, 'i_fr_b', -30, 'right')
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   await expect(row.getByRole('button', { name: 'Start date: 2026-12-11' })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Due date: 2026-12-15' })).toBeVisible()
 
@@ -195,7 +195,7 @@ test('drags a bar, its end, and a click still opens', async ({ page }) => {
 
   await dragOnLane(page, 'i_fr_b', 12)
   await expect(lane('i_fr_b')).toContainText('17 Dec')
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   await expect(row.getByRole('button', { name: 'Start date: 2026-12-17' })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Due date: 2026-12-17' })).toBeVisible()
   await expect(page.getByText(/offline|couldn't be reached|server can't be reached|Couldn’t save/i)).toBeVisible({
@@ -213,7 +213,7 @@ test('drops a dateless issue onto the timeline', async ({ page }) => {
   })
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
   const timeline = page.getByRole('region', { name: 'Timeline' })
 
@@ -236,7 +236,7 @@ test('drops a dateless issue onto the timeline', async ({ page }) => {
 
   await listRow.dragTo(lane, { targetPosition: dropInLane })
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   const row = page.locator('tr', { hasText: 'France task B' })
   await expect(row.getByRole('button', { name: 'Start date: 2026-12-07' })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Due date: 2026-12-20' })).toBeVisible()
@@ -249,7 +249,7 @@ test('clicks a dateless lane to set dates', async ({ page }) => {
   })
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
   const timeline = page.getByRole('region', { name: 'Timeline' })
   const lane = timeline.locator('[data-issue="i_fr_b"]')
@@ -266,7 +266,7 @@ test('clicks a dateless lane to set dates', async ({ page }) => {
   await lane.click({ position: clickInLane })
   await expect(lane).toHaveAttribute('data-mark', 'bar')
 
-  await nav.getByRole('button', { name: 'List' }).click()
+  await nav.getByRole('button', { name: 'Table' }).click()
   const row = page.locator('tr', { hasText: 'France task B' })
   await expect(row.getByRole('button', { name: 'Start date: 2026-12-07' })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Due date: 2026-12-20' })).toBeVisible()
@@ -287,7 +287,7 @@ test('apple-bar 1440 gantt scales', async ({ page }) => {
   })
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
   await page.getByRole('button', { name: 'Hide the sidebar' }).click()
   const scale = page.getByRole('group', { name: 'Scale' })
@@ -304,14 +304,14 @@ test('New issue works from the Gantt: a title row at the end of the list, then t
   await seedSixIssues(page)
   await page.reload()
 
-  const nav = page.getByRole('navigation', { name: 'Roadmap views' })
+  const nav = page.getByRole('navigation', { name: 'Table views' })
   await nav.getByRole('button', { name: 'Gantt' }).click()
-  await page.getByRole('button', { name: 'New issue' }).click()
-  const title = page.getByLabel('New issue title')
+  await page.getByRole('button', { name: 'New row' }).click()
+  const title = page.getByLabel('New row title')
   await expect(title).toBeFocused()
   await title.fill('Launch review')
   await title.press('Enter')
-  await expect(page.getByLabel('New issue title')).toHaveCount(0)
+  await expect(page.getByLabel('New row title')).toHaveCount(0)
   await expect(page.getByText('Launch review')).toBeVisible()
   await expect(page.locator('[data-list-issue]', { hasText: 'Launch review' }).getByText('No dates')).toHaveCount(0)
 })

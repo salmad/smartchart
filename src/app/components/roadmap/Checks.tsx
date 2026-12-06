@@ -1,5 +1,5 @@
 import { ArrowUpFromLine, Ban, CalendarOff, Check, ChevronRight, Clock, Hourglass, ListTree, UserRound, type LucideIcon } from 'lucide-react'
-import { ALARM_CHECKS, CHECK_COPY, CHECK_IDS, type CheckCard, type CheckId, type CheckReport } from '@/engine/roadmaps/checks'
+import { ALARM_CHECKS, CHECK_COPY, type CheckCard, type CheckId, type CheckReport } from '@/engine/roadmaps/checks'
 import { cn } from '@/app/lib/utils'
 
 interface Props {
@@ -23,7 +23,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** The roadmap's health as a list: what is wrong first, what is merely incomplete next, and what passes on one quiet
     line. A row opens the table filtered to its issues. */
 export function Checks({ report, hasIssues, onOpen }: Props) {
-  const cards = CHECK_IDS.map((id) => report.cards.find((c) => c.id === id) ?? { id, count: 0, issueIds: [] })
+  // Only the checks this table can run: one whose built-ins are off is neither passing nor failing.
+  const cards = report.cards
   const failing = cards.filter((c) => c.count > 0)
   const alarms = failing.filter((c) => ALARM_CHECKS.includes(c.id))
   const advisory = failing.filter((c) => !ALARM_CHECKS.includes(c.id))

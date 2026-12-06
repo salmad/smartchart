@@ -27,7 +27,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": true,
       "title": "List workspaces",
     },
-    "description": "The workspaces the user belongs to, most recently used first, with their role in each (owner, editor, viewer; a viewer can only read). Decks, docs and roadmaps live in a workspace; the list and create calls use the first one unless given a workspaceId.",
+    "description": "The workspaces the user belongs to, most recently used first, with their role in each (owner, editor, viewer; a viewer can only read). Decks, docs and tables live in a workspace; the list and create calls use the first one unless given a workspaceId.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -44,17 +44,17 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": true,
       "title": "Writing guide",
     },
-    "description": "The steps and rules for one kind of Occam page: "consulting" or "pitch" for a deck in that style (figures, starting plain, when to ask, slide JSON and patches), "doc" for docs (blocks, figures, captions, checks), "roadmap" for roadmaps (issues, fields, checks). Read it once per kind before your first write to it.",
+    "description": "The steps and rules for one kind of Occam page: "consulting" or "pitch" for a deck in that style (figures, starting plain, when to ask, slide JSON and patches), "doc" for docs (blocks, figures, captions, checks), "table" for tables (rows, values, fields). Read it once per kind before your first write to it.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "style": {
-          "description": "The deck's style (get_deck shows it), "doc" for writing docs, or "roadmap" for a roadmap.",
+          "description": "The deck's style (get_deck shows it), "doc" for writing docs, or "table" for tables.",
           "enum": [
             "consulting",
             "pitch",
             "doc",
-            "roadmap",
+            "table",
           ],
           "type": "string",
         },
@@ -158,7 +158,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": true,
       "title": "List decks",
     },
-    "description": "A workspace's decks, newest first: id, name, style, number of slides, last change, whether a share link is on and parent (the page it sits under, a doc, a deck or a roadmap, or null at the top level). Start here, then open one with get_deck. Before your first slide write, read get_guide with the deck's style. Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
+    "description": "A workspace's decks, newest first: id, name, style, number of slides, last change, whether a share link is on and parent (the page it sits under, a doc, a deck or a table, or null at the top level). Start here, then open one with get_deck. Before your first slide write, read get_guide with the deck's style. Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -189,7 +189,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": false,
       "title": "Create a deck",
     },
-    "description": "Start a new, empty deck. Style is consulting (action titles, dense evidence) or pitch (topic titles, big numbers) and is fixed once the deck has slides. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace; without it, at the top level. Returns the deck with its editor link: give it to the user so they can watch.",
+    "description": "Start a new, empty deck. Style is consulting (action titles, dense evidence) or pitch (topic titles, big numbers) and is fixed once the deck has slides. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a table) it goes last under that page, in that page's workspace; without it, at the top level. Returns the deck with its editor link: give it to the user so they can watch.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -201,14 +201,13 @@ exports[`registry > the three views agree (published contract: only additions al
           "description": "Put the deck under this page.",
           "properties": {
             "id": {
-              "description": "The docId, deckId or roadmap id.",
               "type": "string",
             },
             "kind": {
               "enum": [
                 "doc",
                 "deck",
-                "roadmap",
+                "table",
               ],
               "type": "string",
             },
@@ -779,7 +778,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": true,
       "title": "List docs",
     },
-    "description": "A workspace's docs, newest first: id, name, last change and parent (the page it sits under, a doc, a deck or a roadmap, or null at the top level). Open one with get_doc. Before your first doc write, read get_guide with style "doc". Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
+    "description": "A workspace's docs, newest first: id, name, last change and parent (the page it sits under, a doc, a deck or a table, or null at the top level). Open one with get_doc. Before your first doc write, read get_guide with style "doc". Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -810,7 +809,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": false,
       "title": "Create a doc",
     },
-    "description": "Start a new doc: a title (it is the doc's name) and an optional subtitle. With markdown, the whole doc in one call: everything after the title. Without it the doc starts empty. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace; without it, at the top level. Returns the doc with its editor link: give it to the user so they can watch. Then add or change sections and figures with create_block. Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider; a | pipe | table becomes a table figure (change it with update_block). Occam adds [[focus]] for the one phrase to look at.",
+    "description": "Start a new doc: a title (it is the doc's name) and an optional subtitle. With markdown, the whole doc in one call: everything after the title. Without it the doc starts empty. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a table) it goes last under that page, in that page's workspace; without it, at the top level. Returns the doc with its editor link: give it to the user so they can watch. Then add or change sections and figures with create_block. Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider; a | pipe | table becomes a table figure (change it with update_block). Occam adds [[focus]] for the one phrase to look at.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -823,14 +822,13 @@ exports[`registry > the three views agree (published contract: only additions al
           "description": "Put the doc under this page.",
           "properties": {
             "id": {
-              "description": "The docId, deckId or roadmap id.",
               "type": "string",
             },
             "kind": {
               "enum": [
                 "doc",
                 "deck",
-                "roadmap",
+                "table",
               ],
               "type": "string",
             },
@@ -1360,9 +1358,9 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
-      "title": "List roadmaps",
+      "title": "List tables",
     },
-    "description": "A workspace's roadmaps, newest first: id, name, prefix, last change and parent (the page it sits under, a doc, a deck or a roadmap, or null at the top level). Open one with get_roadmap. Before your first roadmap write, read get_guide with style "roadmap". Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
+    "description": "A workspace's tables (CRMs, trackers, roadmaps), newest first. Read get_guide("table") before your first table write.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -1375,15 +1373,15 @@ exports[`registry > the three views agree (published contract: only additions al
           "minimum": 1,
           "type": "integer",
         },
-        "workspaceId": {
-          "description": "A workspaceId from list_workspaces. Leave it out for the workspace the user opened most recently.",
+        "workspace": {
+          "description": "A workspaceId from list_workspaces; leave it out for the one the user opened last.",
           "type": "string",
         },
       },
       "type": "object",
     },
-    "name": "list_roadmaps",
-    "title": "List roadmaps",
+    "name": "list_tables",
+    "title": "List tables",
   },
   {
     "annotations": {
@@ -1391,9 +1389,9 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": false,
-      "title": "Create a roadmap",
+      "title": "Create a table",
     },
-    "description": "Start a new roadmap: a name, an issue key prefix (2–6 uppercase letters or digits, starting with a letter), and the user's own words for why. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace. Returns the roadmap id and editor link: give it to the user so they can watch.",
+    "description": "Start a table from a preset: blank, roadmap or investors (a CRM). Give the user links.edit.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -1402,17 +1400,16 @@ exports[`registry > the three views agree (published contract: only additions al
         },
         "parent": {
           "additionalProperties": false,
-          "description": "Put the roadmap under this page.",
+          "description": "Put the table under this page.",
           "properties": {
             "id": {
-              "description": "The docId, deckId or roadmap id.",
               "type": "string",
             },
             "kind": {
               "enum": [
                 "doc",
                 "deck",
-                "roadmap",
+                "table",
               ],
               "type": "string",
             },
@@ -1423,26 +1420,31 @@ exports[`registry > the three views agree (published contract: only additions al
           ],
           "type": "object",
         },
-        "prefix": {
+        "preset": {
+          "enum": [
+            "blank",
+            "roadmap",
+            "investors",
+          ],
           "type": "string",
         },
         "request": {
           "type": "string",
         },
-        "workspaceId": {
-          "description": "A workspaceId from list_workspaces. Leave it out for the workspace the user opened most recently.",
+        "workspace": {
+          "description": "A workspaceId from list_workspaces; leave it out for the one the user opened last.",
           "type": "string",
         },
       },
       "required": [
         "name",
-        "prefix",
+        "preset",
         "request",
       ],
       "type": "object",
     },
-    "name": "create_roadmap",
-    "title": "Create a roadmap",
+    "name": "create_table",
+    "title": "Create a table",
   },
   {
     "annotations": {
@@ -1450,24 +1452,24 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
-      "title": "Open a roadmap",
+      "title": "Open a table",
     },
-    "description": "A roadmap's name, prefix, custom field definitions, sprint rhythm (sprints: first day and weeks, or null) and the current sprint (number, first and last day), editor link, and every live issue (id, key, title, status, assignee, dates, sprint, parent, sort order, field values and check ids). Issues are in tree order. Does not include issue bodies, comments or members. Before your first roadmap write, read get_guide with style "roadmap".",
+    "description": "A table's columns (built-ins and fields with their options and formats), pivots, sprints and row count. Rows come from list_rows.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
-        "roadmapId": {
-          "description": "The roadmap id from list_roadmaps or create_roadmap.",
+        "table": {
+          "description": "The table id from list_tables or create_table.",
           "type": "string",
         },
       },
       "required": [
-        "roadmapId",
+        "table",
       ],
       "type": "object",
     },
-    "name": "get_roadmap",
-    "title": "Open a roadmap",
+    "name": "get_table",
+    "title": "Open a table",
   },
   {
     "annotations": {
@@ -1475,200 +1477,37 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
-      "title": "List issues",
+      "title": "List rows",
     },
-    "description": "Live issues that match every chip, in tree order (not dimmed ancestors). Chips AND. Pass an empty chips array for all live issues. Optional limit (default 100, max 200) and cursor (default 0) page the matches.",
+    "description": "Rows in table order, with the values of the columns that are on. filter: { column: value or [values] }.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
-        "chips": {
-          "items": {
-            "oneOf": [
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "is": {
-                    "type": "boolean",
-                  },
-                  "on": {
-                    "enum": [
-                      "status",
-                    ],
-                    "type": "string",
-                  },
-                  "values": {
-                    "items": {
-                      "enum": [
-                        "backlog",
-                        "todo",
-                        "in_progress",
-                        "blocked",
-                        "done",
-                        "cancelled",
-                      ],
-                      "type": "string",
-                    },
-                    "type": "array",
-                  },
-                },
-                "required": [
-                  "on",
-                  "is",
-                  "values",
-                ],
-                "type": "object",
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "is": {
-                    "type": "boolean",
-                  },
-                  "on": {
-                    "enum": [
-                      "assignee",
-                    ],
-                    "type": "string",
-                  },
-                  "values": {
-                    "items": {
-                      "oneOf": [
-                        {
-                          "type": "string",
-                        },
-                        {
-                          "type": "null",
-                        },
-                      ],
-                    },
-                    "type": "array",
-                  },
-                },
-                "required": [
-                  "on",
-                  "is",
-                  "values",
-                ],
-                "type": "object",
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "field": {
-                    "type": "string",
-                  },
-                  "is": {
-                    "type": "boolean",
-                  },
-                  "on": {
-                    "enum": [
-                      "field",
-                    ],
-                    "type": "string",
-                  },
-                  "values": {
-                    "items": {
-                      "oneOf": [
-                        {
-                          "type": "string",
-                        },
-                        {
-                          "type": "null",
-                        },
-                      ],
-                    },
-                    "type": "array",
-                  },
-                },
-                "required": [
-                  "on",
-                  "field",
-                  "is",
-                  "values",
-                ],
-                "type": "object",
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "date": {
-                    "type": "string",
-                  },
-                  "on": {
-                    "enum": [
-                      "dates",
-                    ],
-                    "type": "string",
-                  },
-                  "when": {
-                    "enum": [
-                      "overdue",
-                      "before",
-                      "after",
-                    ],
-                    "type": "string",
-                  },
-                },
-                "required": [
-                  "on",
-                  "when",
-                ],
-                "type": "object",
-              },
-              {
-                "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "enum": [
-                      "no_dates",
-                      "overdue",
-                      "blocked",
-                      "no_assignee",
-                      "long",
-                      "outside_parent",
-                      "done_open",
-                    ],
-                    "type": "string",
-                  },
-                  "on": {
-                    "enum": [
-                      "check",
-                    ],
-                    "type": "string",
-                  },
-                },
-                "required": [
-                  "on",
-                  "id",
-                ],
-                "type": "object",
-              },
-            ],
-          },
-          "type": "array",
-        },
         "cursor": {
           "minimum": 0,
           "type": "integer",
+        },
+        "filter": {
+          "additionalProperties": true,
+          "type": "object",
         },
         "limit": {
           "maximum": 200,
           "minimum": 1,
           "type": "integer",
         },
-        "roadmapId": {
-          "description": "The roadmap id from list_roadmaps or create_roadmap.",
+        "table": {
+          "description": "The table id from list_tables or create_table.",
           "type": "string",
         },
       },
       "required": [
-        "roadmapId",
-        "chips",
+        "table",
       ],
       "type": "object",
     },
-    "name": "list_issues",
-    "title": "List issues",
+    "name": "list_rows",
+    "title": "List rows",
   },
   {
     "annotations": {
@@ -1676,69 +1515,65 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
-      "title": "Open an issue",
+      "title": "Open a row",
     },
-    "description": "One issue: the same fields as get_roadmap, plus body (its description as Markdown) and bodyRev (pass it to write_issue_body), comments, and its activity (events oldest first). Soft-deleted issues still open when they exist; checks is empty and deletedAt is set.",
+    "description": "One row with its text (Markdown) and rev, comments and activity.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
-        "issueId": {
-          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
+        "row": {
+          "description": "A row key (INV-3) or id.",
           "type": "string",
         },
-        "roadmapId": {
-          "description": "The roadmap id from list_roadmaps or create_roadmap.",
+        "table": {
+          "description": "The table id from list_tables or create_table.",
           "type": "string",
         },
       },
       "required": [
-        "roadmapId",
-        "issueId",
+        "table",
+        "row",
       ],
       "type": "object",
     },
-    "name": "get_issue",
-    "title": "Open an issue",
+    "name": "get_row",
+    "title": "Open a row",
   },
   {
     "annotations": {
-      "destructiveHint": false,
+      "destructiveHint": true,
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": false,
-      "title": "Create issues",
+      "title": "Write rows",
     },
-    "description": "Add one or more issues in a single transaction. Each item needs a unique ref (your key for this call), a title, and optionally status, assignee, start, due, sprint (any date inside the sprint), field values, and parent (an existing issue id or key, or another item's ref). Sub-issues do not inherit field values unless you set them. Returns created refs with issue ids and keys.",
+    "description": "Create, update, move, delete or restore rows. Each row is written on its own; refused rows come back with the reason.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
-        "issues": {
+        "action": {
+          "enum": [
+            "create",
+            "update",
+            "move",
+            "delete",
+            "restore",
+          ],
+          "type": "string",
+        },
+        "request": {
+          "description": "The user's own words.",
+          "type": "string",
+        },
+        "rows": {
           "items": {
             "additionalProperties": false,
             "properties": {
-              "assignee": {
-                "oneOf": [
-                  {
-                    "type": "string",
-                  },
-                  {
-                    "type": "null",
-                  },
-                ],
+              "after": {
+                "type": "string",
               },
-              "due": {
-                "oneOf": [
-                  {
-                    "type": "string",
-                  },
-                  {
-                    "type": "null",
-                  },
-                ],
-              },
-              "fields": {
-                "additionalProperties": true,
-                "type": "object",
+              "before": {
+                "type": "string",
               },
               "parent": {
                 "oneOf": [
@@ -1753,216 +1588,36 @@ exports[`registry > the three views agree (published contract: only additions al
               "ref": {
                 "type": "string",
               },
-              "sprint": {
-                "description": "Any date inside the sprint; it is stored as the sprint's first day. Null takes the issue out of its sprint. Set it only when the user asks.",
-                "oneOf": [
-                  {
-                    "type": "string",
-                  },
-                  {
-                    "type": "null",
-                  },
-                ],
-              },
-              "start": {
-                "oneOf": [
-                  {
-                    "type": "string",
-                  },
-                  {
-                    "type": "null",
-                  },
-                ],
-              },
-              "status": {
-                "enum": [
-                  "backlog",
-                  "todo",
-                  "in_progress",
-                  "blocked",
-                  "done",
-                  "cancelled",
-                ],
+              "row": {
                 "type": "string",
               },
               "title": {
                 "type": "string",
               },
+              "values": {
+                "additionalProperties": true,
+                "type": "object",
+              },
             },
-            "required": [
-              "ref",
-              "title",
-            ],
             "type": "object",
           },
           "type": "array",
         },
-        "request": {
-          "type": "string",
-        },
-        "roadmapId": {
+        "table": {
+          "description": "The table id from list_tables or create_table.",
           "type": "string",
         },
       },
       "required": [
-        "roadmapId",
-        "issues",
+        "table",
+        "action",
+        "rows",
         "request",
       ],
       "type": "object",
     },
-    "name": "create_issues",
-    "title": "Create issues",
-  },
-  {
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false,
-      "title": "Update an issue",
-    },
-    "description": "Change paths on one live issue: title, status, assignee, start, due, sprint (any date inside the sprint, or null), or fields.<fieldId>. Body is not a path on this tool. Parent and order go through move_issue. Pass the user's own words as request. Refused paths return the same sentences as the editor.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {
-        "issueId": {
-          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
-          "type": "string",
-        },
-        "request": {
-          "type": "string",
-        },
-        "roadmapId": {
-          "type": "string",
-        },
-        "set": {
-          "additionalProperties": true,
-          "type": "object",
-        },
-      },
-      "required": [
-        "roadmapId",
-        "issueId",
-        "set",
-        "request",
-      ],
-      "type": "object",
-    },
-    "name": "update_issue",
-    "title": "Update an issue",
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": false,
-      "title": "Move an issue",
-    },
-    "description": "Change an issue's parent and position among siblings. parentId is the new parent (null for a root). At most one of before or after names a sibling to order beside; with neither, the issue goes last under that parent. Pass the user's own words as request.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {
-        "after": {
-          "type": "string",
-        },
-        "before": {
-          "type": "string",
-        },
-        "issueId": {
-          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
-          "type": "string",
-        },
-        "parentId": {
-          "oneOf": [
-            {
-              "type": "string",
-            },
-            {
-              "type": "null",
-            },
-          ],
-        },
-        "request": {
-          "type": "string",
-        },
-        "roadmapId": {
-          "type": "string",
-        },
-      },
-      "required": [
-        "roadmapId",
-        "parentId",
-        "issueId",
-        "request",
-      ],
-      "type": "object",
-    },
-    "name": "move_issue",
-    "title": "Move an issue",
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": true,
-      "openWorldHint": false,
-      "readOnlyHint": true,
-      "title": "List changes",
-    },
-    "description": "Roadmap activity since a date: every issue event at or after since, oldest first. since is YYYY-MM-DD (UTC midnight) or a full ISO-8601 timestamp.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {
-        "roadmapId": {
-          "description": "The roadmap id from list_roadmaps or create_roadmap.",
-          "type": "string",
-        },
-        "since": {
-          "type": "string",
-        },
-      },
-      "required": [
-        "roadmapId",
-        "since",
-      ],
-      "type": "object",
-    },
-    "name": "list_changes",
-    "title": "List changes",
-  },
-  {
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false,
-      "title": "Delete an issue",
-    },
-    "description": "Soft-delete an issue and its sub-issues in one step. Returns how many rows were removed. Pass the user's own words as request.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {
-        "issueId": {
-          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
-          "type": "string",
-        },
-        "request": {
-          "type": "string",
-        },
-        "roadmapId": {
-          "type": "string",
-        },
-      },
-      "required": [
-        "roadmapId",
-        "issueId",
-        "request",
-      ],
-      "type": "object",
-    },
-    "name": "delete_issue",
-    "title": "Delete an issue",
+    "name": "write_rows",
+    "title": "Write rows",
   },
   {
     "annotations": {
@@ -1970,12 +1625,18 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": false,
-      "title": "Define roadmap fields",
+      "title": "Change a table",
     },
-    "description": "Replace the ordered list of custom field definitions on a roadmap. Removing a field strips its values from every issue in the same write. Pass the user's own words as request.",
+    "description": "Rename the table, replace its fields (the full list, in order), switch built-ins, order columns, or set sprints.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
+        "builtins": {
+          "items": {
+            "type": "string",
+          },
+          "type": "array",
+        },
         "fields": {
           "items": {
             "additionalProperties": true,
@@ -1983,39 +1644,29 @@ exports[`registry > the three views agree (published contract: only additions al
           },
           "type": "array",
         },
+        "layout": {
+          "additionalProperties": false,
+          "properties": {
+            "columns": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "keys": {
+              "type": "boolean",
+            },
+            "title": {
+              "type": "string",
+            },
+          },
+          "type": "object",
+        },
+        "name": {
+          "type": "string",
+        },
         "request": {
-          "type": "string",
-        },
-        "roadmapId": {
-          "type": "string",
-        },
-      },
-      "required": [
-        "roadmapId",
-        "fields",
-        "request",
-      ],
-      "type": "object",
-    },
-    "name": "set_fields",
-    "title": "Define roadmap fields",
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false,
-      "title": "Set the sprint rhythm",
-    },
-    "description": "Set how a roadmap's sprints repeat: the first day (YYYY-MM-DD) and the length in weeks (1 to 8). Sprints are numbered from the first day and the current one follows today's date. Null turns sprints off (issues keep their sprint dates). Changing the rhythm renumbers sprints. Do it only when the user asks, and pass their own words as request.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {
-        "request": {
-          "type": "string",
-        },
-        "roadmapId": {
+          "description": "The user's own words.",
           "type": "string",
         },
         "sprints": {
@@ -2043,16 +1694,19 @@ exports[`registry > the three views agree (published contract: only additions al
             },
           ],
         },
+        "table": {
+          "description": "The table id from list_tables or create_table.",
+          "type": "string",
+        },
       },
       "required": [
-        "roadmapId",
-        "sprints",
+        "table",
         "request",
       ],
       "type": "object",
     },
-    "name": "set_sprints",
-    "title": "Set the sprint rhythm",
+    "name": "set_table",
+    "title": "Change a table",
   },
   {
     "annotations": {
@@ -2060,71 +1714,26 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": false,
-      "title": "Write an issue's description",
+      "title": "Write a row's text",
     },
-    "description": "Replace an issue's description with Markdown. No front matter; the issue's title is its title. Pass baseRev from get_issue's bodyRev; if someone changed it since, the write is refused and you read it again. Put a doc's link here to tie the doc to the issue. Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider; a | pipe | table becomes a table figure (change it with update_block). Occam adds [[focus]] for the one phrase to look at.",
+    "description": "Replace a row's text, from get_row's rev. Markdown: **bold**, *italic*, [words](https://…); a bare https:// link shows as a pill; ## section, ### subsection, - or 1. lists, > quote, --- divider; a | pipe | table becomes a table figure (change it with update_block). Occam adds [[focus]] for the one phrase to look at.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
-        "baseRev": {
-          "description": "get_issue's bodyRev.",
+        "request": {
+          "description": "The user's own words.",
+          "type": "string",
+        },
+        "rev": {
           "minimum": 0,
           "type": "integer",
         },
-        "issueId": {
-          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
+        "row": {
+          "description": "A row key (INV-3) or id.",
           "type": "string",
         },
-        "markdown": {
-          "type": "string",
-        },
-        "request": {
-          "description": "The user's own words.",
-          "type": "string",
-        },
-        "roadmapId": {
-          "description": "The roadmap id from list_roadmaps or create_roadmap.",
-          "type": "string",
-        },
-      },
-      "required": [
-        "roadmapId",
-        "issueId",
-        "markdown",
-        "baseRev",
-        "request",
-      ],
-      "type": "object",
-    },
-    "name": "write_issue_body",
-    "title": "Write an issue's description",
-  },
-  {
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": false,
-      "readOnlyHint": false,
-      "title": "Comment on an issue",
-    },
-    "description": "Add a comment to an issue, as the user, or a reply with replyTo (a comment id from get_issue). Plain text, at most 1000 characters. Returns the new comment.",
-    "inputSchema": {
-      "additionalProperties": false,
-      "properties": {
-        "issueId": {
-          "description": "An issue id or its key (SME-11), from get_roadmap or list_issues.",
-          "type": "string",
-        },
-        "replyTo": {
-          "description": "A comment id from get_issue.",
-          "type": "string",
-        },
-        "request": {
-          "description": "The user's own words.",
-          "type": "string",
-        },
-        "roadmapId": {
-          "description": "The roadmap id from list_roadmaps or create_roadmap.",
+        "table": {
+          "description": "The table id from list_tables or create_table.",
           "type": "string",
         },
         "text": {
@@ -2132,15 +1741,267 @@ exports[`registry > the three views agree (published contract: only additions al
         },
       },
       "required": [
-        "roadmapId",
-        "issueId",
+        "table",
+        "row",
+        "text",
+        "rev",
+        "request",
+      ],
+      "type": "object",
+    },
+    "name": "write_row_text",
+    "title": "Write a row's text",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Comment on a row",
+    },
+    "description": "Comment on a row as the user, or reply with replyTo (a comment id from get_row).",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "replyTo": {
+          "type": "string",
+        },
+        "request": {
+          "description": "The user's own words.",
+          "type": "string",
+        },
+        "row": {
+          "description": "A row key (INV-3) or id.",
+          "type": "string",
+        },
+        "table": {
+          "description": "The table id from list_tables or create_table.",
+          "type": "string",
+        },
+        "text": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "table",
+        "row",
         "text",
         "request",
       ],
       "type": "object",
     },
-    "name": "add_issue_comment",
-    "title": "Comment on an issue",
+    "name": "add_row_comment",
+    "title": "Comment on a row",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Write a pivot",
+    },
+    "description": "Create, update or delete a Pivot: a named summary of a table (rows, optional split, value, filters, form). Returns its result.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "enum": [
+            "create",
+            "update",
+            "delete",
+          ],
+          "type": "string",
+        },
+        "pivot": {
+          "additionalProperties": false,
+          "properties": {
+            "exclude": {
+              "additionalProperties": true,
+              "type": "object",
+            },
+            "filter": {
+              "additionalProperties": true,
+              "type": "object",
+            },
+            "form": {
+              "enum": [
+                "table",
+                "chart",
+                "number",
+              ],
+              "type": "string",
+            },
+            "id": {
+              "type": "string",
+            },
+            "name": {
+              "type": "string",
+            },
+            "rows": {
+              "oneOf": [
+                {
+                  "type": "null",
+                },
+                {
+                  "type": "string",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bucket": {
+                      "enum": [
+                        "week",
+                        "month",
+                        "quarter",
+                      ],
+                      "type": "string",
+                    },
+                    "column": {
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "column",
+                  ],
+                  "type": "object",
+                },
+              ],
+            },
+            "split": {
+              "oneOf": [
+                {
+                  "type": "null",
+                },
+                {
+                  "type": "string",
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bucket": {
+                      "enum": [
+                        "week",
+                        "month",
+                        "quarter",
+                      ],
+                      "type": "string",
+                    },
+                    "column": {
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "column",
+                  ],
+                  "type": "object",
+                },
+              ],
+            },
+            "value": {
+              "additionalProperties": false,
+              "properties": {
+                "column": {
+                  "type": "string",
+                },
+                "op": {
+                  "enum": [
+                    "count",
+                    "sum",
+                    "avg",
+                    "min",
+                    "max",
+                  ],
+                  "type": "string",
+                },
+              },
+              "required": [
+                "op",
+              ],
+              "type": "object",
+            },
+          },
+          "type": "object",
+        },
+        "request": {
+          "description": "The user's own words.",
+          "type": "string",
+        },
+        "table": {
+          "description": "The table id from list_tables or create_table.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "table",
+        "action",
+        "pivot",
+        "request",
+      ],
+      "type": "object",
+    },
+    "name": "write_pivot",
+    "title": "Write a pivot",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Open a pivot",
+    },
+    "description": "A Pivot's definition and its current result as a table, or \`broken\` with the reason.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "pivot": {
+          "description": "A pivot id or name from get_table.",
+          "type": "string",
+        },
+        "table": {
+          "description": "The table id from list_tables or create_table.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "table",
+        "pivot",
+      ],
+      "type": "object",
+    },
+    "name": "get_pivot",
+    "title": "Open a pivot",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "List changes",
+    },
+    "description": "What changed in a table since a date (YYYY-MM-DD or ISO time), oldest first.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "since": {
+          "type": "string",
+        },
+        "table": {
+          "description": "The table id from list_tables or create_table.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "table",
+        "since",
+      ],
+      "type": "object",
+    },
+    "name": "list_changes",
+    "title": "List changes",
   },
   {
     "annotations": {
@@ -2150,7 +2011,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": false,
       "title": "Move a page",
     },
-    "description": "Move a doc, a deck or a roadmap to another place in the workspace tree: under a parent (a doc, a deck or a roadmap), or to the top level with parent null. It goes last among that parent's subpages unless before or after names one of them (a sibling under the same parent). Its own subpages move with it. Both pages must be in the same workspace. A move is not a version: it changes where the page sits, not what it says. list_docs, list_decks and list_roadmaps show each page's parent.",
+    "description": "Move a doc, a deck or a table to another place in the workspace tree: under a parent (a doc, a deck or a table), or to the top level with parent null. It goes last among that parent's subpages unless before or after names one of them (a sibling under the same parent). Its own subpages move with it. Both pages must be in the same workspace. A move is not a version: it changes where the page sits, not what it says. list_docs, list_decks and list_tables show each page's parent.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -2159,14 +2020,13 @@ exports[`registry > the three views agree (published contract: only additions al
           "description": "Put it just after this sibling.",
           "properties": {
             "id": {
-              "description": "The docId, deckId or roadmap id.",
               "type": "string",
             },
             "kind": {
               "enum": [
                 "doc",
                 "deck",
-                "roadmap",
+                "table",
               ],
               "type": "string",
             },
@@ -2182,14 +2042,13 @@ exports[`registry > the three views agree (published contract: only additions al
           "description": "Put it just before this sibling.",
           "properties": {
             "id": {
-              "description": "The docId, deckId or roadmap id.",
               "type": "string",
             },
             "kind": {
               "enum": [
                 "doc",
                 "deck",
-                "roadmap",
+                "table",
               ],
               "type": "string",
             },
@@ -2205,14 +2064,13 @@ exports[`registry > the three views agree (published contract: only additions al
           "description": "The page to move.",
           "properties": {
             "id": {
-              "description": "The docId, deckId or roadmap id.",
               "type": "string",
             },
             "kind": {
               "enum": [
                 "doc",
                 "deck",
-                "roadmap",
+                "table",
               ],
               "type": "string",
             },
@@ -2231,14 +2089,13 @@ exports[`registry > the three views agree (published contract: only additions al
               "description": "The page it goes under.",
               "properties": {
                 "id": {
-                  "description": "The docId, deckId or roadmap id.",
                   "type": "string",
                 },
                 "kind": {
                   "enum": [
                     "doc",
                     "deck",
-                    "roadmap",
+                    "table",
                   ],
                   "type": "string",
                 },

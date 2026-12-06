@@ -54,7 +54,7 @@ export function IssueDetailView({ issue, roadmap, fields, issues, members, detai
         repo={repo}
         onSaved={(bodyRev, body) => onDetail({ bodyRev, body })}
       />
-      <SubIssues parent={issue} roadmap={roadmap} issues={issues} members={members} canEdit={canEdit} act={act} onOpen={onOpenIssue} />
+      {roadmap.builtins.includes('subrows') && <SubIssues parent={issue} roadmap={roadmap} issues={issues} members={members} canEdit={canEdit} act={act} onOpen={onOpenIssue} />}
       <IssueActivity
         issue={issue}
         events={detail?.events ?? []}

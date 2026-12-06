@@ -6,6 +6,8 @@ import { CellButton } from './CellButton'
 import { CellMenu } from './CellMenu'
 import { DateCell } from './DateCell'
 import { PersonCell } from './PersonCell'
+import { CheckboxCell } from './CheckboxCell'
+import { TypedCell } from './TypedCell'
 
 interface Props {
   field: FieldDef
@@ -17,7 +19,7 @@ interface Props {
   onPick: (v: FieldValue | null) => void
 }
 
-/** A custom field's value, edited the way its type asks: a picker, a calendar, or typing in place. */
+/** A custom field's value, edited the way its type asks: a picker, a calendar, a tick, or typing in place. */
 export function FieldCell({ field, value, members, disabled, placeholder, onPick }: Props) {
   const text = value === undefined ? '' : String(value)
   if (field.type === 'person') {
@@ -26,23 +28,26 @@ export function FieldCell({ field, value, members, disabled, placeholder, onPick
   if (field.type === 'date') {
     return <DateCell value={text || null} label={field.name} disabled={disabled} placeholder={placeholder} onPick={onPick} />
   }
-  if (field.type === 'number' || field.type === 'text') {
-    const number = field.type === 'number'
+  if (field.type === 'checkbox') {
+    return <CheckboxCell label={field.name} ticked={value === true} disabled={disabled} onPick={onPick} />
+  }
+  if (field.type === 'number' || field.type === 'url' || field.type === 'email') {
+    return <TypedCell field={field} value={value} disabled={disabled} placeholder={placeholder} onPick={onPick} />
+  }
+  if (field.type === 'text') {
     return (
       <Input
-        type={number ? 'number' : 'text'}
+        type="text"
         disabled={disabled}
         value={text}
         onChange={(e) => {
           const t = e.target.value
-          if (number) onPick(t === '' ? null : Number(t))
-          else onPick(t.trim() === '' ? null : t)
+          onPick(t.trim() === '' ? null : t)
         }}
         placeholder={placeholder ?? (disabled ? undefined : '+')}
         aria-label={field.name}
         className={cn(
           'h-7 rounded-md border-0 px-1.5 text-[13px] text-ink-2 shadow-none transition-colors duration-120 hover:bg-raise focus-visible:bg-raise disabled:cursor-default disabled:opacity-100 disabled:hover:bg-transparent md:text-[13px]',
-          number && 'tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
           placeholder ? 'placeholder:text-ink-3' : 'placeholder:text-transparent focus-visible:placeholder:text-ink-3 group-hover:placeholder:text-ink-3',
         )}
       />

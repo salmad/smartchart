@@ -1,6 +1,6 @@
 import type { IssueIndex } from './index.js'
 import { buildIndex } from './index.js'
-import type { Issue, Status } from './types.js'
+import type { BuiltinId, Issue, Status } from './types.js'
 import type { Chip } from './view.js'
 
 export const CHECK_IDS = [
@@ -14,6 +14,21 @@ export const CHECK_IDS = [
 ] as const
 
 export type CheckId = (typeof CHECK_IDS)[number]
+
+/** The built-ins each check reads; a check runs only when all of them are on. */
+const CHECK_NEEDS: Record<CheckId, readonly BuiltinId[]> = {
+  no_dates: ['status', 'start', 'due'],
+  // Overdue means not done by its due date, so it reads the status too.
+  overdue: ['status', 'due'],
+  blocked: ['status'],
+  no_assignee: ['status', 'assignee'],
+  long: ['start', 'due'],
+  outside_parent: ['subrows', 'start', 'due'],
+  done_open: ['status', 'subrows'],
+}
+
+/** The checks a table with these built-ins can run. */
+export const checksOn = (builtins: readonly BuiltinId[]): CheckId[] => CHECK_IDS.filter((id) => CHECK_NEEDS[id].every((b) => builtins.includes(b)))
 
 /** Checks that mean something is wrong. The rest are advisory: the plan is merely incomplete. */
 export const ALARM_CHECKS: readonly CheckId[] = ['overdue', 'blocked', 'outside_parent', 'done_open']
@@ -171,7 +186,7 @@ function treeOrder(ids: string[], idx: IssueIndex): string[] {
 
 export function runChecks(
   issues: readonly Issue[],
-  opts: { today: string; chips?: readonly Chip[] },
+  opts: { today: string; chips?: readonly Chip[]; builtins: readonly BuiltinId[] },
 ): CheckReport {
   const live = issues.filter((i) => i.deletedAt === null)
   const idx = buildIndex(live)
@@ -181,7 +196,7 @@ export function runChecks(
   const failing = (id: CheckId) => filtered.filter((i) => issueFailsCheck(id, i, idx, opts.today)).map((i) => i.id)
 
   const distinct = new Set<string>()
-  const cards: CheckCard[] = CHECK_IDS.map((id) => {
+  const cards: CheckCard[] = checksOn(opts.builtins).map((id) => {
     const issueIds = treeOrder(failing(id), idx)
     if (ALARM_CHECKS.includes(id)) for (const i of issueIds) distinct.add(i)
     return { id, issueIds, count: issueIds.length }

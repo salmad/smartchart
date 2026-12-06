@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { FileText, GanttChart, Plus, Presentation } from 'lucide-react'
+import { FileText, Table2, Plus, Presentation } from 'lucide-react'
 import { keyOf, type PageKind, type PageRef, type PageSummary } from '@/engine/pages/tree'
 import { MENU_ICON } from '../menu'
 import { Button } from '../ui/button'
@@ -100,7 +100,7 @@ export function PageTree({ rows, failed, canWrite, busy, onOpen, onAhead, onTogg
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-[150px]">
               <DropdownMenuItem onSelect={() => onNew('doc', null)}><FileText {...MENU_ICON} />New doc</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onNew('roadmap', null)}><GanttChart {...MENU_ICON} />New roadmap</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onNew('roadmap', null)}><Table2 {...MENU_ICON} />New table</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => onNew('deck', null)}><Presentation {...MENU_ICON} />New deck</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

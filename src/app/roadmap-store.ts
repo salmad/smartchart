@@ -1,5 +1,6 @@
 /* One roadmap in memory: paints from the kept copy, merges polls, and applies each write at once with pending ops on top. */
 import { applyOp, type RoadmapOp } from '@/engine/roadmaps/ops'
+import { tableSettings } from '@/engine/roadmaps/builtins'
 import type { Issue, LoadedRoadmap, MemberLite, Roadmap, RoadmapState, Role } from '@/engine/roadmaps/types'
 import type { OpCtx } from '@/engine/roadmaps/ops'
 import { ordered } from './optimistic'
@@ -19,7 +20,8 @@ export interface RoadmapView {
 
 /** Rows saved or served before sprints existed lack the keys; every issue and roadmap enters the store through these. */
 const issueIn = (i: Issue): Issue => ({ ...i, sprint: i.sprint ?? null, carried: i.carried ?? 0 })
-const roadmapIn = (r: Roadmap): Roadmap => ({ ...r, sprints: r.sprints ?? null })
+// A server not yet on tables (mid-deploy) sends no built-ins, layout or pivots.
+const roadmapIn = (r: Roadmap): Roadmap => ({ ...r, sprints: r.sprints ?? null, ...tableSettings(r, r.fields) })
 
 export function roadmapStore(repo: RoadmapRepo, id: string, ctx: { by: string; now: () => number }) {
   const subs = new Set<() => void>()

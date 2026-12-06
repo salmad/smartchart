@@ -68,6 +68,8 @@ export function useTableKeys({
     const onKey = (e: KeyboardEvent) => {
       if (!canEdit) return
       if (editingField(e.target)) return
+      // The header's own buttons and menus take their keys (Enter opens a column's menu, arrows move in it).
+      if (e.target instanceof Element && e.target.closest('thead')) return
       const mod = e.metaKey || e.ctrlKey
       if (compose && e.key === 'Enter') {
         e.preventDefault()
