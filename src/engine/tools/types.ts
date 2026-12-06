@@ -21,7 +21,8 @@ export type JsonSchema = { type?: string; description?: string; enum?: readonly 
 export interface DocSlide { id: string; slide: Slide; issues: string[]; warnings: string[]; checks: Check[] }
 export interface DeckDoc { id: string; name: string; style: Style; theme: Theme; accent: string | null; slides: DocSlide[]; comments: DeckComment[] }
 /** A doc as the tools read and write it: its id, its name (its title as plain text) and the doc. */
-export interface DocFile { id: string; name: string; doc: Doc }
+/** `workspaceId`: the doc's, when loaded (a linked figure's table must be in it). */
+export interface DocFile { id: string; name: string; doc: Doc; workspaceId?: string }
 export interface Presence { busy?: { by: string; until: number }; editing?: { slideId: string; until: number } }
 export type EventWhat = "created" | "updated" | "template" | "moved" | "deleted" | "deck" | "comment";
 export interface DeckEvent { slideId: string | null; what: EventWhat; paths: string[] }

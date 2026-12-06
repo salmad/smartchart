@@ -316,7 +316,7 @@ export type PivotForm = Pivot['form']
 
 /** The body a pivot fills, in the shape the chart, table and number templates take (and a doc figure of those kinds). */
 export type PivotBody =
-  | { chart: { kind: 'bars'; categories: string[]; series: { name: string; values: number[]; mark: 'auto' }[]; stacking: 'auto'; format: string } }
+  | { focus: 'auto'; chart: { kind: 'bars'; categories: string[]; series: { name: string; values: number[]; mark: 'auto' }[]; stacking: 'auto'; format: string } }
   | { table: { columns: { label: string }[]; rows: { cells: string[]; style?: 'total' }[] } }
   | { number: { value: string; caption: string } }
 
@@ -324,14 +324,14 @@ export type PivotBody =
 const scaled = (v: number, u: NumberUnit) => Math.round((v / u.scale) * 1e4) / 1e4
 
 /** A pivot's result as a figure. Nothing here fits or chooses: an over-full figure is warned by the template's checks,
-    and `auto` leaves bars, lines and stacking to the chart rules. */
+    and `auto` leaves bars, lines, stacking and the focus series to the chart rules. */
 export function pivotBody(r: PivotResult, form: PivotForm, name: string): PivotBody {
   if (form === 'number') return { number: { value: numberText(r.format, r.total, unitFor([r.total], r.format)), caption: name } }
   if (form === 'chart') {
     const series = r.split
       ? r.split.map((s, j) => ({ name: s.label, values: r.cells.map((row) => scaled(row[j], r.unit)), mark: 'auto' as const }))
       : [{ name: r.title, values: r.cells.map((row) => scaled(row[0], r.unit)), mark: 'auto' as const }]
-    return { chart: { kind: 'bars', categories: r.groups.map((g) => g.label), series, stacking: 'auto', format: r.unit.format } }
+    return { focus: 'auto', chart: { kind: 'bars', categories: r.groups.map((g) => g.label), series, stacking: 'auto', format: r.unit.format } }
   }
   const text = (v: number) => numberText(r.format, v, r.unit)
   const heads = r.split ? [...r.split.map((s) => s.label), 'Total'] : [r.title]

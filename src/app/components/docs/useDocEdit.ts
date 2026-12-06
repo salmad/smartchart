@@ -16,6 +16,7 @@ import { docExtensions } from './editor'
 import type { ProposalOptions, ProposalView } from './editor/proposal'
 import { refreshProposalDecorations } from './editor/proposal'
 import { findFigure, setOpenKey, type FigureHost } from './editor/figure'
+import { guardDocLinks } from '@/engine/docs/links'
 
 export interface DocEdit {
   editor: Editor | null
@@ -42,6 +43,8 @@ export interface DocEdit {
   setFigure(key: string, body: FigureBody): void
   /** For the slash menu: the editor hands it every key first. */
   onKey: { current: (e: KeyboardEvent) => boolean }
+  /** Where each linked figure's source line is drawn, by figure key (edit mode only). */
+  linked: ReadonlyMap<string, HTMLElement>
 }
 interface Options {
   doc: Doc
@@ -52,13 +55,17 @@ interface Options {
   proposalView?: () => ProposalView | null
   /** Bumped when the active proposal or Original/Suggestion mode changes. */
   proposalTick?: number
+  /** A linked figure's table and pivot names, for the warning a hand edit of its data gets (L2). */
+  linkNames?: (table: string, pivot: string) => [string, string]
 }
 
 const MEASURE_MS = 300
 
-/** Every schema issue on the draft, as warnings (relaxed doc rules). */
-export function docEditWarnings(_before: Doc, next: Doc, json: ProseNode): string[] {
+/** Every schema issue on the draft, as warnings (relaxed doc rules), and each linked figure whose data was edited (L2). */
+export function docEditWarnings(before: Doc, next: Doc, json: ProseNode, linkNames?: Options['linkNames']): string[] {
   const notes: string[] = []
+  const links = guardDocLinks(before, next, linkNames)
+  if ('doc' in links) notes.push(...links.warnings.map((w) => w.replace(/^#[\w-]+: /, '')))
   if (!plainOf(next.title).trim()) notes.push('Title is empty; Save keeps the previous title until you add one.')
   const typed = literalMarkup(json)
   if (typed) notes.push(`“${typed.slice(0, 40)}” looks like formatting in plain text. Save anyway; use the toolbar for bold and links if you meant styling.`)
@@ -82,7 +89,10 @@ export function docOf(base: Doc, json: ProseNode): Doc {
   return { ...base, title: h.title, subtitle, blocks: giveIds(tidy(h.blocks)) }
 }
 
-export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, proposalTick = 0 }: Options): DocEdit {
+export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, proposalTick = 0, linkNames }: Options): DocEdit {
+  const [linked, setLinked] = useState<ReadonlyMap<string, HTMLElement>>(() => new Map())
+  const names = useRef(linkNames)
+  names.current = linkNames
   const [figure, setFigureKey] = useState<string | null>(null), [slot, setSlot] = useState<HTMLElement | null>(null)
   const [saving, setSaving] = useState(false), [error, setError] = useState<string | null>(null), [warnings, setWarnings] = useState<string[]>([]), [tick, setTick] = useState(0)
   const done = useRef<(() => void) | null>(null), initial = useRef<PMNode | null>(null), look = useRef({ theme, accent }), onKey = useRef<(e: KeyboardEvent) => boolean>(() => false)
@@ -94,6 +104,12 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
     open: (key) => open.current(key),
     slotFor: (key) => { let el = slots.current.get(key); if (!el) { el = document.createElement('div'); slots.current.set(key, el) } return el },
     slot: (key, el) => { setSlot(el); if (!el) slots.current.delete(key) },
+    linked: (key, el, on) => setLinked((m) => {
+      if (on ? m.get(key) === el : m.get(key) !== el) return m
+      const next = new Map(m)
+      if (on) next.set(key, el); else next.delete(key)
+      return next
+    }),
   }), [])
   const open = useRef<(key: string | null) => void>(() => {}), slots = useRef(new Map<string, HTMLElement>())
 
@@ -128,7 +144,7 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
     const t = setTimeout(() => {
       if (!editor) { setWarnings([]); return }
       const json = editor.getJSON() as ProseNode, next = docOf(doc, json)
-      setWarnings(docEditWarnings(doc, next, json))
+      setWarnings(docEditWarnings(doc, next, json, names.current))
     }, MEASURE_MS)
     return () => clearTimeout(t)
   }, [editor, doc, tick])
@@ -151,7 +167,7 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
     dirty: !!editor && !!initial.current && !editor.state.doc.eq(initial.current), saving, error, warnings,
     canUndo: !!editor?.can().undo(), canRedo: !!editor?.can().redo(),
     undo: () => { editor?.commands.undo() }, redo: () => { editor?.commands.redo() },
-    current, figure, slot, onKey,
+    current, figure, slot, onKey, linked,
     openFigure: (key) => open.current(key),
     holdFigure: (d) => { done.current = d },
     setFigure: (key, body) => {
@@ -173,5 +189,5 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
     },
     discard: onDone,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- tick: the editor's state changed; the memo reads it
-  }), [editor, doc, tick, saving, error, figure, slot, current, closeFigure, save, onDone]) as DocEdit
+  }), [editor, doc, tick, saving, error, warnings, figure, slot, current, closeFigure, save, onDone, linked]) as DocEdit
 }

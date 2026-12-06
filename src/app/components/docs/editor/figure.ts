@@ -21,6 +21,9 @@ export interface FigureHost {
   slotFor(key: string): HTMLElement
   /** The figure was opened (with its slot) or closed (null). */
   slot(key: string, el: HTMLElement | null): void
+  /** A linked figure's source line goes in `el` (React draws it) while `on`; off when the figure is no longer linked or
+      drawn. A rebuilt node registers its own element first, so an old one going off never takes the new one away. */
+  linked?(key: string, el: HTMLElement, on: boolean): void
 }
 
 const OPEN = new PluginKey<string | null>('openFigure')
@@ -63,11 +66,19 @@ export const Figure = Node.create<{ host: FigureHost | null }>({
       const dom = tmp.firstElementChild as HTMLElement
       const isOpen = (d: readonly Decoration[]) => d.some((x) => (x.spec as { open?: boolean } | undefined)?.open)
       let drawn = 0
+      // A linked figure's source line: one element for as long as the node lives, put back under the figure after each draw.
+      const sourceEl = document.createElement('div')
+      sourceEl.setAttribute('data-edit-chrome', '')
+      const linkedNow = () => block.type === 'figure' && !!(block.body as { from?: unknown }).from
+      const placeSource = () => {
+        if (linkedNow() && !open) { dom.appendChild(sourceEl); host?.linked?.(key, sourceEl, true) } else { sourceEl.remove(); host?.linked?.(key, sourceEl, false) }
+      }
       const draw = () => {
         fit?.disconnect(); fit = null
         const html = document.createElement('div'), id = ++drawn
         html.innerHTML = blockHTML(block, host?.theme() ?? 'paper')
         dom.innerHTML = (html.firstElementChild as HTMLElement).innerHTML
+        placeSource()
         // Figures measure text, as slides do: the fonts first (the read page waits for them too).
         void loadFaces().then(() => {
           if (id !== drawn || open) return
@@ -78,11 +89,11 @@ export const Figure = Node.create<{ host: FigureHost | null }>({
         if (now === open) return
         open = now
         // React draws into a child of its own, which is only let go of (never emptied), so it can unmount its tree cleanly.
-        if (now) { fit?.disconnect(); fit = null; dom.innerHTML = ''; slotEl = host?.slotFor(key) ?? document.createElement('div'); dom.appendChild(slotEl); host?.slot(key, slotEl) } else { slotEl?.remove(); slotEl = null; host?.slot(key, null); draw() }
+        if (now) { fit?.disconnect(); fit = null; dom.innerHTML = ''; placeSource(); slotEl = host?.slotFor(key) ?? document.createElement('div'); dom.appendChild(slotEl); host?.slot(key, slotEl) } else { slotEl?.remove(); slotEl = null; host?.slot(key, null); draw() }
       }
       requestAnimationFrame(() => { if (!open) draw() })
       // A click inside the figure's own edit surface is the editor's (Done closes it; the click must not reopen it).
-      dom.addEventListener('click', (e) => { if (!open && !(e.target instanceof Element && (e.target.closest('.fig-checks') || e.target.closest('[data-figure-edit]')))) host?.open(key) })
+      dom.addEventListener('click', (e) => { if (!open && !(e.target instanceof Element && (e.target.closest('.fig-checks') || e.target.closest('[data-figure-edit]') || sourceEl.contains(e.target)))) host?.open(key) })
       // The checks badge is a native <details>; Esc closes it and keeps the focus on it (PM never sees events there).
       dom.addEventListener('keydown', (e) => {
         const badge = e.target instanceof Element ? e.target.closest<HTMLDetailsElement>('details.fig-checks') : null
@@ -109,13 +120,15 @@ export const Figure = Node.create<{ host: FigureHost | null }>({
           block = next; key = String(n.attrs.key)
           show(isOpen(d))
           if (changed && !open) draw()
+          else if (changed) placeSource()
           return true
         },
-        // While open, every event in the slot is the figure editor's; the checks badge (a <details>) keeps its own keys too.
-        stopEvent: (e) => open || (e.target instanceof Element && !!e.target.closest('.fig-checks')),
+        // While open, every event in the slot is the figure editor's; the checks badge (a <details>) and the source line
+        // keep their own keys too.
+        stopEvent: (e) => open || (e.target instanceof Element && (!!e.target.closest('.fig-checks') || sourceEl.contains(e.target))),
         ignoreMutation: () => true,
         // A moved figure is destroyed and made again: its slot is only taken out of this node, and the next one takes it.
-        destroy: () => { fit?.disconnect(); slotEl?.remove() },
+        destroy: () => { fit?.disconnect(); slotEl?.remove(); sourceEl.remove(); host?.linked?.(key, sourceEl, false) },
       }
     }
   },

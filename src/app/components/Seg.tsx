@@ -30,14 +30,15 @@ export function usePill<E extends HTMLElement>(chosen: string, at: unknown) {
 /** The pill's place and motion; callers add its colour, radius and vertical inset. */
 export const PILL = 'pointer-events-none absolute left-0 w-[var(--pill-w)] translate-x-[var(--pill-x)] transition-[transform,width] duration-200 ease-out-strong motion-reduce:transition-none'
 
-/** One of a few, side by side (a view, a palette, a scale): every option is always in sight. */
-export function Seg<T extends string>({ label, value, options, disabled, onChange, className }: { label: string; value: T; options: [T, ReactNode][]; disabled?: boolean; onChange: (v: T) => void; className?: string }) {
+/** One of a few, side by side (a view, a palette, a scale): every option is always in sight. `off`: options in sight
+    that can't be picked now. */
+export function Seg<T extends string>({ label, value, options, disabled, off, onChange, className }: { label: string; value: T; options: [T, ReactNode][]; disabled?: boolean; off?: readonly T[]; onChange: (v: T) => void; className?: string }) {
   const track = usePill<HTMLDivElement>('[aria-pressed="true"]', `${value}/${options.length}`)
   return (
     <div ref={track} role="group" aria-label={label} className={cn('relative', className ?? 'grid auto-cols-fr grid-flow-col rounded-[9px] bg-line p-[3px]')}>
       <i aria-hidden className={cn(PILL, 'bottom-[3px] top-[3px] rounded-md bg-line-2')} />
       {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={v === value} disabled={disabled} onClick={() => onChange(v)}
+        <button key={v} type="button" aria-pressed={v === value} disabled={disabled || off?.includes(v)} onClick={() => onChange(v)}
           className="relative cursor-pointer rounded-md px-3 py-[5px] text-[13px] text-ink-2 outline-none transition-[color,transform] duration-150 ease-out-strong hover:text-ink focus-visible:ring-1 focus-visible:ring-ring active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 aria-pressed:text-ink motion-reduce:transition-none">
           {text}
         </button>

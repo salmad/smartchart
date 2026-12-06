@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { WorkspaceTables } from './components/DocScreen'
 import { seen as tourSeen, type TourShow } from './tour'
 import { upgrade } from '@/engine/slides/schema'
 import type { Slide, Style } from '@/engine/types'
@@ -108,6 +109,14 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   // The workspace open in the app: the most recently used, until another is picked in the sidebar.
   const ws = useWorkspace(workspaces, (w) => { onWorkspace(w?.id ?? null); app.dispatch({ type: 'set', patch: { workspaceId: w?.id ?? null, role: w?.role ?? null } }) }, account.id === DEV_ACCOUNT.id ? undefined : account.id)
   const { look: userLook, setLook: setUserLook } = useUserLook(account.id, !!backup)
+  // A doc's linked figures read tables with your access: the workspace's tables, one table, a workspace's name.
+  const wsList = useRef(ws.list)
+  wsList.current = ws.list
+  const tables = useMemo<WorkspaceTables>(() => ({
+    list: async (workspaceId) => (await pages.list(workspaceId)).filter((p) => p.kind === 'roadmap').map((p) => ({ id: p.id, name: p.name })),
+    get: (id) => roadmaps.get(id),
+    workspaceName: async (id) => wsList.current?.find((w) => w.id === id)?.name ?? null,
+  }), [pages, roadmaps])
   const resolvedChrome = useAppChrome(userLook.chrome)
   useEffect(() => { app.dispatch({ type: 'set', patch: { theme: userLook.theme, accent: userLook.accent } }) }, [userLook.theme, userLook.accent, app])
   const applyLook = useCallback((patch: Partial<UserLook>) => {
@@ -450,7 +459,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
           onPresent={(from) => openPresentation(liveKey, from)} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} /></Suspense>
         : docOnScreen
         ? <Suspense fallback={<div className="h-full bg-app-bg" />}><DocScreen id={docOnScreen} docs={docs} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
-          look={{ theme: userLook.theme, accent: userLook.accent }}
+          look={{ theme: userLook.theme, accent: userLook.accent }} tables={tables}
           shareId={backup ? docOnScreen : null} /></Suspense>
         : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} decks={sidebar} />}
       {/* The tour ends at Connect an agent, so taking it answers the agent nudge too. */}

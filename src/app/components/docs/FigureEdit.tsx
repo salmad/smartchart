@@ -4,7 +4,8 @@
    words only: no menu or list tools. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { asSlide } from '@/engine/docs/figure'
-import type { FigureBlock } from '@/engine/docs/types'
+import type { FigureBlock, FigureBody } from '@/engine/docs/types'
+import { relinked } from '@/engine/linked'
 import type { Slide, Style, Theme } from '@/engine/types'
 import { ActionBar } from '@/app/edit/ActionBar'
 import { ChartGrid } from '@/app/edit/ChartGrid'
@@ -32,7 +33,8 @@ export function FigureEdit({ doc, at, block, theme, accent }: Props) {
   // Done: a changed figure is written into the doc, whatever its checks say (they stay underlined, and the doc's bar
   // lists them). Read through refs: the doc calls it from its own Save.
   const finish = useRef<(d: Slide, dirty: boolean) => void>(() => {})
-  finish.current = (d, dirty) => { if (dirty) doc.setFigure(at, bodyOf(d)) }
+  // The edit sees the figure without its link (asSlide): Done puts it back, so a hand edit never unlinks.
+  finish.current = (d, dirty) => { if (dirty) doc.setFigure(at, relinked(block.body, bodyOf(d)) as FigureBody) }
   const save = useCallback(async (d: Slide) => { finish.current(d, true); return null }, [])
   const edit = useSlideEdit({ slide, check, save, onDone: NONE }), pictures = usePictures(edit, STYLE), editRef = useRef(edit)
   editRef.current = edit

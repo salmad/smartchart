@@ -25,6 +25,7 @@ import { parseDiagram } from "../components/diagram-svg.js";
 import { diagramChecks, readGeometry } from "../components/diagram-geometry.js";
 import { DIAGRAM_DOC, DIAGRAM_EM, DIAGRAM_FRAMES, frameOf, type DiagramEm, type Size } from "../components/diagram-frames.js";
 import { DIAGRAM_GUIDE } from "../components/diagram-guide.js";
+import { checkFrom, withoutFrom } from "../linked.js";
 import type { Card, Cell, Chart, Half, Series, Slide, Style, Table, TemplateId, Validation } from "../types.js";
 
 type ByStyle<T> = T | Partial<Record<Style, T>>;
@@ -1355,9 +1356,18 @@ export function componentFields(template: TemplateId, style: Style, limits: Limi
   return doc;
 }
 
-export function validateComponent(template: TemplateId, body: unknown, style: Style, limits: Limits = SLIDE_LIMITS): Validation {
+/** A body with its link checked and set aside: `from` is not a field the cards offer, and the checks never read it. */
+function linkApart(kind: string, body: unknown, errors: string[]): unknown {
+  if (!body || typeof body !== "object" || Array.isArray(body) || !("from" in body)) return body;
+  errors.push(...checkFrom((body as { from?: unknown }).from, kind));
+  return withoutFrom(body as { from?: unknown });
+}
+
+export function validateComponent(template: TemplateId, raw: unknown, style: Style, limits: Limits = SLIDE_LIMITS): Validation {
+  const linkErrors: string[] = [], body = linkApart(template, raw, linkErrors);
   const fields = componentFields(template, style, limits);
   const out = checkFields(fields, body, style);
+  out.errors.unshift(...linkErrors);
   if (!limits.fixedHeight && template === "table" && body && typeof body === "object") {
     const n = ((body as { table?: Partial<Table> }).table?.columns || []).length;
     if (n > 8) out.warnings.push(`table.columns: ${n} columns; it scrolls sideways. Fewer reads at a glance.`);
@@ -1367,9 +1377,10 @@ export function validateComponent(template: TemplateId, body: unknown, style: St
 }
 
 /** Validate one slide for the deck style. The slide is unvalidated input (usually model output). */
-export function validate(slide: unknown, style: Style = "consulting"): Validation {
+export function validate(raw: unknown, style: Style = "consulting"): Validation {
   const out: Out = { errors: [], warnings: [] };
-  if (!slide || typeof slide !== "object") return { errors: ["slide: must be an object."], warnings: [] };
+  if (!raw || typeof raw !== "object") return { errors: ["slide: must be an object."], warnings: [] };
+  const slide = linkApart(String((raw as { template?: unknown }).template), raw, out.errors) as object;
   const obj = fieldsOf(slide);
   if (!isTemplate(obj.template)) return { errors: [`template: "${String(obj.template)}" does not exist. Use one of: ${OFFERED.join(", ")}.`], warnings: [] };
   const fields = fieldsFor(obj.template, style);

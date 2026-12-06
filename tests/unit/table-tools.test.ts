@@ -351,7 +351,7 @@ describe('the old names are gone', () => {
     const names = TOOLS.map((t) => t.name)
     for (const old of OLD) expect(names).not.toContain(old)
     expect(TOOLS.filter((t) => t.group === 'tables').map((t) => t.name).sort()).toEqual(
-      ['add_row_comment', 'create_table', 'get_pivot', 'get_row', 'get_table', 'list_changes', 'list_rows', 'list_tables', 'set_table', 'write_pivot', 'write_row_text', 'write_rows'])
+      ['add_row_comment', 'create_table', 'get_pivot', 'get_row', 'get_table', 'list_changes', 'list_rows', 'list_tables', 'recalculate', 'set_table', 'write_pivot', 'write_row_text', 'write_rows'])
   })
 
   it('serves the table guide as an MCP resource, and REST knows create_table but not create_roadmap', async () => {

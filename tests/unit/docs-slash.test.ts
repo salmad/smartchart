@@ -9,7 +9,8 @@ const p = (text: string): Block => ({ type: 'paragraph', text })
 const choice = (id: string) => { const c = CHOICES.find((x) => x.id === id); if (!c) throw new Error(id); return c }
 
 test('a query finds choices by a word’s start; none lists them all', () => {
-  expect(matching('tab').map((c) => c.id)).toEqual(['table'])
+  expect(matching('tab').map((c) => c.id)).toEqual(['table', 'from-table'])
+  expect(matching('pivot').map((c) => c.id)).toEqual(['from-table'])
   expect(matching('num').map((c) => c.id)).toEqual(['numbered', 'number'])
   expect(matching('')).toHaveLength(CHOICES.length)
   expect(matching('zzz')).toEqual([])

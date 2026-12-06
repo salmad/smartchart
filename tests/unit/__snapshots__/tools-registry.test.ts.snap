@@ -2006,6 +2006,70 @@ exports[`registry > the three views agree (published contract: only additions al
   {
     "annotations": {
       "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+      "title": "Recalculate linked figures",
+    },
+    "description": "Refresh a doc figure linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new figure) or figure. The only way to write a link.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "description": "A blockId, "start" or "end".",
+          "type": "string",
+        },
+        "all": {
+          "type": "boolean",
+        },
+        "docId": {
+          "type": "string",
+        },
+        "figure": {
+          "description": "A figure blockId.",
+          "type": "string",
+        },
+        "from": {
+          "additionalProperties": false,
+          "properties": {
+            "form": {
+              "enum": [
+                "chart",
+                "table",
+                "number",
+              ],
+              "type": "string",
+            },
+            "pivot": {
+              "type": "string",
+            },
+            "table": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "table",
+            "pivot",
+            "form",
+          ],
+          "type": "object",
+        },
+        "request": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "docId",
+        "request",
+      ],
+      "type": "object",
+    },
+    "name": "recalculate",
+    "title": "Recalculate linked figures",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": false,

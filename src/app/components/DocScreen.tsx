@@ -43,6 +43,8 @@ import type { PageRef } from '@/engine/pages/tree'
 import type { Crumb } from './sidebar/usePageCrumbs'
 import { DocPreview } from './docs/DocPreview'
 import { useDocLive } from './docs/useDocLive'
+import type { DocTables } from './docs/useLinkedFigures'
+import type { LinkedTable } from '@/engine/linked-calc'
 import { lazyScreen, whenIdle } from '@/app/lazy-screen'
 import './docs/docs-comments.css'
 
@@ -76,13 +78,20 @@ interface Props {
   look: { theme: Theme; accent: string | null }
   /** A share link on the server; null for the dev account. */
   shareId: string | null
+  /** A workspace's tables, read with your access: what "From a table" picks from and Recalculate reads. */
+  tables?: WorkspaceTables
+}
+export interface WorkspaceTables {
+  list(workspaceId: string): Promise<{ id: string; name: string }[]>
+  get(id: string): Promise<LinkedTable | null>
+  workspaceName(id: string): Promise<string | null>
 }
 
 /** A doc in the workspace shell: the sidebar, a quiet bar, and the doc, read (M2) or edited (M4). */
 // The editor (Tiptap and ProseMirror) loads once a doc is open and the browser is idle (or at the first Edit), not with the app.
 const docEditing = lazyScreen(() => import('./docs/DocEditing').then((m) => m.DocEditing))
 
-export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOpen, onToggleSidebar, onSite, account, crumbs, onOpenPage, name, chatOpen, subpages, onToggleChat, offline, modelsLive, look, shareId }: Props) {
+export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOpen, onToggleSidebar, onSite, account, crumbs, onOpenPage, name, chatOpen, subpages, onToggleChat, offline, modelsLive, look, shareId, tables }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const historyRef = useRef<ChatMessage[]>([])
   const [chatBusy, setChatBusy] = useState(false)
@@ -302,13 +311,18 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     </ScreenBody>
   )
 
+  const docTables = useMemo<DocTables | undefined>(() => {
+    const ws = record?.workspaceId
+    return tables && ws ? { workspaceId: ws, list: () => tables.list(ws), get: tables.get, workspaceName: tables.workspaceName } : undefined
+  }, [tables, record?.workspaceId])
+
   if (editing && parsed) {
     const DocEditing = docEditing.get()
     return (
       <Suspense fallback={<>{header(null)}{body(null)}</>}>
         <DocEditing doc={parsed} docId={id} look={{ theme: look.theme, accent: look.accent ?? undefined }} save={save} onDone={() => setEditing(false)} comments={commenting} checks={checking}
           proposals={checksState.proposals} activeProposal={activeProposal} onActiveProposal={setActiveProposal}
-          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }}
+          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables}
           stale={refused || live.newer ? { by: live.others[0] ?? null, refused, onReload: () => { setEditing(false); setReload((n) => n + 1) } } : null}>
           {(bar, editor) => <>{header(bar)}{body(editor)}</>}
         </DocEditing>

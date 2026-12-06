@@ -1,5 +1,6 @@
 /* A doc's checks: every figure through the slide schema with the doc's limits, and the doc's own rules (a title, one
    id per heading or figure, links that land). They report; they never change the doc. */
+import { LINK_ONLY, withoutFrom } from '../linked.js'
 import { checkFields, validateComponent, type FieldDef, type Limits } from '../slides/schema.js'
 import { resolveAccent } from '../slides/colours.js'
 import { DIAGRAM_DOC } from '../components/diagram-frames.js'
@@ -34,7 +35,8 @@ export function validateDoc(doc: Doc, opts?: { /** Default true (agents). False:
   for (const b of doc.blocks) {
     if ((b.type === 'bullets' || b.type === 'numbered') && depthOf(b) > MAX_LIST_DEPTH) out.errors.push(`list "${plain(b.items[0] ?? '').slice(0, 30)}": nests ${depthOf(b)} levels; ${MAX_LIST_DEPTH} at most.`)
     if (b.type !== 'figure') continue
-    const r = b.kind === 'callout' ? checkFields(CALLOUT_FIELDS, b.body, 'consulting') : validateComponent(b.kind, b.body, 'consulting', DOC_LIMITS)
+    if (b.kind === 'callout' && 'from' in b.body) out.errors.push(`#${b.id}.${LINK_ONLY}`)
+    const r = b.kind === 'callout' ? checkFields(CALLOUT_FIELDS, withoutFrom(b.body), 'consulting') : validateComponent(b.kind, b.body, 'consulting', DOC_LIMITS)
     r.errors.forEach((e) => out.errors.push(`#${b.id}.${e}`))
     r.warnings.forEach((w) => out.warnings.push(`#${b.id}.${w}`))
   }

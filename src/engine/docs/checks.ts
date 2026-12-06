@@ -7,12 +7,14 @@ import type { JevFn } from '../agent/llm.js'
 import { plain } from '../slides/schema.js'
 import type { Slide } from '../types.js'
 import { asSlide } from './figure.js'
+import { linkMessages, type LinkedBody } from '../linked.js'
 import { identify } from './ops.js'
 import { readabilityChecks } from './readability.js'
 import type { Doc, FigureBlock } from './types.js'
 
 /** `id` is a slide check's own (R4 R5 R8 R9 R11 R13 R14 R15 S2 S3 S4 S5 J9 J10) or the doc's: D1 a figure has no caption,
-    D2 a section is empty, D3 a figure could not be read, D4–D7 readability on prose and exhibits. */
+    D2 a section is empty, D3 a figure could not be read, D4–D7 readability on prose and exhibits, L1 and L3 a linked
+    figure's last Recalculate (linked.ts). */
 export interface DocCheck { blockId: string; id: string; ok: boolean; msg: string }
 
 /** A check's name when a writer dismisses it: its block, its id and its words, so a block that changes brings it back. */
@@ -43,7 +45,8 @@ export function figureChecks(f: FigureBlock): DocCheck[] {
   const rules = ruleChecks(s, 'consulting', 0).filter((c) => CARRIED.has(c.id)).map(at)
   // R4, as a doc has it: at most one element stands out. There is no title to carry the highlight.
   const fc = focusCount(s), r4: DocCheck[] = fc === null ? [] : [{ blockId: f.id, id: 'R4', ok: fc <= 1, msg: fc <= 1 ? 'At most one focus element' : `${fc} focus elements; one should stand out` }]
-  return [...r4, ...rules, ...softChecks(s).map((c) => at({ id: c.id, ok: false, msg: c.msg }))]
+  const from = (f.body as LinkedBody).from, linked = from ? linkMessages(from, 'doc').map((m) => at({ id: m.id, ok: false, msg: m.msg })) : []
+  return [...linked, ...r4, ...rules, ...softChecks(s).map((c) => at({ id: c.id, ok: false, msg: c.msg }))]
 }
 
 /** Softer figure ideas on changed blocks, for doc writes when the doc has no schema errors. */

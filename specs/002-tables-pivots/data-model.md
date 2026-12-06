@@ -104,8 +104,13 @@ interface LinkedFrom {
   form: 'chart' | 'table' | 'number'
   at: string             // ISO time of the last calculation
   changed?: { label: string; from: string; to: string }[]  // set by a recalculation that changed values; max 12 listed
+  more?: number          // how many changes past the 12 listed ("and N more"); only with `changed`
+  dropped?: string[]     // marks the last recalculation removed ("the highlight on Seed"); L3 reads it
 }
 ```
+
+`changed`, `more` and `dropped` are cleared together (a caption, title, subtitle or takeaway edit, or Dismiss). Render and
+checks read the body without `from`: its old figures never count as figures the figure shows.
 
 State transitions:
 

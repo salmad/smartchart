@@ -1,3 +1,5 @@
+import type { LinkedFrom } from './linked.js'
+
 export type Style = 'consulting' | 'pitch'
 export type Theme = 'ink' | 'paper'
 export type TemplateId = 'chart' | 'pair' | 'table' | 'number' | 'quote' | 'steps' | 'cards' | 'summary' | 'image' | 'team' | 'logos' | 'agenda' | 'cover' | 'section' | 'diagram'
@@ -64,6 +66,8 @@ export interface Slide {
   image?: ImageRef; people?: Person[]; logos?: LogoItem[]
   /** Speaker notes: what to say over the slide. Never drawn on it; the presenter view shows it. */
   talk?: string
+  /** A chart, table or number filled from a table's pivot (linked.ts); never drawn, and the checks read the body without it. */
+  from?: LinkedFrom
 }
 
 /** `ids`: each slide's id, in the slides' order, where the deck has them: a link to a slide names its id. */

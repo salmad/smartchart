@@ -23,9 +23,10 @@ const errors = (template: 'chart' | 'table' | 'number', body: object) => [
 ]
 
 describe('pivotBody', () => {
-  it('chart: bars, one series without a split, auto mark and stacking, the unit as format', () => {
+  it('chart: bars, one series without a split, auto mark, stacking and focus, the unit as format', () => {
     const body = pivotBody(result(), 'chart', base.name)
     expect(body).toEqual({
+      focus: 'auto',
       chart: {
         kind: 'bars',
         categories: ['Intro', 'Pitched', 'DD', 'Term sheet', 'Committed', 'No stage'],

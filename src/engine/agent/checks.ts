@@ -76,7 +76,8 @@ const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.051, Math.
 
 function bodyText(s: Slide): string {
   // Speaker notes are said, not shown: a figure there does not put it on the slide.
-  const { title, subtitle, takeaway, kicker, footnote, source, talk, ...body } = s;
+  // A link's old figures (from.changed) are not on the slide either.
+  const { title, subtitle, takeaway, kicker, footnote, source, talk, from, ...body } = s;
   // Indented: compact JSON would read [1,4,10] as one number.
   return JSON.stringify(body, (k, v) => { const w = pictureAsWords(k, v); return typeof w === "string" ? plain(w) : w; }, 1);
 }

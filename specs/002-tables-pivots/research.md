@@ -115,6 +115,15 @@ any write that changes the title, takeaway, subtitle (pitch) or caption.
 
 **Rationale**: one path for app and agents; history for free.
 
+**Amended during US4 (2026-12-07)**: the one path is the core in `src/engine/linked-calc.ts` (`pivotFill`,
+`linkedBody`, `recalculated`, over a `LinkPort` that reads the table with the caller's access), not the tool itself.
+`recalculate` wraps it for agents (MCP, REST, the in-app agent). The doc editor runs the same core and applies the
+result to its draft (Recalculate sets the figure, "From a table" replaces the slash paragraph), so Save records it as one
+version and ⌘Z undoes it: a server call mid-edit would have to save the person's draft unasked and re-read the doc under
+the editor. Agent writes other than `recalculate` and `restore_doc_version` are refused when they add or alter a link
+(`docs/links.ts`); a person's Save is never refused (L2 comes back as a warning), since a link written by hand only
+enables a Recalculate, which checks access and workspace again.
+
 ## R10. The changed-values check
 
 **Decision**: a new rule check, `L1`, in `src/engine/agent/checks.ts` (slides) and `src/engine/docs/checks.ts` (doc
