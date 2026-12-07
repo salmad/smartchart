@@ -77,3 +77,14 @@ export async function recalculated(port: LinkPort, body: LinkedBody, workspaceId
   const report = { ...(changed.length ? { changed, ...(more ? { more } : {}) } : {}), ...(merged.dropped.length ? { dropped: merged.dropped } : {}) }
   return { body: { ...merged.body, from: { ...settled(body.from as LinkedFrom), at, ...report } }, ...report }
 }
+
+/** The table and pivot names of `links`, for L2's message ("Linked to Investors · Pipeline by stage"); ids where a
+    table or pivot can't be read. */
+export async function linkNames(port: LinkPort, links: readonly { table: string; pivot: string }[]): Promise<(table: string, pivot: string) => [string, string]> {
+  const tables = new Map<string, LinkedTable | null>()
+  for (const l of links) if (!tables.has(l.table)) tables.set(l.table, await port.table(l.table))
+  return (table, pivot) => {
+    const t = tables.get(table)
+    return [t?.roadmap.name ?? table, t?.roadmap.pivots?.find((p) => p.id === pivot)?.name ?? pivot]
+  }
+}

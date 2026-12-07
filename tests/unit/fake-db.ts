@@ -135,7 +135,7 @@ export function fakeDb(): FakeDb {
       ? hashes.filter((h) => blobStore.has(`${id}:${h}`)).map((h) => ({ hash: h, slide: structuredClone(blobStore.get(`${id}:${h}`) as Slide) })) : [],
     listDecks: async (u, w) => [...rows.values()].filter((r) => (w === undefined || r.ws === w) && can(role(u, r), 'read'))
       .sort((a, b) => b.updated - a.updated).map(summary),
-    getDeck: async (u, id) => { const r = deckIf(u, id, 'read'); return r ? { ...structuredClone(r), role: role(u, r) as Role } : null },
+    getDeck: async (u, id) => { const r = deckIf(u, id, 'read'); return r ? { ...structuredClone(r), workspaceId: r.ws, role: role(u, r) as Role } : null },
     putDeck: async (u, id, name, data, chat, baseRev, opts = {}) => {
       const r = rows.get(id)
       if (r && !can(role(u, r), 'write')) return 'foreign'

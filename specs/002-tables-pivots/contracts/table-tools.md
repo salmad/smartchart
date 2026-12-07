@@ -25,7 +25,7 @@ the budget (it loads on demand). `INSTRUCTIONS` stays under 2,000 characters.
 | `add_row_comment` | `{ table, row, text, replyTo? }` | the comment |
 | `write_pivot` | `{ table, action: 'create' \| 'update' \| 'delete', pivot }` | the pivot and its current result (as `get_pivot`) |
 | `get_pivot` | `{ table, pivot }` | the definition, its result as a table body, and `broken` with the reason if broken |
-| `recalculate` | `{ page: deck or doc id, figure: slide id \| doc figure id \| 'all', from?: { table, pivot, form } }` | per figure: recalculated / unchanged / refused (reason), `changed` lists; `next` carries L1 |
+| `recalculate` | `{ deckId \| docId, figure: slide id \| doc figure id, or all, from?: { table, pivot, form } with after (a new one) or figure; a new slide's title?, subtitle? (else the pivot's name; pitch needs a subtitle) }` | per figure: recalculated / unchanged / refused (reason), `changed` lists; `next` carries L1 |
 
 Rows are addressed by key ("INV-3") or id; `create` takes `parent` and `after`. Values use field names or ids; a value of
 `null` clears it. Writes to a built-in that is off are refused (contract: check-messages.md).

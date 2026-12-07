@@ -21,7 +21,8 @@ import { workspaceCalls } from './db-workspaces.js'
 
 /** `rev` counts saves; `chat` is the conversation (agent history, messages), kept apart from the slides in `data`. A deck saved before
     chats were kept apart has rev 0 and no chat; its conversation is still inside `data`. */
-export interface DeckRow { id: string; name: string; updated: number; data: unknown; chat: unknown; rev: number; named: boolean }
+/** `workspaceId`: where the deck lives (null on a deck from before workspaces). */
+export interface DeckRow { id: string; name: string; updated: number; data: unknown; chat: unknown; rev: number; named: boolean; workspaceId?: string | null }
 /** A save is written (with the new revision), refused because the deck moved on since the revision it read, or refused because
     the writer may not edit it (not a member, a viewer, or another user's id), or refused with a sentence (a new page asked to go
     under a parent that isn't there, or too deep). */

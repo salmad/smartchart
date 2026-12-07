@@ -221,9 +221,10 @@ export function relinked<B extends LinkedBody & { caption?: string }>(before: Li
 export const editedMessage = (tableName: string, pivotName: string) => `Linked to ${tableName} · ${pivotName}: Recalculate will replace this edit. Unlink to keep it.`
 
 /** Any write but recalculate, on figures by id (`before` → `after`): a link may stay as it was, lose its report
-    (Dismiss) or go (Unlink), never be added or altered. A caption edit clears the report (the writer has looked again).
+    (Dismiss) or go (Unlink), never be added or altered. An edit to the words that make the claim (`wordsOf`: a doc
+    figure's caption by default; a slide's title, subtitle and takeaway) clears the report: the writer has looked again.
     `edited` lists the linked figures whose data the write changed, for L2. */
-export function guardLinks<F extends { id: string; body: LinkedBody & { caption?: string } }>(before: readonly F[], after: readonly F[]): { refused: string } | { after: F[]; edited: { id: string; from: LinkedFrom }[] } {
+export function guardLinks<F extends { id: string; body: LinkedBody }>(before: readonly F[], after: readonly F[], wordsOf: (b: F['body']) => string = captionOf): { refused: string } | { after: F[]; edited: { id: string; from: LinkedFrom }[] } {
   const was = new Map(before.map((f) => [f.id, f]))
   const edited: { id: string; from: LinkedFrom }[] = []
   const out: F[] = []
@@ -233,14 +234,14 @@ export function guardLinks<F extends { id: string; body: LinkedBody & { caption?
     const prev = was.get(f.id), pf = prev?.body.from
     if (!pf || !(same(from, pf) || same(from, settled(pf)))) return { refused: LINK_BY_RECALCULATE }
     if (prev && diffValues(prev.body, f.body, from.form).changed.length) edited.push({ id: f.id, from })
-    out.push(prev && captionOf(prev.body) !== captionOf(f.body) && !same(from, settled(from)) ? { ...f, body: { ...f.body, from: settled(from) } } : f)
+    out.push(prev && wordsOf(prev.body) !== wordsOf(f.body) && !same(from, settled(from)) ? { ...f, body: { ...f.body, from: settled(from) } } : f)
   }
   return { after: out, edited }
 }
 
 /** L1 and L3 for a linked figure, from what it stores. `where` is what to check again: a consulting slide's title, a
-    pitch slide's subtitle, or a doc figure's caption and the text around it. */
-export function linkMessages(from: LinkedFrom, where: 'title' | 'subtitle' | 'doc'): { id: 'L1' | 'L3'; msg: string }[] {
+    pitch slide's subtitle, a number slide's caption (it has no title), or a doc figure's caption and the text around it. */
+export function linkMessages(from: LinkedFrom, where: 'title' | 'subtitle' | 'caption' | 'doc'): { id: 'L1' | 'L3'; msg: string }[] {
   const out: { id: 'L1' | 'L3'; msg: string }[] = []
   if (from.changed?.length) {
     const list = from.changed.map((c) => `${c.label} ${c.from} → ${c.to}`).join(', ') + (from.more ? `, and ${from.more} more` : '')

@@ -10,7 +10,8 @@ import { softChecks } from "../agent/soft.js";
 import { ToolError, type DeckDoc, type ToolContext } from "./types.js";
 
 const asValue = (v: unknown): unknown => { if (typeof v === "string" && /^\s*[[{]/.test(v)) { try { return JSON.parse(v); } catch { /* keep */ } } return v; };
-const RULE = /^R\d+:/;
+/** Rule checks, the link checks (L1, L3) among them: computed from the slide, so returned, never stored. */
+const RULE = /^[RL]\d+:/;
 
 export async function writeSlide(ctx: ToolContext, input: unknown, request: string) {
   const deck = ctx.deck;

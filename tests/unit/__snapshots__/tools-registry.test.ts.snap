@@ -2011,22 +2011,25 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": false,
       "title": "Recalculate linked figures",
     },
-    "description": "Refresh a doc figure linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new figure) or figure. The only way to write a link.",
+    "description": "Refresh a doc figure or slide linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new one) or figure. The only way to write a link.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "after": {
-          "description": "A blockId, "start" or "end".",
+          "description": "A blockId or slideId, "start" or "end".",
           "type": "string",
         },
         "all": {
           "type": "boolean",
         },
+        "deckId": {
+          "type": "string",
+        },
         "docId": {
           "type": "string",
         },
         "figure": {
-          "description": "A figure blockId.",
+          "description": "A figure blockId or a slideId.",
           "type": "string",
         },
         "from": {
@@ -2057,9 +2060,16 @@ exports[`registry > the three views agree (published contract: only additions al
         "request": {
           "type": "string",
         },
+        "subtitle": {
+          "description": "A new slide's subtitle (pitch needs one).",
+          "type": "string",
+        },
+        "title": {
+          "description": "A new slide's title; else the pivot's name.",
+          "type": "string",
+        },
       },
       "required": [
-        "docId",
         "request",
       ],
       "type": "object",

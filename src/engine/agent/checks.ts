@@ -5,6 +5,8 @@ import { derivedFigures } from "../components/charts/chart-math.js";
 import { pictureAsWords } from "../slides/images.js";
 import { jev as jevCall, type JevFn } from "./llm.js";
 import type { Slide, Style } from "../types.js";
+import { linkMessages, withoutFrom } from "../linked.js";
+import { linkWhere } from "../slides/links.js";
 
 export interface Check { id: string; ok: boolean; msg: string; p?: number }
 
@@ -101,11 +103,17 @@ function timeKey(label: string): number | null {
   return mo >= 0 && t.length <= 9 ? mo : null;
 }
 
-/** Rule checks R1–R14. `lines` is the measured title line count. */
+/** L1 and L3 on a slide linked to a table (linked.ts), naming the words to check again (slides/links.ts linkWhere). */
+function linkChecks(s: Slide, style: Style): Check[] {
+  return s.from ? linkMessages(s.from, linkWhere(s, style)).map((m) => ({ id: m.id, ok: false, msg: m.msg })) : [];
+}
+
+/** Rule checks R1–R14, and L1 and L3 on a linked slide. `lines` is the measured title line count. */
 export function ruleChecks(s: Slide, style: Style, lines: number): Check[] {
+  const linked = linkChecks(s, style);
   // A slide without a title (the big number) still owes its figures a source.
-  if (MENU[s.template].frame === false) { const r8 = style === "consulting" ? sourceCheck(s) : null; return r8 ? [r8] : []; }
-  const out: Check[] = [], add = (id: string, ok: boolean, msg: string) => out.push({ id, ok, msg });
+  if (MENU[s.template].frame === false) { const r8 = style === "consulting" ? sourceCheck(s) : null; return r8 ? [...linked, r8] : linked; }
+  const out: Check[] = [...linked], add = (id: string, ok: boolean, msg: string) => out.push({ id, ok, msg });
   const maxLines = style === "pitch" ? 1 : 2;
   add("R1", lines <= maxLines, lines <= maxLines ? `Title fits on ${lines} line${lines > 1 ? "s" : ""}` : `Title runs to ${lines} lines (max ${maxLines})`);
   const n = words(s.title).length;
@@ -184,7 +192,8 @@ export function ruleChecks(s: Slide, style: Style, lines: number): Check[] {
 }
 
 // The slide as the room sees it: speaker notes are left out, so they never make a claim look supported.
-const slideText = (s: Slide) => JSON.stringify({ ...s, talk: undefined }, (k, v) => { const w = pictureAsWords(k, v); return typeof w === "string" ? plain(w) : w; });
+// A link's old figures (from.changed) are not on the slide either.
+const slideText = (s: Slide) => JSON.stringify({ ...withoutFrom(s), talk: undefined }, (k, v) => { const w = pictureAsWords(k, v); return typeof w === "string" ? plain(w) : w; });
 
 /** Judgment checks J1–J10: one Jev call; a check fails only when a failing value has p ≥ 0.7. */
 interface Judgment { instructions: string; options: Record<string, string>; pass: string; label: Record<string, string> }

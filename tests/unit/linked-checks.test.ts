@@ -1,9 +1,13 @@
 /* The linked-figure checks (contracts/check-messages.md): L1 the figures changed, L2 a write edited linked data, L3
-   Recalculate dropped marks. L1 and L3 read what the figure stores; L2 comes back from the write. (tasks.md T048) */
+   Recalculate dropped marks. L1 and L3 read what the figure or slide stores; L2 comes back from the write. (tasks.md T048, T052) */
 import { describe, expect, it } from 'vitest'
 import { checkDoc } from '../../src/engine/docs/checks'
 import { dismissReport, guardDocLinks } from '../../src/engine/docs/links'
 import type { Doc, FigureBlock } from '../../src/engine/docs/types'
+import { judgmentChecks, ruleChecks } from '../../src/engine/agent/checks'
+import type { JevFn } from '../../src/engine/agent/llm'
+import { guardSlideLinks } from '../../src/engine/slides/links'
+import type { Slide } from '../../src/engine/types'
 
 const from = (more: object = {}) => ({ table: 'rm_1', pivot: 'pv_1', form: 'chart' as const, at: '2026-12-03T09:00:00.000Z', ...more })
 const chart = (values: number[], extra: object = {}): FigureBlock => ({
@@ -78,5 +82,83 @@ describe('dismissReport', () => {
     expect(guardDocLinks(d, next ?? d)).toMatchObject({ warnings: [] })
     expect(dismissReport(next ?? d, 'pipeline')).toBeNull()
     expect(dismissReport(d, 'nope')).toBeNull()
+  })
+})
+
+// ── Slides (tasks.md T052) ──
+
+describe('L1 and L3 on a slide', () => {
+  const slideFrom = (form: 'chart' | 'table' | 'number', more: object = {}) => ({ ...from(more), form })
+  const changed = [{ label: 'Intro', from: '£0.8m', to: '£1.8m' }]
+  const chartSlide = (extra: object = {}): Slide => ({
+    template: 'chart', title: 'Pipeline [[doubled]] to £3.3m in November', subtitle: 'Pipeline grew to £3.3m', source: 'Investors',
+    chart: { kind: 'bars', categories: ['Intro', 'DD'], series: [{ name: 'Cheque', values: [1.8, 1.5], mark: 'bar' }], format: '£{v}m', highlight: { series: 0, index: 0 } }, ...extra,
+  } as Slide)
+  const linkIds = (checks: { id: string }[]) => checks.filter((c) => /^L/.test(c.id))
+
+  it('consulting asks about the title, pitch about the subtitle, a number slide about its caption', () => {
+    const s = chartSlide({ from: slideFrom('chart', { changed }) })
+    const msg = 'The figures changed when recalculated: Intro £0.8m → £1.8m.'
+    expect(linkIds(ruleChecks(s, 'consulting', 1))).toEqual([{ id: 'L1', ok: false, msg: `${msg} Check the title still holds.` }])
+    expect(linkIds(ruleChecks(s, 'pitch', 1))).toEqual([{ id: 'L1', ok: false, msg: `${msg} Check the subtitle still holds.` }])
+    const n: Slide = { template: 'number', title: '', number: { value: '£3.8m', caption: 'Open pipeline' }, source: 'Investors', from: slideFrom('number', { changed: [{ label: 'Open pipeline', from: '£2.8m', to: '£3.8m' }] }) } as Slide
+    expect(linkIds(ruleChecks(n, 'consulting', 0))).toEqual([{ id: 'L1', ok: false, msg: 'The figures changed when recalculated: Open pipeline £2.8m → £3.8m. Check the caption still holds.' }])
+  })
+
+  it('L3 names the marks Recalculate removed; nothing with no report or no link', () => {
+    expect(linkIds(ruleChecks(chartSlide({ from: slideFrom('chart', { dropped: ['the highlight on Seed'] }) }), 'consulting', 1)))
+      .toEqual([{ id: 'L3', ok: false, msg: 'Recalculate removed the highlight on Seed: its category is no longer in the data.' }])
+    expect(linkIds(ruleChecks(chartSlide({ from: slideFrom('chart') }), 'consulting', 1))).toEqual([])
+    expect(linkIds(ruleChecks(chartSlide(), 'consulting', 1))).toEqual([])
+  })
+
+  it('R11 reads the slide, not the old values in from.changed', () => {
+    // The title names £3.0m; only the link's report still has it.
+    const s = chartSlide({ title: 'Pipeline [[doubled]] to £3.0m in November', from: slideFrom('chart', { changed: [{ label: 'DD', from: '£3.0m', to: '£1.5m' }] }) })
+    expect(ruleChecks(s, 'consulting', 1).find((c) => c.id === 'R11')?.ok).toBe(false)
+  })
+
+  it('the judgment checks never see the old values either', async () => {
+    let asked = ''
+    const jev = (async (prompt: string) => { asked = prompt; return { _ms: 0 } }) as unknown as JevFn
+    await judgmentChecks(chartSlide({ from: slideFrom('chart', { changed: [{ label: 'DD', from: '£9.9m', to: '£1.5m' }] }) }), 'consulting', jev)
+    expect(asked).toContain('Pipeline')
+    expect(asked).not.toContain('9.9')
+  })
+})
+
+describe('writes to a linked slide', () => {
+  const linkedSlide = (extra: object = {}): Slide => ({
+    template: 'chart', title: 'Pipeline grew to £3.3m', subtitle: 'In November', takeaway: 'DD is the bulk', source: 'Investors',
+    chart: { kind: 'bars', categories: ['Intro', 'DD'], series: [{ name: 'Cheque', values: [1.8, 1.5], mark: 'bar' }], format: '£{v}m' },
+    from: { ...from({ changed: [{ label: 'Intro', from: '£0.8m', to: '£1.8m' }], dropped: ['the highlight on Seed'] }), form: 'chart' }, ...extra,
+  } as Slide)
+  const items = (s: Slide) => [{ id: 's_1', slide: s }]
+
+  it('a title, subtitle or takeaway edit clears the report; other edits keep it', () => {
+    for (const edit of [{ title: 'Pipeline reached £3.3m' }, { subtitle: 'In late November' }, { takeaway: 'DD carries it' }]) {
+      const g = guardSlideLinks(items(linkedSlide()), items(linkedSlide(edit)))
+      expect('slides' in g && g.slides[0].slide.from).toEqual({ ...from(), form: 'chart' })
+    }
+    const k = guardSlideLinks(items(linkedSlide()), items(linkedSlide({ source: 'Investors CRM' })))
+    expect('slides' in k && k.slides[0].slide.from).toEqual(linkedSlide().from)
+    expect('slides' in k && k.warnings).toEqual([])
+  })
+
+  it("a number slide's caption edit clears it too", () => {
+    const n = (caption: string): Slide => ({ template: 'number', title: '', number: { value: '£3.8m', caption }, from: { ...from({ changed: [{ label: 'Open pipeline', from: '£2.8m', to: '£3.8m' }] }), form: 'number' } } as Slide)
+    const g = guardSlideLinks(items(n('Open pipeline')), items(n('Open pipeline, up a third')))
+    expect('slides' in g && g.slides[0].slide.from).toEqual({ ...from(), form: 'number' })
+  })
+
+  it('L2: an edit to the linked data warns; a link is never added or altered', () => {
+    const edited = linkedSlide({ chart: { ...linkedSlide().chart, series: [{ name: 'Cheque', values: [1.8, 9], mark: 'bar' }] } })
+    expect(guardSlideLinks(items(linkedSlide()), items(edited), () => ['Investors', 'Pipeline by stage']))
+      .toMatchObject({ warnings: ['s_1: Linked to Investors · Pipeline by stage: Recalculate will replace this edit. Unlink to keep it.'] })
+    const plain = linkedSlide({ from: undefined })
+    expect(guardSlideLinks(items(plain), items(linkedSlide()))).toEqual({ refused: 'Use recalculate with from to link a figure.' })
+    expect(guardSlideLinks(items(linkedSlide()), items(linkedSlide({ from: { ...linkedSlide().from, pivot: 'pv_2' } })))).toEqual({ refused: 'Use recalculate with from to link a figure.' })
+    // Unlink: allowed, silently.
+    expect(guardSlideLinks(items(linkedSlide()), items(plain))).toEqual({ slides: items(plain), warnings: [] })
   })
 })

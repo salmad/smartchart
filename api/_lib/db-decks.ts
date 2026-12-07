@@ -96,8 +96,8 @@ export function deckCalls(q: Q): Pick<Db, Calls> {
     const nodes = await nodesIn(u, ws), ok = canAdd(nodes, parent ?? null)
     return ok === 'ok' ? { ws, parent: parent ?? null, key: appendKey(nodes, parent ?? null) } : { refused: ok }
   }
-  type Row = { id: string; name: string; updated: string | Date; data: unknown; chat: unknown; rev: number; named: boolean; role: Role }
-  const row = (r: Row): DeckRow & { role: Role } => ({ id: r.id, name: r.name, updated: ms(r.updated), data: r.data, chat: r.chat ?? null, rev: r.rev, named: !!r.named, role: r.role })
+  type Row = { id: string; name: string; updated: string | Date; data: unknown; chat: unknown; rev: number; named: boolean; role: Role; workspaceId?: string | null }
+  const row = (r: Row): DeckRow & { role: Role } => ({ id: r.id, name: r.name, updated: ms(r.updated), data: r.data, chat: r.chat ?? null, rev: r.rev, named: !!r.named, role: r.role, ...(r.workspaceId !== undefined ? { workspaceId: r.workspaceId } : {}) })
   /** After a save wrote nothing: the row is there and the writer may edit it (an older revision), or it isn't theirs. */
   const refused = async (t: 'decks' | 'docs', u: string, id: string): Promise<'conflict' | 'foreign'> =>
     (await q(`select 1 from ${t} where id = $2 and ${may(t, '$1', '$3')}`, [u, id, R('write')])).length ? 'conflict' : 'foreign'
@@ -114,7 +114,7 @@ export function deckCalls(q: Q): Pick<Db, Calls> {
        from decks where ${may('decks', '$1', '$2')} and ($3::text is null or workspace_id = $3) order by updated_at desc limit 200`, [u, R('read'), ws ?? null]))
       .map(({ parent_kind, parent_id, sort_key, ...r }) => ({ ...r, slides: Number(r.slides), updated: ms(r.updated), parent: parentOf({ parent_kind, parent_id, sort_key }), sortKey: sort_key })),
     getDeck: async (u, id) => {
-      const r = await q<Row>(`select id, name, named, updated_at as updated, data, chat, rev, ${roleOf('decks', '$1')} as role from decks where id = $2 and ${may('decks', '$1', '$3')}`, [u, id, R('read')])
+      const r = await q<Row>(`select id, name, named, updated_at as updated, data, chat, rev, workspace_id as "workspaceId", ${roleOf('decks', '$1')} as role from decks where id = $2 and ${may('decks', '$1', '$3')}`, [u, id, R('read')])
       return r[0] ? row(r[0]) : null
     },
     // An existing deck is written only by someone who may edit it, from the revision it holds, and stays in its workspace.

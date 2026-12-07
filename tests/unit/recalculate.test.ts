@@ -5,6 +5,7 @@ import { runTool } from '../../api/_lib/deck-service'
 import { parseDoc } from '../../src/engine/docs/parse'
 import { serializeDoc } from '../../src/engine/docs/serialize'
 import type { FigureBlock } from '../../src/engine/docs/types'
+import type { Slide } from '../../src/engine/types'
 import { fakeJev, seedUser } from './fakes'
 import { fakeDb } from './fake-db'
 
@@ -193,5 +194,113 @@ describe('recalculate', () => {
     const linkedAt = versions.versions[1].version
     expect(await w.call('restore_doc_version', { docId: w.docId, version: linkedAt })).toMatchObject({ ok: true })
     expect((await w.figure(id))?.body).toEqual(before?.body)
+  })
+})
+
+// ── Slides (tasks.md T052, T053) ──
+
+type SlideOut = { figures: { slideId: string; recalculated?: true; linked?: true; refused?: string; changed?: unknown[] }[]; next?: string[]; rev: number }
+
+async function deckWorld(style: 'consulting' | 'pitch' = 'consulting') {
+  const w = await world()
+  const deckId = String((await w.ok('create_deck', { style, name: 'Board', workspaceId: w.acme })).deckId)
+  const slide = async (id: string) => (await w.ok('read_slide', { deckId, slideId: id })).slide as Slide
+  const link = (pivot: string, form: string, extra: object = {}) => w.call('recalculate', { deckId, from: { table: w.table, pivot, form }, after: 'end', request: 'put the pipeline on a slide', ...extra })
+  const linked = async (pivot: string, form: string) => {
+    const r = await link(pivot, form)
+    if (!r.ok) throw new Error(r.error.message)
+    return (r.result as SlideOut).figures[0].slideId
+  }
+  const recalc = (input: object, who = ann) => w.call('recalculate', { deckId, request: 'recalculate the board deck', ...input }, who)
+  return { ...w, deckId, slide, link, linked, recalc }
+}
+
+describe('recalculate on a deck', () => {
+  it('with from: adds a chart, table or number slide filled from the pivot, titled with its name, sourced, linked', async () => {
+    const w = await deckWorld()
+    const chart = await w.linked('Pipeline by stage', 'chart'), table = await w.linked('Pipeline by stage', 'table'), number = await w.linked('Pipeline', 'number')
+    expect(await w.slide(chart)).toMatchObject({ template: 'chart', title: 'Pipeline by stage', source: 'Investors', chart: { categories: ['Intro', 'Pitched', 'DD', 'No stage'], format: '£{v}m' }, from: { table: w.table, form: 'chart' } })
+    expect(await w.slide(table)).toMatchObject({ template: 'table', title: 'Pipeline by stage', from: { form: 'table' } })
+    expect(await w.slide(number)).toMatchObject({ template: 'number', number: { value: '£3.8m' }, from: { form: 'number' } })
+    const storyline = (await w.ok('get_deck', { deckId: w.deckId })).slides as { slideId: string }[]
+    expect(storyline.map((s) => s.slideId)).toEqual([chart, table, number])
+  })
+
+  it('links an existing slide of the same kind, keeping its title and source', async () => {
+    const w = await deckWorld()
+    const made = await w.ok('create_slide', { deckId: w.deckId, request: 'x', slide: { template: 'number', number: { value: '3', caption: 'Funds in DD' }, source: 'CRM export' } }) as { slideId: string }
+    expect(await w.recalc({ figure: made.slideId, from: { table: w.table, pivot: 'Pipeline', form: 'number' } })).toMatchObject({ ok: true, result: { figures: [{ slideId: made.slideId, linked: true }] } })
+    expect(await w.slide(made.slideId)).toMatchObject({ number: { value: '£3.8m', caption: 'Funds in DD' }, source: 'CRM export', from: { form: 'number' } })
+  })
+
+  it('after a change: replaces the data, keeps the title, writes changed, and L1 asks about the title; none when nothing changed (SC-006)', async () => {
+    const w = await deckWorld()
+    const id = await w.linked('Pipeline by stage', 'chart')
+    await w.ok('update_slide', { deckId: w.deckId, slideId: id, set: { title: 'Pipeline reached £3.8m in November, DD half of it' }, request: 'retitle' })
+    const quiet = await w.recalc({ figure: id }) as { ok: true; result: SlideOut }
+    expect(quiet.result.next).toBeUndefined()
+    expect((await w.slide(id)).from?.changed).toBeUndefined()
+    await w.cheque('INV-1', 1250000)
+    const r = await w.recalc({ figure: id }) as { ok: true; result: SlideOut }
+    expect(r.result.figures).toEqual([{ slideId: id, recalculated: true, changed: [{ label: 'Intro', from: '£0.8m', to: '£1.8m' }] }])
+    expect(r.result.next).toEqual([`${id}: The figures changed when recalculated: Intro £0.8m → £1.8m. Check the title still holds.`])
+    const s = await w.slide(id)
+    expect(s.title).toBe('Pipeline reached £3.8m in November, DD half of it')
+    expect(s.chart?.series?.[0].values).toEqual([1.75, 0.75, 1.5, 0.75])
+    // R11 still fires: the title's £3.8m is no longer on the slide.
+    const checks = (await w.ok('check_slide', { deckId: w.deckId, slideId: id })).checks as { id: string; ok: boolean }[]
+    expect(checks.find((c) => c.id === 'L1')?.ok).toBe(false)
+    expect(checks.find((c) => c.id === 'R11')?.ok).toBe(false)
+    // Rewording the title clears it.
+    const before = await w.ok('update_slide', { deckId: w.deckId, slideId: id, set: { 'chart.annotations': [] }, request: 'no marks' }) as { checks?: string[] }
+    expect(before.checks?.some((c) => c.startsWith('L1:'))).toBe(true)
+    const reworded = await w.ok('update_slide', { deckId: w.deckId, slideId: id, set: { title: 'Pipeline reached £4.8m in November' }, request: 'reword' }) as { checks?: string[]; warnings?: string[] }
+    expect([...(reworded.checks ?? []), ...(reworded.warnings ?? [])].filter((c) => /^L\d/.test(c))).toEqual([])
+    const after = (await w.ok('check_slide', { deckId: w.deckId, slideId: id })).checks as { id: string }[]
+    expect(after.filter((c) => c.id.startsWith('L'))).toEqual([])
+    expect((await w.slide(id)).from).toEqual({ table: w.table, pivot: expect.stringMatching(/^pv_/), form: 'chart', at: '2026-12-03T09:00:00.000Z' })
+  })
+
+  it('pitch: L1 asks about the subtitle', async () => {
+    const w = await deckWorld('pitch')
+    expect(await w.link('Pipeline by stage', 'chart')).toMatchObject({ ok: false, error: { code: 'bad_input', message: expect.stringContaining('subtitle: required') } })
+    const r0 = await w.link('Pipeline by stage', 'chart', { title: 'Pipeline', subtitle: 'DD holds the most.' }) as { ok: true; result: SlideOut }
+    const id = r0.result.figures[0].slideId
+    expect(await w.slide(id)).toMatchObject({ title: 'Pipeline', subtitle: 'DD holds the most.' })
+    await w.cheque('INV-1', 1250000)
+    const r = await w.recalc({ figure: id }) as { ok: true; result: SlideOut }
+    expect(r.result.next?.[0]).toMatch(/Check the subtitle still holds\.$/)
+  })
+
+  it('all: every linked slide in the deck; a hand edit of linked data warns (L2); from is never written directly', async () => {
+    const w = await deckWorld()
+    const chart = await w.linked('Pipeline by stage', 'chart'), number = await w.linked('Pipeline', 'number')
+    const edited = await w.ok('update_slide', { deckId: w.deckId, slideId: chart, set: { 'chart.series[0].values[0]': 9 }, request: 'fix intro' }) as { warnings?: string[] }
+    expect(edited.warnings).toContain(`${chart}: Linked to Investors · Pipeline by stage: Recalculate will replace this edit. Unlink to keep it.`)
+    await w.cheque('INV-4', 2500000)
+    const r = await w.recalc({ all: true }) as { ok: true; result: SlideOut }
+    expect(r.result.figures.map((f) => [f.slideId, f.recalculated])).toEqual([[chart, true], [number, true]])
+    expect((await w.slide(number)).number?.value).toBe('£4.8m')
+    const NO = 'Use recalculate with from to link a figure.'
+    expect(await w.call('update_slide', { deckId: w.deckId, slideId: number, set: { 'from.pivot': 'pv_other' }, request: 'x' })).toMatchObject({ ok: false, error: { code: 'refused', message: NO } })
+    const from = (await w.slide(chart)).from
+    expect(await w.call('create_slide', { deckId: w.deckId, request: 'x', slide: { template: 'number', number: { value: '3', caption: 'Funds' }, from: { ...from, form: 'number' } } })).toMatchObject({ ok: false, error: { code: 'refused', message: NO } })
+  })
+
+  it('refuses a table in another workspace, and a viewer', async () => {
+    const w = await deckWorld()
+    const beta = await w.db.createWorkspace(ann.id, 'Beta')
+    const other = String((await w.ok('create_table', { name: 'Beta CRM', preset: 'investors', request: 'x', workspace: beta })).table)
+    await w.ok('write_pivot', { table: other, action: 'create', pivot: TOTAL, request: 'x' })
+    expect(await w.call('recalculate', { deckId: w.deckId, from: { table: other, pivot: 'Pipeline', form: 'number' }, after: 'end', request: 'x' })).toMatchObject({
+      ok: false, error: { code: 'refused', message: 'This table is in another workspace; link a table from Acme.' },
+    })
+    const id = await w.linked('Pipeline', 'number')
+    expect(await w.recalc({ figure: id }, bob)).toMatchObject({ ok: false, error: { code: 'refused' } })
+  })
+
+  it('takes a deck or a doc, not both', async () => {
+    const w = await deckWorld()
+    expect(await w.call('recalculate', { deckId: w.deckId, docId: w.docId, all: true, request: 'x' })).toMatchObject({ ok: false, error: { code: 'bad_input' } })
   })
 })

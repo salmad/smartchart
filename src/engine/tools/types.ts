@@ -19,7 +19,8 @@ export type LoadedRoadmap = { roadmap: Roadmap; issues: readonly Issue[]; role: 
 export type JsonSchema = { type?: string; description?: string; enum?: readonly unknown[]; properties?: Record<string, JsonSchema>;
   required?: string[]; additionalProperties?: boolean | JsonSchema; items?: JsonSchema; oneOf?: JsonSchema[]; minimum?: number; maximum?: number };
 export interface DocSlide { id: string; slide: Slide; issues: string[]; warnings: string[]; checks: Check[] }
-export interface DeckDoc { id: string; name: string; style: Style; theme: Theme; accent: string | null; slides: DocSlide[]; comments: DeckComment[] }
+/** `workspaceId`: the deck's, when the service loaded it (a linked slide's table must be in it). */
+export interface DeckDoc { id: string; name: string; style: Style; theme: Theme; accent: string | null; slides: DocSlide[]; comments: DeckComment[]; workspaceId?: string }
 /** A doc as the tools read and write it: its id, its name (its title as plain text) and the doc. */
 /** `workspaceId`: the doc's, when loaded (a linked figure's table must be in it). */
 export interface DocFile { id: string; name: string; doc: Doc; workspaceId?: string }
@@ -83,7 +84,8 @@ export interface ToolContext {
   /** Who is calling, as the user knows them ("Claude Code"): signs what the agent resolves. */
   client?: string;
 }
-export type Scope = "account" | "deck" | "create" | "doc" | "createDoc" | "roadmap" | "createRoadmap";
+/** "page": a deck or a doc, whichever id the call gives (deckId or docId). */
+export type Scope = "account" | "deck" | "create" | "doc" | "createDoc" | "roadmap" | "createRoadmap" | "page";
 export interface Annotations { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: false }
 /** `label`: the version's label when the write is not a user request (a restore). `workspaceId`: where a new deck goes
     (scope "create" or "createDoc"; else the workspace most recently used). `parent`: the page a new one goes under, in that page's workspace. `file`: the doc to save (scopes "doc" and "createDoc"); `what`: a version's label when
