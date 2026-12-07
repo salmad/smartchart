@@ -31,7 +31,7 @@ export function linkReader(port: LinkPort): LinkPort {
 
 /** A table's pivot (by id, or by name when linking) as a figure of `form`, or why not. `workspaceId` is the page's:
     a link never crosses workspaces. `stored`: the link exists already, so a refusal says what changed ("now has rows"). */
-export async function pivotFill(port: LinkPort, link: { table: string; pivot: string; form: LinkedForm }, workspaceId: string | undefined, stored: boolean): Promise<{ body: PivotBody; pivot: Pivot } | Refused> {
+export async function pivotFill(port: LinkPort, link: { table: string; pivot: string; form: LinkedForm }, workspaceId: string | undefined, stored: boolean): Promise<{ body: PivotBody; pivot: Pivot; table: string } | Refused> {
   const t = await port.table(link.table)
   if (!t) return new Refused(NO_TABLE)
   if (workspaceId && t.roadmap.workspaceId !== workspaceId) {
@@ -46,15 +46,19 @@ export async function pivotFill(port: LinkPort, link: { table: string; pivot: st
     return new Refused(`${p.name}${stored ? ' now' : ''} has ${p.rows ? 'rows' : 'a split'}, so it can't fill a single number. Make it a chart or table, or change the pivot.`)
   }
   if (link.form === 'chart' && (r.split?.length ?? 1) > MAX_LINKED_SERIES) return new Refused(`${p.name} splits into ${r.split?.length} series; a chart takes ${MAX_LINKED_SERIES}. Make it a table, or change the pivot.`)
-  return { body: pivotBody(r, link.form, p.name), pivot: p }
+  return { body: pivotBody(r, link.form, p.name), pivot: p, table: t.roadmap.name }
 }
 
-/** A new figure's body linked to a pivot: its data, the pivot's name as the caption (a number carries its own), and the link. */
+/** A figure being linked says where its figures come from: the table, until the maker writes their own source. */
+const sourced = <B extends LinkedBody>(body: B, table: string): B => (body.source?.trim() || body.footnote?.trim() ? body : { ...body, source: table })
+
+/** A new figure's body linked to a pivot: its data, the pivot's name as the caption (a number carries its own), the
+    table as its source, and the link. */
 export async function linkedBody(port: LinkPort, link: { table: string; pivot: string; form: LinkedForm }, workspaceId: string | undefined): Promise<LinkedBody & { caption?: string } | Refused> {
   const fill = await pivotFill(port, link, workspaceId, false)
   if (fill instanceof Refused) return fill
   const from: LinkedFrom = { table: link.table, pivot: fill.pivot.id, form: link.form, at: new Date(port.now()).toISOString() }
-  return { ...(link.form === 'number' ? {} : { caption: fill.pivot.name }), ...fill.body, from }
+  return sourced({ ...(link.form === 'number' ? {} : { caption: fill.pivot.name }), ...fill.body, from }, fill.table)
 }
 
 export interface Recalculated { body: LinkedBody; changed?: LinkedFrom['changed']; more?: number; dropped?: string[] }
@@ -68,7 +72,7 @@ export async function recalculated(port: LinkPort, body: LinkedBody, workspaceId
   if (fill instanceof Refused) return fill
   const merged = mergeLinked(body, from.form, fill.body)
   const at = new Date(port.now()).toISOString()
-  if (link) return { body: { ...merged.body, from: { table: link.table, pivot: fill.pivot.id, form: link.form, at } } }
+  if (link) return { body: sourced({ ...merged.body, from: { table: link.table, pivot: fill.pivot.id, form: link.form, at } }, fill.table) }
   const { changed, more } = diffValues(body, merged.body, from.form)
   const report = { ...(changed.length ? { changed, ...(more ? { more } : {}) } : {}), ...(merged.dropped.length ? { dropped: merged.dropped } : {}) }
   return { body: { ...merged.body, from: { ...settled(body.from as LinkedFrom), at, ...report } }, ...report }

@@ -28,6 +28,8 @@ export interface LinkedBody {
   table?: Table
   number?: { value: string; caption: string; tone?: 'neutral' | 'focus' | 'neg' | 'pos' }
   notes?: Note[]
+  source?: string
+  footnote?: string
 }
 
 /** The body as the renderer and the checks read it: the link's old figures never count as figures it shows. */

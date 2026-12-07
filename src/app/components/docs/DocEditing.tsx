@@ -1,5 +1,5 @@
 /* Edit mode for a doc: the draft, the editor page and its bar, ⌘S / ⌘Z, and asking before changes are dropped. */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { Doc } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
 import type { DocProposal } from '@/engine/docs/proposals'
@@ -35,10 +35,12 @@ interface Props {
   onDismissProposal?: (id: string) => Promise<void>
   /** The doc's workspace and its tables, for linked figures; absent where there are none to read. */
   tables?: DocTables
+  /** Set while editing: dismisses a linked figure's report in the draft, by block id (false when there is none). */
+  reports?: MutableRefObject<((blockId: string) => boolean) | null>
   children: (bar: ReactNode, page: ReactNode) => ReactNode
 }
 
-export function DocEditing({ doc, docId, look, save, onDone, stale, comments, checks, proposals = [], activeProposal = null, onActiveProposal, onDismissProposal, tables, children }: Props) {
+export function DocEditing({ doc, docId, look, save, onDone, stale, comments, checks, proposals = [], activeProposal = null, onActiveProposal, onDismissProposal, tables, reports, children }: Props) {
   const [showing, setShowing] = useState<ProposalShowing>('suggestion')
   const [proposalIndex, setProposalIndex] = useState(0)
   const [proposalBusy, setProposalBusy] = useState(false)
@@ -62,6 +64,11 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
   const edit = useDocEdit({ doc, theme: look.theme, accent: look.accent, save, onDone, proposalView, proposalTick: tick, linkNames })
   const linked = useLinkedFigures(edit, tables ?? null)
   names.current = linked.names
+  useEffect(() => {
+    if (!reports) return
+    reports.current = linked.dismiss
+    return () => { reports.current = null }
+  }, [reports, linked.dismiss])
   const [confirm, ask] = useConfirm()
   const discard = useCallback(() => {
     if (!edit.dirty) { edit.discard(); return }

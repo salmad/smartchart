@@ -2,7 +2,7 @@
    Recalculate dropped marks. L1 and L3 read what the figure stores; L2 comes back from the write. (tasks.md T048) */
 import { describe, expect, it } from 'vitest'
 import { checkDoc } from '../../src/engine/docs/checks'
-import { guardDocLinks } from '../../src/engine/docs/links'
+import { dismissReport, guardDocLinks } from '../../src/engine/docs/links'
 import type { Doc, FigureBlock } from '../../src/engine/docs/types'
 
 const from = (more: object = {}) => ({ table: 'rm_1', pivot: 'pv_1', form: 'chart' as const, at: '2026-12-03T09:00:00.000Z', ...more })
@@ -64,5 +64,19 @@ describe('relinked: a hand edit in the figure editor keeps the link', () => {
     expect(relinked(before, { caption: 'Pipeline', source: 'CRM' })).toEqual({ caption: 'Pipeline', source: 'CRM', from: before.from })
     expect(relinked(before, { caption: 'Pipeline grew' })).toEqual({ caption: 'Pipeline grew', from: from() })
     expect(relinked({ caption: 'x' }, { caption: 'y' })).toEqual({ caption: 'y' })
+  })
+})
+
+describe('dismissReport', () => {
+  it('clears what changed and what was dropped, keeps the link, and the checks go; null when there is nothing to clear', async () => {
+    const d = doc(chart([1, 2], { from: from({ changed: [{ label: 'Intro', from: '£0.8m', to: '£1.0m' }], more: 2, dropped: ['the note on Seed'] }) }))
+    const next = dismissReport(d, 'pipeline')
+    expect(next?.blocks[0]).toMatchObject({ body: { from: from() } })
+    expect((next?.blocks[0] as FigureBlock).body.from).toEqual(from())
+    expect(await linkChecks(next ?? d)).toEqual([])
+    // The guard lets it through: removing a report is allowed.
+    expect(guardDocLinks(d, next ?? d)).toMatchObject({ warnings: [] })
+    expect(dismissReport(next ?? d, 'pipeline')).toBeNull()
+    expect(dismissReport(d, 'nope')).toBeNull()
   })
 })

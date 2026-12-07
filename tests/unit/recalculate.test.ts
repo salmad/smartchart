@@ -61,11 +61,22 @@ describe('recalculate', () => {
     expect(f?.kind).toBe('chart')
     expect(f?.body).toMatchObject({
       caption: 'Pipeline by stage',
+      source: 'Investors',
       chart: { kind: 'bars', categories: ['Intro', 'Pitched', 'DD', 'No stage'], series: [{ name: 'Cheque', values: [0.75, 0.75, 1.5, 0.75] }], format: '£{v}m' },
       from: { table: w.table, pivot: expect.stringMatching(/^pv_/), form: 'chart', at: '2026-12-03T09:00:00.000Z' },
     })
     expect(f?.body.from?.changed).toBeUndefined()
     expect((await w.doc()).blocks.at(-1)).toMatchObject({ type: 'figure', id })
+  })
+
+  it('the table is the source only until the maker writes one: linking an existing figure keeps its own', async () => {
+    const w = await world()
+    const own = await w.ok('create_block', { docId: w.docId, after: 'end', figure: { kind: 'table', body: { table: { columns: [{ label: 'Stage' }, { label: 'Cheque' }], rows: [{ cells: ['Intro', '£1m'] }] }, source: 'CRM export, 3 Dec' } } }) as { changed: string[] }
+    expect(await w.recalc({ figure: own.changed[0], from: { table: w.table, pivot: 'Pipeline by stage', form: 'table' } })).toMatchObject({ ok: true })
+    expect((await w.figure(own.changed[0]))?.body).toMatchObject({ source: 'CRM export, 3 Dec', from: { table: w.table } })
+    const bare = await w.ok('create_block', { docId: w.docId, after: 'end', figure: { kind: 'number', body: { number: { value: '3', caption: 'Funds' } } } }) as { changed: string[] }
+    expect(await w.recalc({ figure: bare.changed[0], from: { table: w.table, pivot: 'Pipeline', form: 'number' } })).toMatchObject({ ok: true })
+    expect((await w.figure(bare.changed[0]))?.body.source).toBe('Investors')
   })
 
   it('with no table change only `at` moves', async () => {

@@ -7,7 +7,7 @@ Plain words, name the element and the fix (constitution VI). Checks warn; refusa
 | Id | Where | When | Message |
 |---|---|---|---|
 | L1 | slide, doc figure | `from.changed` exists | "The figures changed when recalculated: <label old → new>, …. Check the title still holds." (pitch: "the subtitle"; doc: "the caption and the text around it") |
-| L2 | slide, doc figure | a write changed the data of a linked figure (returned by that write, not stored) | "Linked to <table> · <pivot>: Recalculate will replace this edit. Unlink to keep it." |
+| L2 | slide, doc figure | a write changed the data of a linked figure (returned by that write, not stored; in the doc editor, compared with what the table last gave it in this session, else the doc as opened) | "Linked to <table> · <pivot>: Recalculate will replace this edit. Unlink to keep it." |
 | L3 | slide, doc figure | `from.dropped` exists | "Recalculate removed <the highlight on Seed / the annotation from FY24>: its category is no longer in the data." |
 
 R11 (headline figure on the slide) is unchanged and still fires when a recalculation removes a figure the title names.

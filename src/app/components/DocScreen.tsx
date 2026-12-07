@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DocComment } from '@/engine/comments'
 import { parseDoc } from '@/engine/docs/parse'
+import { dismissReport } from '@/engine/docs/links'
 import { loadFaces, mountDoc } from '@/engine/docs/mount'
 import { onPageNames, pageName } from '@/app/pageNames'
 import { serializeDoc } from '@/engine/docs/serialize'
@@ -217,8 +218,15 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
   const showBlock = useCallback((blockId: string | null) => { setRing(blockId); if (blockId) reveal(blockId) }, [reveal])
   const review = (p: DocProposal) => { setActiveProposal(p); if (canEdit && !editing && !preview && record) startEditing() }
   const openChecks = useCallback(() => setSide('checks'), [])
+  // A linked figure's report dismissed: cleared in the draft while editing, otherwise saved as a version of its own.
+  const reports = useRef<((blockId: string) => boolean) | null>(null)
+  const clearReport = useCallback(async (blockId: string): Promise<string | null> => {
+    if (editing) { reports.current?.(blockId); return null }
+    const next = parsed && dismissReport(parsed, blockId)
+    return next ? save(next) : null
+  }, [editing, parsed, save])
   const checks = useDocChecks({ docs, id, doc: parsed, canEdit, root: mainEl, gate: { editing, live: modelsLive && !offline, busy: chatBusy },
-    chat: { history: historyRef, setMessages, setBusy: setChatBusy }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p) })
+    chat: { history: historyRef, setMessages, setBusy: setChatBusy }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p), clearReport })
   const checksState = checks.state
   // The panel opened (from the bar or a figure's badge): suggestions are read again, and Occam's asked for once per revision.
   useEffect(() => { if (side === 'checks') void checksState.openPanel() }, [side]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -322,7 +330,7 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
       <Suspense fallback={<>{header(null)}{body(null)}</>}>
         <DocEditing doc={parsed} docId={id} look={{ theme: look.theme, accent: look.accent ?? undefined }} save={save} onDone={() => setEditing(false)} comments={commenting} checks={checking}
           proposals={checksState.proposals} activeProposal={activeProposal} onActiveProposal={setActiveProposal}
-          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables}
+          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables} reports={reports}
           stale={refused || live.newer ? { by: live.others[0] ?? null, refused, onReload: () => { setEditing(false); setReload((n) => n + 1) } } : null}>
           {(bar, editor) => <>{header(bar)}{body(editor)}</>}
         </DocEditing>

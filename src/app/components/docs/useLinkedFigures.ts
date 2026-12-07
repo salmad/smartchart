@@ -2,7 +2,7 @@
    Recalculate, Unlink and "From a table" run on the draft through the same core as the recalculate tool
    (engine/linked-calc.ts), so Save records each as one version and ⌘Z undoes it. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { withoutFrom, type LinkedBody, type LinkedForm, type LinkedFrom } from '@/engine/linked'
+import { settled, withoutFrom, type LinkedBody, type LinkedForm, type LinkedFrom } from '@/engine/linked'
 import { linkedBody, recalculated, Refused, type LinkedTable, type LinkPort } from '@/engine/linked-calc'
 import type { Block, FigureBody } from '@/engine/docs/types'
 import { applyBlocks } from './editor/structure'
@@ -75,7 +75,7 @@ export function useLinkedFigures(edit: DocEdit, tables: DocTables | null) {
     if (!port || !tables || f?.block.type !== 'figure') return null
     const r = await recalculated(port, f.block.body as LinkedBody, tables.workspaceId)
     if (r instanceof Refused) return r.msg
-    edit.setFigure(key, r.body as FigureBody)
+    edit.setFigure(key, r.body as FigureBody, true)
     return null
   }, [editor, port, tables, edit])
 
@@ -85,6 +85,20 @@ export function useLinkedFigures(edit: DocEdit, tables: DocTables | null) {
     if (f?.block.type === 'figure') edit.setFigure(key, withoutFrom(f.block.body) as FigureBody)
   }, [editor, edit])
 
+  /** A figure's report dismissed in the draft, by its block id; false when it isn't in the draft or has none. */
+  const dismiss = useCallback((blockId: string): boolean => {
+    let hit: { key: string; body: LinkedBody } | null = null
+    editor?.state.doc.descendants((n) => {
+      const b = n.attrs.block as Block | null
+      if (n.type.name === 'figure' && b?.type === 'figure' && b.id === blockId) hit = { key: String(n.attrs.key), body: b.body as LinkedBody }
+      return !hit && n.type.name !== 'figure'
+    })
+    const found = hit as { key: string; body: LinkedBody } | null
+    if (!found?.body.from || (!found.body.from.changed && !found.body.from.dropped)) return false
+    edit.setFigure(found.key, { ...found.body, from: settled(found.body.from) } as FigureBody)
+    return true
+  }, [editor, edit])
+
   /** "From a table": the paragraph the slash was typed in (where the caret was) becomes the linked figure. */
   const insert = useCallback(async (at: { index: number; offset: number }, link: Link): Promise<string | null> => {
     if (!port || !tables || !editor) return null
@@ -92,11 +106,13 @@ export function useLinkedFigures(edit: DocEdit, tables: DocTables | null) {
     if (body instanceof Refused) return body.msg
     const block: Block = { type: 'figure', kind: link.form, id: '', body: body as FigureBody }
     applyBlocks(editor, edit.originals, (list, i) => place(list, list[i].key, block), at)
+    // The new figure's key, found by its block (the editor keeps the block it was given).
+    editor.state.doc.descendants((n) => { if (n.attrs.block === block) edit.fromTable(String(n.attrs.key), block.body); return n.type.name !== 'figure' })
     editor.view.focus()
     return null
-  }, [port, tables, editor, edit.originals])
+  }, [port, tables, editor, edit])
 
-  return { info, names, recalc, unlink, insert, tables }
+  return { info, names, recalc, unlink, dismiss, insert, tables }
 }
 
 export type LinkedFigures = ReturnType<typeof useLinkedFigures>

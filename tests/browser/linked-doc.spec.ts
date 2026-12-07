@@ -76,6 +76,7 @@ test('From a table inserts a linked chart; the source shows in edit mode only; t
   await expect(source(page)).toHaveCount(0)
   const first = await savedText(page)
   expect((await savedFigure(page))?.body.from).toMatchObject({ table, pivot: 'pv_stage', form: 'chart' })
+  expect((await savedFigure(page))?.body.source).toBe('Investors')
   expect((await savedFigure(page))?.body.chart?.series?.[0].values).toEqual([0.75, 1.75, 2, 2, 1.25, 1.05])
 
   // The table changes: the doc does not, in the read view or the editor.
@@ -108,14 +109,28 @@ test('From a table inserts a linked chart; the source shows in edit mode only; t
   expect(third?.body.caption).toBe('Intro more than doubled in November')
   expect(third?.body.from).toMatchObject({ table, pivot: 'pv_stage' })
   expect(third?.body.from?.changed).toBeUndefined()
+
+  // Dismissed in the Checks panel, the list of what changed leaves the file; the link stays.
+  await setCheque(page, table, 'inv_1', 250000)
+  await page.reload()
+  await edit(page)
+  await source(page).getByRole('button', { name: 'Recalculate' }).click()
+  await save(page)
+  expect((await savedFigure(page))?.body.from?.changed).toHaveLength(1)
+  await page.getByRole('button', { name: /^Checks/ }).click()
+  const row = page.getByRole('listitem').filter({ hasText: 'figures changed when recalculated' })
+  await row.click()
+  await row.getByRole('button', { name: 'Dismiss' }).click()
+  await expect.poll(async () => (await savedFigure(page))?.body.from?.changed).toBeUndefined()
+  expect((await savedFigure(page))?.body.from).toMatchObject({ table, pivot: 'pv_stage' })
+  await expect(page.getByText('figures changed when recalculated')).toHaveCount(0)
 })
 
 test('a hand edit keeps the link and warns; Unlink keeps the figure; a pivot that is gone disables Recalculate', async ({ page }) => {
   const table = await setup(page)
   await edit(page)
   await insertFromTable(page, 'Table')
-  await save(page)
-  await edit(page)
+  // Edited straight after it went in, before any save: the warning compares with what the table gave it.
   const fig = page.locator('.doc-editing figure[data-kind="table"]')
   await fig.click()
   await page.locator('[data-figure-edit] td[data-path]').nth(1).click()

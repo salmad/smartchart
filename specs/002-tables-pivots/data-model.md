@@ -109,8 +109,12 @@ interface LinkedFrom {
 }
 ```
 
-`changed`, `more` and `dropped` are cleared together (a caption, title, subtitle or takeaway edit, or Dismiss). Render and
-checks read the body without `from`: its old figures never count as figures the figure shows.
+`changed`, `more` and `dropped` are cleared together (a caption, title, subtitle or takeaway edit, or Dismiss). Dismissing
+L1 or L3 in the Checks panel clears them from the file (a version in the read view, the draft while editing); it is
+never a quiet key. Render and checks read the body without `from`: its old figures never count as figures the figure shows.
+
+A figure being linked with no source or footnote gets the table's name as its `source`, once: the maker's own wording
+stays, and Recalculate keeps it like every other word.
 
 State transitions:
 

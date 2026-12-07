@@ -10,13 +10,13 @@ import { hardSaveRefusal } from '@/engine/docs/ops'
 import { validateDoc } from '@/engine/docs/validate'
 import { fromProse, literalMarkup, toProse, type ProseNode } from '@/engine/docs/prose'
 import { plainOf } from '@/engine/slides/markup'
-import type { Block, Doc, FigureBody } from '@/engine/docs/types'
+import type { Block, Doc, FigureBlock, FigureBody } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
 import { docExtensions } from './editor'
 import type { ProposalOptions, ProposalView } from './editor/proposal'
 import { refreshProposalDecorations } from './editor/proposal'
 import { findFigure, setOpenKey, type FigureHost } from './editor/figure'
-import { guardDocLinks } from '@/engine/docs/links'
+import { diffValues, editedMessage, type LinkedBody } from '@/engine/linked'
 
 export interface DocEdit {
   editor: Editor | null
@@ -39,8 +39,11 @@ export interface DocEdit {
   /** The open figure's Done, held while it is open: it writes the figure back. Discard lets go of it (null), then
       closes the figure. */
   holdFigure(done: (() => void) | null): void
-  /** Done on a changed figure: its new body, one undo step. */
-  setFigure(key: string, body: FigureBody): void
+  /** Done on a changed figure: its new body, one undo step. `fromTable`: the body is what Recalculate or "From a
+      table" wrote, so a later edit of its data is warned against this (L2). */
+  setFigure(key: string, body: FigureBody, fromTable?: boolean): void
+  /** A linked figure put in another way ("From a table" inserts one): its data as the table gave it, for L2. */
+  fromTable(key: string, body: FigureBody): void
   /** For the slash menu: the editor hands it every key first. */
   onKey: { current: (e: KeyboardEvent) => boolean }
   /** Where each linked figure's source line is drawn, by figure key (edit mode only). */
@@ -61,11 +64,27 @@ interface Options {
 
 const MEASURE_MS = 300
 
-/** Every schema issue on the draft, as warnings (relaxed doc rules), and each linked figure whose data was edited (L2). */
-export function docEditWarnings(before: Doc, next: Doc, json: ProseNode, linkNames?: Options['linkNames']): string[] {
-  const notes: string[] = []
-  const links = guardDocLinks(before, next, linkNames)
-  if ('doc' in links) notes.push(...links.warnings.map((w) => w.replace(/^#[\w-]+: /, '')))
+/** L2 in the editor: each linked figure whose data differs from what the table last gave it, by Recalculate or
+    "From a table" in this session (`wrote`, by figure key), or else from the doc as it was opened. */
+export function draftLinkEdits(pm: PMNode, originals: readonly Block[], wrote: ReadonlyMap<string, FigureBody>, linkNames?: Options['linkNames']): string[] {
+  const out: string[] = []
+  pm.descendants((n) => {
+    if (n.type.name !== 'figure') return true
+    const b = n.attrs.block as Block | null
+    if (b?.type !== 'figure') return false
+    const body = b.body as LinkedBody, from = body.from
+    if (!from) return false
+    const opened = originals.find((o): o is FigureBlock => o.type === 'figure' && !!b.id && o.id === b.id)
+    const base = (wrote.get(String(n.attrs.key)) ?? opened?.body) as LinkedBody | undefined
+    if (base && diffValues(base, body, from.form).changed.length) out.push(editedMessage(...(linkNames?.(from.table, from.pivot) ?? [from.table, from.pivot])))
+    return false
+  })
+  return out
+}
+
+/** Every schema issue on the draft, as warnings (relaxed doc rules), after the linked figures whose data was edited (L2). */
+export function docEditWarnings(next: Doc, json: ProseNode, links: readonly string[] = []): string[] {
+  const notes: string[] = [...links]
   if (!plainOf(next.title).trim()) notes.push('Title is empty; Save keeps the previous title until you add one.')
   const typed = literalMarkup(json)
   if (typed) notes.push(`“${typed.slice(0, 40)}” looks like formatting in plain text. Save anyway; use the toolbar for bold and links if you meant styling.`)
@@ -98,6 +117,8 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
   const done = useRef<(() => void) | null>(null), initial = useRef<PMNode | null>(null), look = useRef({ theme, accent }), onKey = useRef<(e: KeyboardEvent) => boolean>(() => false)
   look.current = { theme, accent }
   const editorRef = useRef<Editor | null>(null)
+  // What the table last gave each linked figure in this session, by figure key (L2 compares with it).
+  const wrote = useRef(new Map<string, FigureBody>())
 
   const host = useMemo<FigureHost>(() => ({
     theme: () => look.current.theme, accent: () => look.current.accent,
@@ -134,6 +155,7 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
   }, [editor, proposalView, proposalTick])
 
   editorRef.current = editor
+  useEffect(() => { wrote.current = new Map() }, [editor])
   // A figure deleted while it was open is no longer open.
   useEffect(() => {
     if (editor && figure && !findFigure(editor, figure)) { done.current = null; slots.current.delete(figure); setFigureKey(null); setSlot(null); setOpenKey(editor, null) }
@@ -144,7 +166,7 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
     const t = setTimeout(() => {
       if (!editor) { setWarnings([]); return }
       const json = editor.getJSON() as ProseNode, next = docOf(doc, json)
-      setWarnings(docEditWarnings(doc, next, json, names.current))
+      setWarnings(docEditWarnings(next, json, draftLinkEdits(editor.state.doc, doc.blocks, wrote.current, names.current)))
     }, MEASURE_MS)
     return () => clearTimeout(t)
   }, [editor, doc, tick])
@@ -170,12 +192,14 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
     current, figure, slot, onKey, linked,
     openFigure: (key) => open.current(key),
     holdFigure: (d) => { done.current = d },
-    setFigure: (key, body) => {
+    setFigure: (key, body, fromTable) => {
       const f = editor && findFigure(editor, key)
       if (!editor || !f || f.block.type !== 'figure') return
+      if (fromTable) wrote.current.set(key, body)
       const n = editor.state.doc.nodeAt(f.pos)
       if (n) editor.view.dispatch(editor.state.tr.setNodeMarkup(f.pos, undefined, { ...n.attrs, block: { ...f.block, body } }))
     },
+    fromTable: (key, body) => { wrote.current.set(key, body) },
     save: async () => {
       if (!editor) return
       closeFigure()
