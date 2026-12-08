@@ -161,7 +161,7 @@ data-model.md `Table.builtins`, `Table.layout`, `TableLayout.columns`, `TableLay
 - [X] T061 Design review of the table header, menus, pivot editor and linked-figure chrome against the Apple bar; log in `docs/temp/apple-bar-review.md` and fix at the component
 - [X] T062 Performance: a pivot over 2,000 rows and Recalculate of 30 linked slides in one request against the plan's goals; note results in `docs/temp/tables-pivots-baseline.md`
 - [X] T063 Add "Import from Airtable, CSV or Sheets" and "custom status stages" to `docs/product/FUTURE.md`; mark `docs/superpowers/specs/2026-12-05-tables-pivots-design.md` as background to this spec
-- [ ] T064 Run quickstart.md in full; `npm test`, `npm run lint`, `npm run build`, `npm run test:browser`; report failures plainly, separating ones that predate this work (T001)
+- [X] T064 Run quickstart.md in full; `npm test`, `npm run lint`, `npm run build`, `npm run test:browser`; report failures plainly, separating ones that predate this work (T001)
 
 ---
 
