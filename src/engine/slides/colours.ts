@@ -122,7 +122,11 @@ export function seriesSlots(chart: Chart): { slots: (Slot | null)[]; labelled: b
   if (focus >= 0) slots[focus] = "focus";
   const ctx = series.map((_s, i) => i).filter((i) => i !== focus);
   const ctxBars = ctx.filter((i) => series[i].mark !== "line");
-  if (chart.stacking !== "stacked" && chart.stacking !== "percent" && ctxBars.length === 1) { slots[ctxBars[0]] = "quiet"; labelled[ctxBars[0]] = true; }
+  // One context bar series recedes to the quiet grey, labelled, beside a focus. With no focus (no focus series, no
+  // highlighted bar: a pivot, a doc figure) there is nothing to recede from: it takes the strongest grey, still labelled.
+  if (chart.stacking !== "stacked" && chart.stacking !== "percent" && ctxBars.length === 1) {
+    slots[ctxBars[0]] = focus >= 0 || chart.highlight ? "quiet" : "ctx1"; labelled[ctxBars[0]] = true;
+  }
   // Context recedes: `neutral` series take the quietest grey that still has 3:1, then louder ones; a `contrast`
   // series (one that must read clearly) takes the strongest. Series 5–6 take the second hue.
   // Names are unique within a chart (validation), so one name is one colour in the bars, legend and end labels (C8).
