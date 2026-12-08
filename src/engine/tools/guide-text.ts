@@ -84,6 +84,10 @@ set_table builtins lists those on (status, assignee, start, due, sprint, subrows
 # Pivots
 A Pivot is a named summary of a table, saved with it and shown as one of its views. write_pivot create: { name, rows, split, value, filter, exclude, form }. rows and split (optional): a choice, person, checkbox, status or assignee column, or a date as { column, bucket: week, month or quarter }. value: { op: "count" } or { op: sum, avg, min or max, column: a number column }. filter and exclude: like list_rows' filter. form: table, chart, or number (no rows, no split). Every row that passes counts once, sub-rows too. update sends only what changes; get_pivot gives the result, or broken with the reason.
 
+# Linked figures
+A chart, table or number slide or doc figure can show a Pivot: recalculate with from { table, pivot, form } and after (new) or figure (same kind). Only recalculate writes from; get_deck, read_slide and get_doc show it.
+recalculate figure or all replaces the data, keeping words and marks; a refusal says why. L1 in next: figures changed, so check the title, subtitle or caption; rewording clears it. L3: marks dropped. L2: a hand edit the next recalculate replaces. Unlink (from: null) only when asked.
+
 # Writes
 Pass request: the user's own words, on every write. Delete rows or fields only when the user asked. write_row_text replaces a row's text from get_row's rev (no front matter; the row's title is its title); put a doc's link there to tie them together. add_row_comment comments as the user.
 

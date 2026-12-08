@@ -4,19 +4,13 @@
 import { createFigure, identify } from '../docs/ops.js'
 import type { Doc, FigureBlock, FigureBody } from '../docs/types.js'
 import { LINKED_FORMS, linkMessages, type LinkedBody, type LinkedForm } from '../linked.js'
-import { linkedBody, linkReader, recalculated, Refused, type LinkPort } from '../linked-calc.js'
+import { linkedBody, recalculated, Refused } from '../linked-calc.js'
 import { linkedSlide, linkWhere } from '../slides/links.js'
 import type { Slide } from '../types.js'
 import { insertIndex, newSlideId } from './doc.js'
+import { linkPort } from './linked-view.js'
 import { ToolError, WRITE, tool, type DeckDoc, type HandlerOut, type ToolContext } from './types.js'
 import { writeSlide } from './write.js'
-
-/** The core's port over the caller's account. */
-export const linkPort = (ctx: ToolContext): LinkPort => linkReader({
-  table: (id) => ctx.port.loadRoadmap(id),
-  workspaceName: async (id) => (await ctx.port.workspaces()).find((w) => w.workspaceId === id)?.name ?? null,
-  now: ctx.now,
-})
 
 const figuresOf = (doc: Doc) => identify(doc).flatMap(({ id, block }) => (block.type === 'figure' ? [{ id, block }] : []))
 const refused = (r: Refused) => new ToolError('refused', r.msg, 'Nothing was changed.')

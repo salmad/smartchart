@@ -17,7 +17,7 @@ import { roadmapAccount, runRoadmapTool } from './roadmap-service.js'
 import { addImage, blobStore, DAILY_IMAGES, ImageError, type StoreFn } from './images.js'
 import { guardSlideLinks } from '../../src/engine/slides/links.js'
 import { linkNames } from '../../src/engine/linked-calc.js'
-import { linkPort } from '../../src/engine/tools/recalculate.js'
+import { linkPort } from '../../src/engine/tools/linked-view.js'
 
 /** `name`: the user's Neon Auth name, for their personal workspace when this is their first request ('' over a key). */
 export interface Caller { user: { id: string; email: string; name?: string }; client: string; key: string }

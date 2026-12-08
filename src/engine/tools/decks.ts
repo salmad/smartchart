@@ -3,6 +3,7 @@ import { getAt } from "../slides/edit.js";
 import { openComments } from "../comments.js";
 import { deckLook, storylineRows } from "./doc.js";
 import { pageArg, pageOut, pageSchema, type PageArg } from "./pages.js";
+import { linkViewer } from "./linked-view.js";
 import { IDEMPOTENT, READ, ToolError, WRITE, tool, type DeckDoc, type ToolContext } from "./types.js";
 
 const DECK_ID = { type: "string", description: "The deck id from list_decks or create_deck." } as const;
@@ -45,7 +46,11 @@ export const deckTools = [
   tool<{ deckId: string }>({ name: "get_deck", title: "Open a deck", group: "decks", scope: "deck", annotations: READ,
     description: "A deck's style, links and storyline: every slide's id, position, template, title and open issue count, in order, and the open comments people left on slides. Palette and accent come from the user's Look settings, not the deck file. Use slide ids from here in every slide call. Before your first slide write, read get_guide with this style.",
     input: { type: "object", additionalProperties: false, required: ["deckId"], properties: { deckId: DECK_ID } },
-    run: async (ctx) => ({ result: deckView(ctx, ctx.deck as DeckDoc, ctx.rev) }) }),
+    run: async (ctx) => {
+      const doc = ctx.deck as DeckDoc, view = deckView(ctx, doc, ctx.rev), link = linkViewer(ctx);
+      const slides = await Promise.all(storylineRows(doc).map(async (row, i) => { const from = doc.slides[i].slide.from; return from ? { ...row, from: await link(from) } : row; }));
+      return { result: { ...view, slides } };
+    } }),
 
   tool<{ deckId: string; name?: string; style?: Style }>({ name: "update_deck", title: "Rename a deck", group: "decks", scope: "deck", annotations: IDEMPOTENT,
     description: "Rename the deck. Style can change only while the deck has no slides. Palette and accent are user preferences (Look in the app), not stored on the deck.",

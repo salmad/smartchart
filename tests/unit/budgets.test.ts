@@ -14,7 +14,9 @@ describe('context budgets (tokens ≈ chars / 4)', () => {
   // 501 for the roadmap guide on 2026-12-06; the table guide (2026-12-06, T022) also holds the value formats, row
   // actions and field rules that moved out of the tool descriptions, which shrank by more than this grew.
   // 957 on 2026-12-06 (T041): the Pivots section (write_pivot's shape and rules) stays here, not in the tool descriptions.
-  it('get_guide table ≤ 960', () => expect(tokens(tableGuideText())).toBeLessThanOrEqual(960))
+  // 1087 on 2026-12-08 (T058): the Linked figures section (recalculate, L1–L3, unlink) lives here by FR-033; the guide is
+  // read on demand, so it adds nothing to a session's starting context (FR-034).
+  it('get_guide table ≤ 1100', () => expect(tokens(tableGuideText())).toBeLessThanOrEqual(1100))
   // 2000, plus about 260 for the slide steps that moved here from the instructions.
   it.each(['consulting', 'pitch'] as const)('get_guide %s ≤ 2260', (s) => expect(tokens(guideText(s))).toBeLessThanOrEqual(2260))
   // 660 for fifteen templates (450 for ten, 400 for seven): about 44 tokens each.

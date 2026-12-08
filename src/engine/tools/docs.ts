@@ -3,6 +3,7 @@
    the service saves what they return. */
 import { checkDoc, figureSuggestions } from "../docs/checks.js";
 import { readabilityChecks } from "../docs/readability.js";
+import type { LinkedBody } from "../linked.js";
 import { FIGURE_KINDS, type Block, type Doc, type FigureBody, type FigureKind } from "../docs/types.js";
 import { createFigure, createText, deleteBlock, identify, moveBlock, setLook, updateFigure, writeText, type Edit } from "../docs/ops.js";
 import { textsOf } from "../docs/nest.js";
@@ -10,6 +11,7 @@ import { serializeDoc } from "../docs/serialize.js";
 import { validateDoc } from "../docs/validate.js";
 import { plain } from "../slides/schema.js";
 import { FORMAT } from "./guide-text.js";
+import { linkViewer } from "./linked-view.js";
 import { pageArg, pageOut, pageSchema, type PageArg } from "./pages.js";
 import { DESTRUCTIVE, IDEMPOTENT, READ, ToolError, WRITE, tool, type DocFile, type HandlerOut, type ToolContext } from "./types.js";
 
@@ -93,7 +95,12 @@ export const docTools = [
   tool<{ docId: string }>({ name: "get_doc", title: "Open a doc", group: "docs", scope: "doc", annotations: READ,
     description: "A doc's title, editor link, outline and every block (its blockId, type and the first words), and the doc as Markdown. Palette and accent come from the user's Look settings. Use blockIds from here in every block call, and read the doc again after a write: a text block's id changes when its words do. Before your first doc write, read get_guide with style \"doc\".",
     input: { type: "object", additionalProperties: false, required: ["docId"], properties: { docId: DOC_ID } },
-    run: async (ctx) => ({ result: docView(ctx, fileOf(ctx), ctx.rev) }) }),
+    run: async (ctx) => {
+      const file = fileOf(ctx), view = docView(ctx, file, ctx.rev), link = linkViewer(ctx);
+      const linked = new Map(identify(file.doc).flatMap(({ id, block }) => { const from = block.type === "figure" ? (block.body as LinkedBody).from : undefined; return from ? [[id, from] as const] : []; }));
+      const blocks = await Promise.all(blocksOf(file.doc).map(async (b) => { const from = linked.get(b.blockId); return from ? { ...b, from: await link(from) } : b; }));
+      return { result: { ...view, blocks } };
+    } }),
 
   tool<{ docId: string; title?: string; subtitle?: string | null }>({ name: "update_doc", title: "Rename a doc", group: "docs", scope: "doc", annotations: IDEMPOTENT,
     description: "Rename the doc (its title is its name) or set or clear its subtitle (null clears).",
