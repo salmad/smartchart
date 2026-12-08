@@ -37,8 +37,9 @@ export function useSlash(edit: DocEdit, frame: () => HTMLElement | null, tables 
   const choose = useCallback((c: SlashChoice) => {
     if (!editor || !live.current) return
     set(null)
-    if (c.asks) { setAsking(caretIn(editor)); return }
+    // The typed query goes first, so a cancelled picker leaves the empty line, not "/from".
     applyBlocks(editor, edit.originals, (list, i) => pick(list, list[i].key, c))
+    if (c.asks) { setAsking(caretIn(editor)); return }
     editor.view.focus()
   }, [editor, edit.originals, set])
 

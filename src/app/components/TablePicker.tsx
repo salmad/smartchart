@@ -85,7 +85,8 @@ export function TablePicker({ open, tables, form: fixed, confirm = 'Insert', onI
         <div className="mt-5 grid gap-4">
           <div className="grid gap-1.5">
             <span className="text-[13px] text-ink-2">Table</span>
-            <Select value={tableId} onValueChange={setTableId} disabled={!list?.length}>
+            {/* Enabled while the list loads, so the dialog opens on it, not on Cancel. */}
+            <Select value={tableId} onValueChange={setTableId} disabled={list?.length === 0}>
               <SelectTrigger aria-label="Table" className={FIELD}><SelectValue placeholder={list && !list.length ? 'No tables in this workspace' : 'Choose a table'} /></SelectTrigger>
               <SelectContent>{(list ?? []).map((t) => <SelectItem key={t.id} value={t.id} className="text-[13px]">{t.name}</SelectItem>)}</SelectContent>
             </Select>

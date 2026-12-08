@@ -106,12 +106,12 @@ export function PivotEditor({ table, pivot, open, onOpenChange, onSave, onDelete
               <MenuSelect label="Split by" value={pivot.split.bucket ?? 'month'} options={BUCKETS} onChange={(bucket) => pivot.split && onSave({ ...pivot, split: { ...pivot.split, bucket } })} />
             )}
           </MenuSection>
-          <MenuSection title="Value">
+          <MenuSection title="Measure">
             <MenuSelect label="Value" value={valueShown} options={values} onChange={(k) => onSave({ ...pivot, value: valueOf(k) })} />
             <p className="px-2 pb-1 pt-0.5 text-[12px] leading-[1.45] text-ink-3">Every row that passes the filters counts once, sub-rows too.</p>
           </MenuSection>
           <div className="border-t border-hair pt-2">
-            <ToolButton className="w-full justify-start text-ink-2" onClick={onDelete}>
+            <ToolButton className="w-full justify-start px-2 text-ink-2" onClick={onDelete}>
               <Trash2 strokeWidth={1.75} aria-hidden />
               Delete pivot
             </ToolButton>

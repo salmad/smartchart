@@ -116,7 +116,7 @@ export function ColumnMenu(p: Props) {
           </>
         )}
         {able.sort && (
-          <DropdownMenuCheckboxItem checked={sorted} onCheckedChange={(on) => { const s = able.sort; onView((v) => ({ ...v, sort: on && s ? s : 'order' })) }}>
+          <DropdownMenuCheckboxItem check="end" checked={sorted} onCheckedChange={(on) => { const s = able.sort; onView((v) => ({ ...v, sort: on && s ? s : 'order' })) }}>
             <ArrowDownUp {...MENU_ICON} aria-hidden />Sort by {name}
           </DropdownMenuCheckboxItem>
         )}
@@ -124,7 +124,7 @@ export function ColumnMenu(p: Props) {
           <DropdownMenuItem onSelect={panel(() => { const f = able.filter; if (f) p.onFilter(f) })}><ListFilter {...MENU_ICON} aria-hidden />Filter…</DropdownMenuItem>
         )}
         {able.group && (
-          <DropdownMenuCheckboxItem checked={grouped} onCheckedChange={(on) => { const g = able.group; onView((v) => ({ ...v, groupBy: on && g ? [g] : [] })) }}>
+          <DropdownMenuCheckboxItem check="end" checked={grouped} onCheckedChange={(on) => { const g = able.group; onView((v) => ({ ...v, groupBy: on && g ? [g] : [] })) }}>
             <Rows3 {...MENU_ICON} aria-hidden />Group by {name}
           </DropdownMenuCheckboxItem>
         )}
