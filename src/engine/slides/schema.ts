@@ -160,7 +160,7 @@ export const CHART_GUIDE: string[] = [
 ];
 
 /* `auto` hands a choice to code (spec 9.1): Jev picks, and the pick comes back in `resolved`. */
-const FOCUS = f("enum", "A top-level slide field, next to `title` (never inside `chart`). Write \"auto\" to let code pick and highlight the one item the title is about (a series, column, step or card). Leave it out when the user named the focus, and set it on that item yourself.", { values: ["auto"] });
+const FOCUS = f("enum", "A top-level slide field, next to `title` (never inside `chart`). Write \"auto\" to let code pick and highlight the one item the title is about (a series, bar, column, step or card). Leave it out when the user named the focus, and set it on that item yourself.", { values: ["auto"] });
 
 const KINDS = ["bars", "waterfall", "timeline", "ranked", "matrix"] as const;
 type Kind = (typeof KINDS)[number];
