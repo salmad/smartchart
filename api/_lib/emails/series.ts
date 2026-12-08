@@ -8,14 +8,20 @@ export interface Facts {
   /** Distinct slide templates across their decks. */
   templates: number
   docs: number
+  /** Has made a pivot in one of their tables. */
+  pivots: boolean
+  /** Has a slide or doc figure linked to a pivot. */
+  linked: boolean
 }
 
 export interface Done { slot: number; at: Date; sent: boolean }
 
-/** Seven slots in order. `gap` is the days to wait after the previous email that was sent: the series follows the
+/** Nine slots in order (8 and 9, tables and linked figures, were added on 2026-12-08: makers who had finished the
+    series get them next, three days after their last email). `gap` is the days to wait after the previous email that was sent: the series follows the
     maker's stage, not the calendar, so a slot they don't need is skipped and the next one moves up. */
 export const SLOTS: { slot: number; gap: number }[] = [
   { slot: 1, gap: 0 }, { slot: 2, gap: 2 }, { slot: 3, gap: 2 }, { slot: 4, gap: 2 }, { slot: 5, gap: 2 }, { slot: 6, gap: 3 }, { slot: 7, gap: 3 },
+  { slot: 8, gap: 3 }, { slot: 9, gap: 3 },
 ]
 
 const DAY = 86_400_000
@@ -30,6 +36,8 @@ export function emailFor(slot: number, f: Facts): EmailKey | null {
     case 5: return '5-cagr'
     case 6: return f.docs > 0 ? null : '6-docs'
     case 7: return '7-partner'
+    case 8: return f.pivots ? null : '8-tables'
+    case 9: return f.linked ? null : '9-linked'
     default: return null
   }
 }

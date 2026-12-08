@@ -2,14 +2,14 @@
 // Email clients drop <style> blocks and classes unevenly, so styles are inline here (email HTML, not app UI).
 // Images are served from public/email/ on the site.
 
-export type EmailKey = '1-connect' | '2-line' | '3-templates' | '4-connect-again' | '4b-so-what' | '5-cagr' | '6-docs' | '7-partner'
+export type EmailKey = '1-connect' | '2-line' | '3-templates' | '4-connect-again' | '4b-so-what' | '5-cagr' | '6-docs' | '7-partner' | '8-tables' | '9-linked'
 
 export interface EmailVars {
   /** First name, or '' when unknown. */
   first: string
   /** Signed up before the series started: day 0 greets them as a returning maker. */
   existing: boolean
-  /** Their latest deck, for email 5. */
+  /** Their latest deck, for emails 5 and 9. */
   deck: { name: string; id: string } | null
   unsubscribeUrl: string
   /** The maker's private ref, carried on site links so a click is recorded against them (email-click). */
@@ -158,6 +158,27 @@ function specFor(key: EmailKey, v: EmailVars): Spec {
         { slide: 's10-consulting.jpg', alt: 'A ranked bar slide titled: Low limits are the top reason SMEs turn down a business card, ahead of fees', label: 'Ranked bars' },
         { button: 'Watch a 32-second example', href: watch(key, '9oMUFAJIgLQ') },
         { p: 'If something in Occam isn’t working for you, reply to this email. I read every reply.' },
+      ] }
+    case '8-tables': return {
+      subject: 'Keep your pipeline in an Occam table', preview: 'Tables for a CRM, a tracker or a roadmap, and pivots that sum them up.',
+      eyebrow: 'New', title: 'Keep the numbers in a table. *Sum them up with a pivot.*',
+      body: [
+        { p: 'Occam now has tables: rows and columns for an investor CRM, a hiring tracker or a roadmap, next to your decks and docs.' },
+        { slide: 'table-crm.jpg', alt: 'An Occam table of twelve investors with each one’s stage, cheque size and last contact', label: 'Investor CRM table' },
+        { list: ['**Start from a preset:** Investor CRM comes with Stage, Cheque, Last contact, Owner and Website.', '**Type numbers as numbers:** 1500000 in a £ column shows as £1.5m.', '**Add a pivot:** for example, Cheque summed by Stage, shown as a table, a chart or one number. It is saved with the table and follows its rows.'] },
+        { p: 'Your agent can build it too: “Make an investor CRM and add these eight funds.”' },
+        { button: 'Start a table', href: at('/?new=roadmap') },
+      ] }
+    case '9-linked': return {
+      subject: 'Put a table’s numbers on a slide in Occam', preview: 'Chart a pivot on a slide or in a doc. It changes only when you say so.',
+      eyebrow: 'New', title: 'Chart a pivot on a slide. *It changes when you say so.*',
+      body: [
+        { p: 'A chart, table or number on a slide or in a doc can now come from a pivot. Choose From a table, pick the table and the pivot, and Occam draws it like any other figure.' },
+        { slide: 'linked-slide.jpg', alt: 'A slide titled: The pipeline reaches £8.8m, with DD and term sheets the largest stages, with a bar chart of the pipeline by stage', label: 'Chart from a pivot' },
+        { list: ['**It stays as it is:** when the table changes, the figure keeps its numbers until you press Recalculate, so a deck you have shared doesn’t change under anyone.', '**Occam says what moved:** after a recalculation it lists the figures that changed, so you can check the title still holds.', '**Your words stay yours:** only the data is replaced; the title and notes are as you wrote them.'] },
+        { p: 'With an agent connected, one sentence does it, and it tells you which titles to check:' },
+        { quote: `Recalculate the figures in ${v.deck ? v.deck.name : 'my board deck'}.` },
+        v.deck ? { button: `Open ${v.deck.name}`, href: at(`/d/${encodeURIComponent(v.deck.id)}`) } : { button: 'Open Occam', href: at() },
       ] }
   }
 }

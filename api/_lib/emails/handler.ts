@@ -9,7 +9,7 @@ import { emailStore, type EmailStore } from './store.js'
 import { SITE, renderEmail, type EmailKey, type EmailVars } from './templates.js'
 
 const FROM = 'Sam from Occam <sam@occamslides.com>'
-const KEYS: EmailKey[] = ['1-connect', '2-line', '3-templates', '4-connect-again', '4b-so-what', '5-cagr', '6-docs', '7-partner']
+const KEYS: EmailKey[] = ['1-connect', '2-line', '3-templates', '4-connect-again', '4b-so-what', '5-cagr', '6-docs', '7-partner', '8-tables', '9-linked']
 
 const unsubscribeUrl = (token: string) => `${SITE}/api/unsubscribe?t=${encodeURIComponent(token)}`
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? ''
@@ -43,7 +43,7 @@ async function run(store: EmailStore, live: boolean, now = new Date()) {
     if (d.kind !== 'send') { report.push({ email: m.email, day, action: d.kind + skippedNote }); continue }
     if (!live) { report.push({ email: m.email, day, action: `would send ${d.key}${skippedNote}` }); continue }
     if (!(await store.claim(m.userId, d.slot, d.key))) { report.push({ email: m.email, day, action: `slot ${d.slot} already taken` }); continue }
-    const vars: EmailVars = { first: firstName(m.name), existing: m.existing, deck: d.key === '5-cagr' ? await store.latestDeck(m.userId) : null, unsubscribeUrl: unsubscribeUrl(m.token), ref: m.token }
+    const vars: EmailVars = { first: firstName(m.name), existing: m.existing, deck: d.key === '5-cagr' || d.key === '9-linked' ? await store.latestDeck(m.userId) : null, unsubscribeUrl: unsubscribeUrl(m.token), ref: m.token }
     const result = await send(m.email, d.key, vars, `${m.userId}-${d.slot}`)
     await store.settle(m.userId, d.slot, result)
     report.push({ email: m.email, day, action: 'id' in result ? `sent ${d.key}` : `failed ${d.key}: ${result.error}` })

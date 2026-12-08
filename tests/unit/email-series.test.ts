@@ -4,7 +4,7 @@ import { renderEmail } from '../../api/_lib/emails/templates'
 
 const day = (n: number) => new Date(Date.UTC(2026, 10, 7 + n, 9))
 const start = new Date('2026-11-07T00:00:00Z')
-const fresh: Facts = { connected: false, templates: 0, docs: 0 }
+const fresh: Facts = { connected: false, templates: 0, docs: 0, pivots: false, linked: false }
 const sent = (slot: number, d: number): Done => ({ slot, at: day(d), sent: true })
 
 describe('engagement email series', () => {
@@ -37,7 +37,20 @@ describe('engagement email series', () => {
   })
 
   it('is done after the last slot', () => {
-    expect(decide(start, day(20), [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, s * 2)), fresh)).toEqual({ kind: 'done' })
+    expect(decide(start, day(30), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => sent(s, s * 2)), fresh)).toEqual({ kind: 'done' })
+  })
+
+  it('makers who finished the first seven get tables three days after their last email, then linked figures', () => {
+    const seven = [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, s * 2))
+    expect(decide(start, day(16), seven, fresh)).toEqual({ kind: 'wait', skipped: [] })
+    expect(decide(start, day(17), seven, fresh)).toEqual({ kind: 'send', slot: 8, key: '8-tables', skipped: [] })
+    expect(decide(start, day(20), [...seven, sent(8, 17)], fresh)).toEqual({ kind: 'send', slot: 9, key: '9-linked', skipped: [] })
+  })
+
+  it('skips tables for a maker with a pivot, and linked figures for one who has linked one', () => {
+    const seven = [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, s * 2))
+    expect(decide(start, day(17), seven, { ...fresh, pivots: true })).toEqual({ kind: 'send', slot: 9, key: '9-linked', skipped: [8] })
+    expect(decide(start, day(17), seven, { ...fresh, pivots: true, linked: true })).toEqual({ kind: 'wait', skipped: [8, 9] })
   })
 })
 
@@ -54,5 +67,16 @@ describe('engagement email templates', () => {
   it('greets returning makers differently on day 0 and carries unsubscribe', () => {
     expect(renderEmail('1-connect', { ...vars, existing: true }).text).toContain('You can now use Occam from Claude')
     expect(renderEmail('7-partner', vars).html).toContain('api/unsubscribe?t=x')
+  })
+
+  it('tables and linked figures: their own images, a site link through /em/, and the maker’s deck when there is one', () => {
+    const tables = renderEmail('8-tables', vars)
+    expect(tables.html).toContain('/email/table-crm.jpg')
+    expect(tables.html).toContain('https://www.occamslides.com/em/8-tables/?new=roadmap&amp;r=ref1')
+    const linked = renderEmail('9-linked', { ...vars, deck: { id: 'd1', name: 'Board deck' } })
+    expect(linked.html).toContain('/email/linked-slide.jpg')
+    expect(linked.text).toContain('Recalculate the figures in Board deck.')
+    expect(linked.html).toContain('/em/9-linked/d/d1')
+    expect(renderEmail('9-linked', vars).text).toContain('Open Occam')
   })
 })
