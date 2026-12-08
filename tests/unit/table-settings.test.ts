@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyOp, type OpResult } from '../../src/engine/roadmaps/ops'
 import type { Pivot, RoadmapState } from '../../src/engine/roadmaps/types'
 import { pivotProblem } from '../../src/engine/roadmaps/pivot'
+import { fieldUndoOps } from '../../src/engine/roadmaps/fields'
 import { ctx } from './roadmap-builders'
 import { INVESTORS_STATE, ROADMAP_STATE } from '../fixtures/tables'
 
@@ -145,5 +146,24 @@ describe('table settings: pivots', () => {
     expect(ok(withPivots(gone, [owner])).roadmap.pivots).toEqual([owner])
     const back = ok(applyOp(gone, { op: 'roadmap', fields: [...gone.roadmap.fields, cheque] }, ctx))
     expect(pivotProblem(back.roadmap, stage)).toBeNull()
+  })
+
+  it('Undo after deleting a field puts back the column, its place and width, every value, and the pivots; later changes stay', () => {
+    const wide = ok(applyOp(INVESTORS_STATE, { op: 'roadmap', layout: { ...INVESTORS_STATE.roadmap.layout, columns: INVESTORS_STATE.roadmap.layout.columns.map((c) => (c.id === 'fld_cheque' ? { id: c.id, width: 180 } : c)) } }, ctx))
+    const s = ok(withPivots(wide, [stage]))
+    const before = { fields: s.roadmap.fields, layout: s.roadmap.layout, issues: s.issues }
+    const gone = ok(applyOp(s, { op: 'roadmap', fields: s.roadmap.fields.filter((f) => f.id !== 'fld_cheque') }, ctx))
+    expect(gone.issues.some((i) => 'fld_cheque' in i.fields)).toBe(false)
+    // Someone adds a field before Undo is pressed.
+    const later = ok(applyOp(gone, { op: 'roadmap', fields: [...gone.roadmap.fields, { id: 'fld_new', name: 'Region', type: 'text' }] }, ctx))
+    const ops = fieldUndoOps(before, { fields: later.roadmap.fields, layout: later.roadmap.layout }, 'fld_cheque')
+    expect(ops.length).toBeLessThan(s.issues.length) // rows sharing a value are one write
+    const back = ops.reduce((st, op) => ok(applyOp(st, op, ctx)), later)
+    expect(back.roadmap.fields.map((f) => f.id)).toEqual([...s.roadmap.fields.map((f) => f.id), 'fld_new'])
+    expect(back.roadmap.layout.columns).toEqual([...s.roadmap.layout.columns, { id: 'fld_new' }])
+    for (const i of s.issues) expect(back.issues.find((x) => x.id === i.id)?.fields.fld_cheque).toBe(i.fields.fld_cheque)
+    expect(pivotProblem(back.roadmap, stage)).toBeNull()
+    // Nothing to undo once the field is back.
+    expect(fieldUndoOps(before, { fields: back.roadmap.fields, layout: back.roadmap.layout }, 'fld_cheque')).toEqual([])
   })
 })

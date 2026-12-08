@@ -8,6 +8,7 @@ test.use({ viewport: { width: 1440, height: 900 } })
 
 const header = (page: Page, name: string) => page.getByRole('columnheader', { name, exact: true })
 const headButton = (page: Page, name: string) => header(page, name).getByRole('button', { name, exact: true })
+const cheque = (page: Page, row: string) => page.getByRole('row', { name: new RegExp(row) }).getByRole('textbox', { name: 'Cheque' })
 const tableId = (page: Page) => /\/r\/(rm_[\w-]+)/.exec(page.url())?.[1] ?? ''
 const storedColumns = (page: Page) =>
   page.evaluate(({ id, key }) => {
@@ -124,6 +125,27 @@ test('delete a column: the confirm counts the filled cells', async ({ page }) =>
   await expect(header(page, 'Website')).toHaveCount(0)
   await page.reload()
   await expect(header(page, 'Website')).toHaveCount(0)
+})
+
+test('Undo after deleting a column puts back the column in its place and every value', async ({ page }) => {
+  await openCrm(page)
+  const order = (await storedColumns(page)).map((c) => c.id)
+  await headButton(page, 'Cheque').click()
+  await page.getByRole('menuitem', { name: 'Delete column…' }).click()
+  await page.getByRole('dialog', { name: 'Delete “Cheque”?' }).getByRole('button', { name: 'Delete' }).click()
+  await expect(header(page, 'Cheque')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(header(page, 'Cheque')).toBeVisible()
+  await expect(cheque(page, 'Northwind Ventures')).toHaveValue('£250k')
+  // Saves are queued: wait for the last value to be stored before reading the table back.
+  await expect.poll(() => page.evaluate(({ id, key }) => {
+    const all = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, { issues: { fields: Record<string, unknown> }[] }>
+    return all[id]?.issues.filter((i) => 'fld_cheque' in i.fields).length
+  }, { id: tableId(page), key: ROADMAPS_KEY })).toBe(12)
+  expect((await storedColumns(page)).map((c) => c.id)).toEqual(order)
+  await page.reload()
+  await expect(cheque(page, 'Northwind Ventures')).toHaveValue('£250k')
+  await expect(cheque(page, 'Brightwater')).toHaveValue('£2m')
 })
 
 test('drag to reorder and drag an edge to resize: saved with the table, not the view', async ({ page }) => {

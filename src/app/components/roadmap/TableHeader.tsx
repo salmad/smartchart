@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent }
 import { Plus, ToggleLeft, ToggleRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { BUILTINS, isBuiltin } from '@/engine/roadmaps/builtins'
+import { fieldUndoOps } from '@/engine/roadmaps/fields'
 import type { RoadmapOp } from '@/engine/roadmaps/ops'
 import type { BuiltinId, FieldDef, FieldType, Issue, MemberLite, NumberFormat, Roadmap, TableLayout } from '@/engine/roadmaps/types'
 import { BUILTIN_IDS } from '@/engine/roadmaps/types'
@@ -21,6 +22,7 @@ import type { FilterProperty } from './filterAddTypes'
 import { countFieldUse, countOptionUse, newFieldId, newOptionId } from './fieldCounts'
 import { columnProps, headCell, plusColumn, progressColumn, titleColumn, type TableShape } from './issueTableView'
 import { useFilterPut, type ChipsChange } from './useFilterPut'
+import { offerDeleteUndo } from './UndoToast'
 
 type ViewChange = (v: ViewSettings | ((prev: ViewSettings) => ViewSettings)) => void
 
@@ -73,6 +75,10 @@ export function TableHeader({ table, shape, issues, members, today, view, onView
   const shownPanel = useRef(panel)
   if (panel) shownPanel.current = panel
   const open = shownPanel.current
+
+  // The toast's Undo runs after later renders: it reads the table from here, not from the render that deleted.
+  const latest = useRef({ table })
+  latest.current = { table }
 
   const write = (op: RoadmapOp) => {
     const out = act(op)
@@ -127,11 +133,18 @@ export function TableHeader({ table, shape, issues, members, today, view, onView
     const n = countFieldUse(issues, def.id)
     const yes = await ask({
       title: `Delete “${def.name}”?`,
-      description: n ? `${n} ${n === 1 ? 'row has a value' : 'rows have values'} in this column. ${n === 1 ? 'It' : 'They'} will be cleared.` : 'No row has a value in this column.',
+      description: n ? `${n} ${n === 1 ? 'row has a value' : 'rows have values'} in this column. ${n === 1 ? 'It' : 'They'} will be cleared; you can undo it straight after.` : 'No row has a value in this column.',
       action: 'Delete',
       cancel: 'Cancel',
     })
-    if (yes) writeFields(fields.filter((f) => f.id !== def.id))
+    if (!yes) return
+    const before = { fields, layout: table.layout, issues }
+    if (!writeFields(fields.filter((f) => f.id !== def.id))) return
+    // Undo puts the column, its place and every value back, against the table as it is when Undo is pressed.
+    offerDeleteUndo(`Deleted “${def.name}”.`, () => {
+      const now = latest.current
+      for (const op of fieldUndoOps(before, { fields: now.table.fields, layout: now.table.layout }, def.id)) if (!write(op)) return
+    })
   }
 
   const deleteOption = async (def: FieldDef, optionId: string, name: string) => {

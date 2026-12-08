@@ -1,4 +1,5 @@
-import type { FieldDef, FieldType, FieldValue, Issue, Roadmap } from './types.js'
+import type { RoadmapOp } from './ops.js'
+import type { FieldDef, FieldType, FieldValue, Issue, Roadmap, TableLayout } from './types.js'
 import { MAX_FIELDS, MAX_OPTIONS } from './types.js'
 
 export const FIELD_TYPES = new Set<FieldType>(['choice', 'text', 'number', 'date', 'person', 'url', 'email', 'checkbox'])
@@ -162,6 +163,32 @@ export function pruneInvalidFieldValues(issues: Issue[], defs: FieldDef[], membe
 }
 
 /** Issues that had a value for fieldId, with that key removed. */
+/** Undo for a deleted field, from the table as it was before the delete: the field back in its place with its id (so the
+    pivots and views that name it work again), its column where it stood, width and all, and each live row's value. Built
+    against the table as it is now, so changes made since are kept. Rows sharing a value are one write. */
+export function fieldUndoOps(
+  before: { fields: FieldDef[]; layout: TableLayout; issues: Issue[] },
+  now: { fields: FieldDef[]; layout: TableLayout },
+  fieldId: string,
+): RoadmapOp[] {
+  const def = before.fields.find((f) => f.id === fieldId), column = before.layout.columns.find((c) => c.id === fieldId)
+  if (!def || now.fields.some((f) => f.id === fieldId)) return []
+  const fields = [...now.fields], columns = now.layout.columns.filter((c) => c.id !== fieldId)
+  fields.splice(Math.min(before.fields.indexOf(def), fields.length), 0, def)
+  if (column) columns.splice(Math.min(before.layout.columns.indexOf(column), columns.length), 0, column)
+  const byValue = new Map<string, { value: FieldValue; ids: string[] }>()
+  for (const i of before.issues) {
+    if (i.deletedAt !== null || !(fieldId in i.fields)) continue
+    const value = i.fields[fieldId], key = JSON.stringify(value)
+    const group = byValue.get(key) ?? byValue.set(key, { value, ids: [] }).get(key)
+    group?.ids.push(i.id)
+  }
+  return [
+    { op: 'roadmap', fields, layout: { ...now.layout, columns } },
+    ...[...byValue.values()].map(({ value, ids }): RoadmapOp => ({ op: 'set', ids, props: { fields: { [fieldId]: value } } })),
+  ]
+}
+
 export function stripField(issues: Issue[], fieldId: string): Issue[] {
   const out: Issue[] = []
   for (const i of issues) {
