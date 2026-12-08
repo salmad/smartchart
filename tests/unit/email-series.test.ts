@@ -40,17 +40,40 @@ describe('engagement email series', () => {
     expect(decide(start, day(30), [1, 2, 3, 4, 5, 6, 7, 8, 9].map((s) => sent(s, s * 2)), fresh)).toEqual({ kind: 'done' })
   })
 
-  it('makers who finished the first seven get tables three days after their last email, then linked figures', () => {
-    const seven = [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, s * 2))
-    expect(decide(start, day(16), seven, fresh)).toEqual({ kind: 'wait', skipped: [] })
-    expect(decide(start, day(17), seven, fresh)).toEqual({ kind: 'send', slot: 8, key: '8-tables', skipped: [] })
-    expect(decide(start, day(20), [...seven, sent(8, 17)], fresh)).toEqual({ kind: 'send', slot: 9, key: '9-linked', skipped: [] })
+  // The tables release: 8 on Thursday 10 December (day 33), 9 on Monday 14 December (day 37).
+  const seven = [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, s * 2))
+
+  it('announces on the day: tables on 10 December, linked figures on 14 December, never before', () => {
+    expect(decide(start, day(32), seven, fresh)).toEqual({ kind: 'wait', skipped: [] })
+    expect(decide(start, day(33), seven, fresh)).toEqual({ kind: 'send', slot: 8, key: '8-tables', skipped: [] })
+    expect(decide(start, day(36), [...seven, sent(8, 33)], fresh)).toEqual({ kind: 'wait', skipped: [] })
+    expect(decide(start, day(37), [...seven, sent(8, 33)], fresh)).toEqual({ kind: 'send', slot: 9, key: '9-linked', skipped: [] })
+  })
+
+  it('a maker part-way through hears on the day too, then carries on with the series', () => {
+    const joined = day(31)
+    expect(decide(joined, day(32), [sent(1, 31)], fresh)).toEqual({ kind: 'wait', skipped: [] })
+    expect(decide(joined, day(33), [sent(1, 31)], fresh)).toEqual({ kind: 'send', slot: 8, key: '8-tables', skipped: [] })
+    expect(decide(joined, day(35), [sent(1, 31), sent(8, 33)], fresh)).toMatchObject({ kind: 'send', slot: 2 })
+    expect(decide(joined, day(37), [sent(1, 31), sent(8, 33), sent(2, 35)], fresh)).toMatchObject({ kind: 'send', slot: 9 })
+  })
+
+  it('never two emails within two days: an announcement waits for the gap', () => {
+    expect(decide(start, day(33), [...seven.slice(0, 6), sent(7, 32)], fresh)).toEqual({ kind: 'wait', skipped: [] })
+    expect(decide(start, day(34), [...seven.slice(0, 6), sent(7, 32)], fresh)).toMatchObject({ kind: 'send', slot: 8 })
+  })
+
+  it('a maker who joins after the release gets them after the seventh', () => {
+    const later = day(38)
+    expect(decide(later, day(38), [], fresh)).toMatchObject({ kind: 'send', slot: 1 })
+    const done7 = [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, 38 + s * 2))
+    expect(decide(later, day(55), done7, fresh)).toMatchObject({ kind: 'send', slot: 8 })
   })
 
   it('skips tables for a maker with a pivot, and linked figures for one who has linked one', () => {
-    const seven = [1, 2, 3, 4, 5, 6, 7].map((s) => sent(s, s * 2))
-    expect(decide(start, day(17), seven, { ...fresh, pivots: true })).toEqual({ kind: 'send', slot: 9, key: '9-linked', skipped: [8] })
-    expect(decide(start, day(17), seven, { ...fresh, pivots: true, linked: true })).toEqual({ kind: 'wait', skipped: [8, 9] })
+    expect(decide(start, day(33), seven, { ...fresh, pivots: true })).toEqual({ kind: 'wait', skipped: [8] })
+    expect(decide(start, day(37), seven, { ...fresh, pivots: true })).toEqual({ kind: 'send', slot: 9, key: '9-linked', skipped: [8] })
+    expect(decide(start, day(37), seven, { ...fresh, pivots: true, linked: true })).toEqual({ kind: 'wait', skipped: [8, 9] })
   })
 })
 

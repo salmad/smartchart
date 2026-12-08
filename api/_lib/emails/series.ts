@@ -16,12 +16,14 @@ export interface Facts {
 
 export interface Done { slot: number; at: Date; sent: boolean }
 
-/** Nine slots in order (8 and 9, tables and linked figures, were added on 2026-12-08: makers who had finished the
-    series get them next, three days after their last email). `gap` is the days to wait after the previous email that was sent: the series follows the
-    maker's stage, not the calendar, so a slot they don't need is skipped and the next one moves up. */
-export const SLOTS: { slot: number; gap: number }[] = [
+/** Nine slots in order. `gap` is the days to wait after the previous email that was sent: the series follows the
+    maker's stage, not the calendar, so a slot they don't need is skipped and the next one moves up.
+    `on` makes a slot an announcement: never sent before that day (UTC), and for makers who joined before it, sent ahead
+    of the slots they have left, so everyone hears on the day; their series then carries on. Makers who join later get it
+    in its place. Slots 8 and 9 (tables, linked figures) announce the tables release. */
+export const SLOTS: { slot: number; gap: number; on?: string }[] = [
   { slot: 1, gap: 0 }, { slot: 2, gap: 2 }, { slot: 3, gap: 2 }, { slot: 4, gap: 2 }, { slot: 5, gap: 2 }, { slot: 6, gap: 3 }, { slot: 7, gap: 3 },
-  { slot: 8, gap: 3 }, { slot: 9, gap: 3 },
+  { slot: 8, gap: 2, on: '2026-12-10' }, { slot: 9, gap: 2, on: '2026-12-14' },
 ]
 
 const DAY = 86_400_000
@@ -49,20 +51,23 @@ export type Decision =
 
 /** The next step for one maker: slots they don't need are skipped, then the first one they do is sent once its gap
     since the last email has passed (at once if nothing has been sent yet). Whole UTC days, so a 9:00 run counts days.
-    `started` keeps a maker out until their start day. */
+    `started` keeps a maker out until their start day. An announcement waits for its day without holding up the others. */
 export function decide(started: Date, now: Date, done: Done[], f: Facts): Decision {
   if (utcDay(now) < utcDay(started)) return { kind: 'wait', skipped: [] }
   const handled = new Set(done.map((d) => d.slot))
   const lastSent = done.filter((d) => d.sent).reduce<number | null>((m, d) => Math.max(m ?? 0, utcDay(d.at)), null)
+  const first = (s: { on?: string }) => !!s.on && utcDay(started) < Date.parse(s.on)
   const skipped: number[] = []
-  for (const { slot, gap } of SLOTS) {
+  let ahead = false
+  for (const { slot, gap, on } of [...SLOTS.filter(first), ...SLOTS.filter((s) => !first(s))]) {
     if (handled.has(slot)) continue
+    if (on && utcDay(now) < Date.parse(on)) { ahead = true; continue }
     const key = emailFor(slot, f)
     if (!key) { skipped.push(slot); continue }
     if (lastSent !== null && (utcDay(now) - lastSent) / DAY < gap) return { kind: 'wait', skipped }
     return { kind: 'send', slot, key, skipped }
   }
-  return skipped.length ? { kind: 'wait', skipped } : { kind: 'done' }
+  return skipped.length || ahead ? { kind: 'wait', skipped } : { kind: 'done' }
 }
 
 const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())

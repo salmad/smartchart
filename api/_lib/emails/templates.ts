@@ -161,7 +161,7 @@ function specFor(key: EmailKey, v: EmailVars): Spec {
       ] }
     case '8-tables': return {
       subject: 'Keep your pipeline in an Occam table', preview: 'Tables for a CRM, a tracker or a roadmap, and pivots that sum them up.',
-      eyebrow: 'New', title: 'Keep the numbers in a table. *Sum them up with a pivot.*',
+      eyebrow: 'New in Occam', title: 'Keep the numbers in a table. *Sum them up with a pivot.*',
       body: [
         { p: 'Occam now has tables: rows and columns for an investor CRM, a hiring tracker or a roadmap, next to your decks and docs.' },
         { slide: 'table-crm.jpg', alt: 'An Occam table of twelve investors with each one’s stage, cheque size and last contact', label: 'Investor CRM table' },
@@ -171,7 +171,7 @@ function specFor(key: EmailKey, v: EmailVars): Spec {
       ] }
     case '9-linked': return {
       subject: 'Put a table’s numbers on a slide in Occam', preview: 'Chart a pivot on a slide or in a doc. It changes only when you say so.',
-      eyebrow: 'New', title: 'Chart a pivot on a slide. *It changes when you say so.*',
+      eyebrow: 'New in Occam', title: 'Chart a pivot on a slide. *It changes when you say so.*',
       body: [
         { p: 'A chart, table or number on a slide or in a doc can now come from a pivot. Choose From a table, pick the table and the pivot, and Occam draws it like any other figure.' },
         { slide: 'linked-slide.jpg', alt: 'A slide titled: The pipeline reaches £8.8m, with DD and term sheets the largest stages, with a bar chart of the pipeline by stage', label: 'Chart from a pivot' },
