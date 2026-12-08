@@ -28,6 +28,7 @@ import { VersionPreview } from './VersionPreview'
 import { VersionsPanel } from './VersionsPanel'
 import { ReviewDeck } from './ReviewDeck'
 import type { Attached as File } from '@/app/files'
+import type { PageTables } from './TablePicker'
 
 export interface EditorProps {
   state: AppState; healthKnown: boolean; deck: Deck; chips: Pill[] | null
@@ -38,7 +39,9 @@ export interface EditorProps {
   stage?: ReactNode
   /** Your decks, down the left; null while hidden. */
   decks: ReactNode
-  edit: { measurer: () => Measurer; save: (id: string, draft: Slide) => Promise<string | null> }
+  edit: { measurer: () => Measurer; save: (id: string, draft: Slide, notes?: string[]) => Promise<string | null> }
+  /** The deck's workspace's tables, for slides linked to one; null when there are none to read. */
+  tables: PageTables | null
   onEdit: (id: string | null) => void
   /** Null when the decks' store keeps no versions; `saves` counts saves that landed. */
   versions: { api: VersionsApi; saves: number } | null
@@ -54,7 +57,7 @@ type Preview = { v: Version; diff: TreeDiff; current: boolean; items: Item[] | n
 
 /** The editor screen: the bar, the chat, and the deck in one of three views (one slide, every slide, the storyline),
     with its versions or the open slide's comments as a panel on the right while one is open. */
-export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClear, onSelect, onMove, onTalk, onRemove, onRestore, stage, decks, edit, onEdit, versions, onUndo, comments, tourShow, onRebuild }: EditorProps) {
+export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClear, onSelect, onMove, onTalk, onRemove, onRestore, stage, decks, edit, tables, onEdit, versions, onUndo, comments, tourShow, onRebuild }: EditorProps) {
   const { items, current } = s
   const lock = locked(s), editing = s.editing !== null && items[current]?.id === s.editing
   const [view, setView] = useState<DeckView>('slide')
@@ -138,7 +141,7 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
           ? <main className="grid min-h-0 min-w-0 flex-1 max-[900px]:contents">{stage}</main>
           : editing
           ? <main className="flex min-h-0 min-w-0 flex-1 flex-col justify-center max-[900px]:contents">
-              <EditMode key={items[current].id} item={items[current]} index={current} deck={deck} deckStyle={s.style} measurer={edit.measurer} save={edit.save} onDone={() => onEdit(null)} />
+              <EditMode key={items[current].id} item={items[current]} index={current} deck={deck} deckStyle={s.style} measurer={edit.measurer} save={edit.save} tables={tables} onDone={() => onEdit(null)} />
             </main>
           : shown === 'grid'
           ? <main key="grid" data-tour="grid" className="min-h-0 min-w-0 flex-1 animate-in fade-in-0 overflow-y-auto px-8 py-8 duration-200 max-[900px]:contents">{strip('grid')}</main>

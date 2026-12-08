@@ -1,5 +1,7 @@
-/* The bar under the slide while editing (spec 4): template, what a switch keeps and drops, the warnings, Discard and Save. */
+/* The bar under the slide while editing (spec 4): template, what a switch keeps and drops, "From a table" on a chart,
+   table or number slide, the warnings, Discard and Save. */
 import { useState } from 'react'
+import { Sheet } from 'lucide-react'
 import { Button } from '@/app/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/app/components/ui/select'
@@ -11,9 +13,13 @@ import { SourceToggle } from '@/app/components/SourceEditor'
 
 const NAME: Record<TemplateId, string> = { chart: 'Chart', pair: MIXED_HALVES ? 'Two halves' : 'Two charts', table: 'Table', number: 'Number', quote: 'Quote', steps: 'Steps', cards: 'Cards', summary: 'Summary', image: 'Picture', team: 'Team', logos: 'Logos', agenda: 'Agenda', cover: 'Cover', section: 'Chapter divider', diagram: 'Diagram' }
 
-interface Props { edit: SlideEdit; deckStyle: Style; onDiscard: () => void; onSave: () => void; source: { open: boolean; onToggle: () => void } }
+interface Props {
+  edit: SlideEdit; deckStyle: Style; onDiscard: () => void; onSave: () => void; source: { open: boolean; onToggle: () => void }
+  /** "From a table": offered on a chart, table or number slide not linked yet. */
+  onFromTable?: () => void
+}
 
-export function EditBar({ edit, deckStyle: style, onDiscard, onSave, source }: Props) {
+export function EditBar({ edit, deckStyle: style, onDiscard, onSave, source, onFromTable }: Props) {
   const [pick, setPick] = useState<TemplateId | null>(null)
   const preview = pick ? switchTemplate(edit.draft, pick, style) : null
   const n = edit.issues.length
@@ -30,7 +36,10 @@ export function EditBar({ edit, deckStyle: style, onDiscard, onSave, source }: P
           <Button size="sm" onClick={() => { edit.replace(preview.slide, preview.samples); setPick(null) }}>Switch</Button>
           <Button size="sm" variant="ghost" onClick={() => setPick(null)}>Cancel</Button>
         </p>
-      ) : <span className="flex-1" />}
+      ) : <>
+        {onFromTable && <Button size="sm" variant="ghost" className="text-ink-2" onClick={onFromTable}><Sheet aria-hidden className="size-3.5" strokeWidth={1.75} />From a table</Button>}
+        <span className="flex-1" />
+      </>}
       {n > 0 && (
         <Popover>
           <PopoverTrigger asChild><Button size="sm" variant="ghost" className="text-warn">{n} warning{n === 1 ? '' : 's'}</Button></PopoverTrigger>

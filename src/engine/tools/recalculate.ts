@@ -5,7 +5,7 @@ import { createFigure, identify } from '../docs/ops.js'
 import type { Doc, FigureBlock, FigureBody } from '../docs/types.js'
 import { LINKED_FORMS, linkMessages, type LinkedBody, type LinkedForm } from '../linked.js'
 import { linkedBody, linkReader, recalculated, Refused, type LinkPort } from '../linked-calc.js'
-import { linkWhere } from '../slides/links.js'
+import { linkedSlide, linkWhere } from '../slides/links.js'
 import type { Slide } from '../types.js'
 import { insertIndex, newSlideId } from './doc.js'
 import { ToolError, WRITE, tool, type DeckDoc, type HandlerOut, type ToolContext } from './types.js'
@@ -53,9 +53,7 @@ async function onDeck(ctx: ToolContext, deck: DeckDoc, { request, figure, all, f
     }
     const body = await linkedBody(port, from, ws)
     if (body instanceof Refused) throw refused(body)
-    // The slide's words are the writer's (a pitch slide needs its subtitle); the pivot's name titles it otherwise.
-    const { caption, ...rest } = body, head = title?.trim() || caption
-    const w = await writeSlide(ctx, { template: from.form, ...(head ? { title: head } : {}), ...(subtitle?.trim() ? { subtitle: subtitle.trim() } : {}), ...rest }, request)
+    const w = await writeSlide(ctx, linkedSlide(body, from.form, { title, subtitle }), request)
     const id = newSlideId(doc)
     doc.slides.splice(insertIndex(doc, after), 0, { id, slide: w.slide, issues: w.issues, warnings: w.warnings, checks: [] })
     return { result: { figures: [{ slideId: id, linked: true }], rev: ctx.rev }, deck: doc, events: [{ slideId: id, what: 'created', paths: [] }] }

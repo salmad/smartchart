@@ -10,7 +10,8 @@ import { EditBar } from './DocBar'
 import { ProposalBar } from './ProposalBar'
 import { proposalsForBlock, type ProposalShowing } from './proposal-preview'
 import { useDocEdit } from './useDocEdit'
-import { useLinkedFigures, type DocTables } from './useLinkedFigures'
+import { useLinkedFigures } from './useLinkedFigures'
+import type { PageTables } from '../TablePicker'
 import { DISCARD_CHANGES, useConfirm } from '../ConfirmDialog'
 import type { ProposalView } from './editor/proposal'
 import { serializeDoc } from '@/engine/docs/serialize'
@@ -34,7 +35,7 @@ interface Props {
   onActiveProposal?: (p: DocProposal | null) => void
   onDismissProposal?: (id: string) => Promise<void>
   /** The doc's workspace and its tables, for linked figures; absent where there are none to read. */
-  tables?: DocTables
+  tables?: PageTables
   /** Set while editing: dismisses a linked figure's report in the draft, by block id (false when there is none). */
   reports?: MutableRefObject<((blockId: string) => boolean) | null>
   children: (bar: ReactNode, page: ReactNode) => ReactNode

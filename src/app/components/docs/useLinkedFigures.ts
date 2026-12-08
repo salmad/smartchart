@@ -8,22 +8,13 @@ import type { Block, FigureBody } from '@/engine/docs/types'
 import { applyBlocks } from './editor/structure'
 import { findFigure } from './editor/figure'
 import { place } from './slash'
-import type { SourceLine } from '../LinkedSource'
+import { linkNames, sourceLine, type SourceLine } from '../LinkedSource'
+import type { PageTables } from '../TablePicker'
 import type { DocEdit } from './useDocEdit'
 
-/** What the doc screen gives the editor: the doc's workspace, its tables, and a table read with the person's access. */
-export interface DocTables {
-  workspaceId: string
-  list(): Promise<{ id: string; name: string }[]>
-  get(id: string): Promise<LinkedTable | null>
-  workspaceName(id: string): Promise<string | null>
-}
 export interface Link { table: string; pivot: string; form: LinkedForm }
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-export const atText = (iso: string) => DAY.format(new Date(iso))
-
-export function useLinkedFigures(edit: DocEdit, tables: DocTables | null) {
+export function useLinkedFigures(edit: DocEdit, tables: PageTables | null) {
   const { editor } = edit
   // Each table once per editing session, read again after a Recalculate.
   const [read, setRead] = useState<ReadonlyMap<string, LinkedTable | null>>(() => new Map())
@@ -55,19 +46,11 @@ export function useLinkedFigures(edit: DocEdit, tables: DocTables | null) {
 
   const info = useCallback((key: string): SourceLine => {
     const from = fromOf(key)
-    if (!from || !read.has(from.table)) return { state: 'loading' }
-    const t = read.get(from.table)
-    if (!t) return { state: 'missing', msg: 'Source table not found' }
-    const p = t.roadmap.pivots.find((x) => x.id === from.pivot)
-    if (!p) return { state: 'missing', msg: `Pivot not found in ${t.roadmap.name}` }
-    return { state: 'ok', table: t.roadmap.name, pivot: p.name, at: atText(from.at) }
+    return from ? sourceLine(from, read.has(from.table) ? read.get(from.table) ?? null : undefined) : { state: 'loading' }
   }, [fromOf, read])
 
   /** The names a warning uses: the table's and the pivot's, as far as they are known. */
-  const names = useCallback((table: string, pivot: string): [string, string] => {
-    const t = read.get(table)
-    return [t?.roadmap.name ?? 'a table', t?.roadmap.pivots.find((p) => p.id === pivot)?.name ?? 'its pivot']
-  }, [read])
+  const names = useCallback((table: string, pivot: string): [string, string] => linkNames(read.get(table), pivot), [read])
 
   /** Recalculate one figure in the draft; the refusal, if any. */
   const recalc = useCallback(async (key: string): Promise<string | null> => {

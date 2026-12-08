@@ -1,5 +1,5 @@
 /* Edit mode: the editable slide where the stage was, the edit bar where the strip and checks were (spec 4). */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { contexts } from '@/engine/slides/render'
 import type { Deck, Slide, Style } from '@/engine/types'
 import { SLIDE_W, SlideFrame, UNDER_SLIDE } from '@/app/components/Stage'
@@ -21,15 +21,35 @@ import { DISCARD_CHANGES, useConfirm } from '@/app/components/ConfirmDialog'
 import type { Surface } from './surface'
 import { SourceEditor } from '@/app/components/SourceEditor'
 import { readSlideSource, slideSource } from './source'
+import { LinkedSource } from '@/app/components/LinkedSource'
+import { TablePicker, type PageTables } from '@/app/components/TablePicker'
+import { useLinkedSlide } from './useLinkedSlide'
 
 const SAVE_KEYS = ['s', 'Enter']
 
-interface Props { item: Item; index: number; deck: Deck; deckStyle: Style; measurer: () => Measurer; save: (id: string, draft: Slide) => Promise<string | null>; onDone: () => void }
+interface Props {
+  item: Item; index: number; deck: Deck; deckStyle: Style; measurer: () => Measurer
+  /** `notes`: warnings the save adds to the slide's (L2). */
+  save: (id: string, draft: Slide, notes?: string[]) => Promise<string | null>
+  onDone: () => void
+  /** The deck's workspace's tables, for a slide linked to one; null when there are none to read. */
+  tables: PageTables | null
+}
 
-export function EditMode({ item, index, deck, deckStyle: style, measurer, save, onDone }: Props) {
-  const saveDraft = useCallback((d: Slide) => save(item.id, d), [save, item.id])
-  const check = useMemo(() => deckCheck(deck, index, style, measurer), [deck, index, style, measurer])
+const L2 = (edited: string | null) => (edited ? [`L2: ${edited}`] : [])
+
+export function EditMode({ item, index, deck, deckStyle: style, measurer, save, onDone, tables }: Props) {
+  // A linked slide's draft as it is saved, and L2 on its hand edits (useLinkedSlide); set once the edit exists.
+  const finish = useRef((d: Slide): { slide: Slide; edited: string | null } => ({ slide: d, edited: null }))
+  const saveDraft = useCallback((d: Slide) => { const f = finish.current(d); return save(item.id, f.slide, L2(f.edited)) }, [save, item.id])
+  const check = useMemo(() => {
+    const c = deckCheck(deck, index, style, measurer)
+    return (d: Slide) => [...c(d), ...L2(finish.current(d).edited).map((msg) => ({ msg }))]
+  }, [deck, index, style, measurer])
   const edit = useSlideEdit({ slide: item.slide, check, save: saveDraft, onDone })
+  const linked = useLinkedSlide(edit, item.slide, tables)
+  finish.current = linked.finish
+  const [picking, setPicking] = useState(false)
   const [surface, setSurface] = useState<Surface | null>(null), [grid, setGrid] = useState<number | null>(null)
   // The slide's file while it is shown in place of the slide; null on the slide.
   const [source, setSource] = useState<{ text: string; from: Slide } | null>(null)
@@ -84,9 +104,12 @@ export function EditMode({ item, index, deck, deckStyle: style, measurer, save, 
         </SlideFrame>}
       </div>
       <section className={`mx-auto min-w-0 max-w-[calc(100%-4rem)] pb-5 max-[900px]:order-2 max-[900px]:max-w-full max-[900px]:px-4 ${SLIDE_W} ${UNDER_SLIDE}`}>
+        {linked.source && <LinkedSource source={linked.source} onRecalculate={linked.recalc} onUnlink={linked.unlink} />}
         <EditTalk edit={edit} />
         {confirm}
-        <EditBar edit={edit} deckStyle={style} onDiscard={discard} onSave={saveNow} source={{ open: source !== null, onToggle: toggleSource }} />
+        <EditBar edit={edit} deckStyle={style} onDiscard={discard} onSave={saveNow} source={{ open: source !== null, onToggle: toggleSource }}
+          onFromTable={linked.can && source === null ? () => setPicking(true) : undefined} />
+        {linked.tables && <TablePicker open={picking} tables={linked.tables} form={linked.form} confirm="Link" onInsert={linked.link} onClose={() => setPicking(false)} />}
       </section>
     </>
   )

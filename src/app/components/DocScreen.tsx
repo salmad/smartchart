@@ -44,7 +44,7 @@ import type { PageRef } from '@/engine/pages/tree'
 import type { Crumb } from './sidebar/usePageCrumbs'
 import { DocPreview } from './docs/DocPreview'
 import { useDocLive } from './docs/useDocLive'
-import type { DocTables } from './docs/useLinkedFigures'
+import type { PageTables } from './TablePicker'
 import type { LinkedTable } from '@/engine/linked-calc'
 import { lazyScreen, whenIdle } from '@/app/lazy-screen'
 import './docs/docs-comments.css'
@@ -319,7 +319,7 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     </ScreenBody>
   )
 
-  const docTables = useMemo<DocTables | undefined>(() => {
+  const docTables = useMemo<PageTables | undefined>(() => {
     const ws = record?.workspaceId
     return tables && ws ? { workspaceId: ws, list: () => tables.list(ws), get: tables.get, workspaceName: tables.workspaceName } : undefined
   }, [tables, record?.workspaceId])

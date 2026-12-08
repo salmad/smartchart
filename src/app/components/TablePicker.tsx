@@ -1,5 +1,6 @@
-/* "From a table": pick a table in this page's workspace, one of its pivots, and how it shows; then Insert. Nothing is
-   put in until Insert (select, then confirm). The figure is filled by the shared core and linked; Recalculate refreshes it. */
+/* "From a table": pick a table in this page's workspace, one of its pivots, and how it shows (unless the figure's kind
+   is fixed, as a slide's is); then confirm. Nothing is put in until then (select, then confirm). The figure is filled by
+   the shared core and linked; Recalculate refreshes it. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChartColumn, Hash, Table2 } from 'lucide-react'
 import type { LinkedForm } from '@/engine/linked'
@@ -14,9 +15,18 @@ export interface TableSource {
   list(): Promise<{ id: string; name: string }[]>
   get(id: string): Promise<LinkedTable | null>
 }
+/** What a page's editor links from: its workspace, that workspace's tables, and a table read with the person's access. */
+export interface PageTables extends TableSource {
+  workspaceId: string
+  workspaceName(id: string): Promise<string | null>
+}
 interface Props {
   open: boolean
   tables: TableSource
+  /** The one form the figure can take (a slide keeps its kind); the dialog then doesn't ask. */
+  form?: LinkedForm
+  /** The confirm button's word: Insert in a doc, Link on a slide, Add for a new slide. */
+  confirm?: string
   /** Null when inserted; otherwise why not, as a sentence. */
   onInsert: (link: { table: string; pivot: string; form: LinkedForm }) => Promise<string | null>
   onClose: () => void
@@ -27,7 +37,7 @@ const FIELD = 'h-9 w-full border-line-2 bg-app-bg text-[13px]'
 /** A pivot with rows or a split is more than one number. */
 const formsOff = (p: Pivot | undefined): LinkedForm[] => (p && !p.rows && !p.split ? [] : ['number'])
 
-export function TablePicker({ open, tables, onInsert, onClose }: Props) {
+export function TablePicker({ open, tables, form: fixed, confirm = 'Insert', onInsert, onClose }: Props) {
   const [list, setList] = useState<{ id: string; name: string }[] | null>(null)
   const [tableId, setTableId] = useState(''), [table, setTable] = useState<LinkedTable | null>(null)
   const [pivotId, setPivotId] = useState(''), [form, setForm] = useState<LinkedForm>('chart')
@@ -35,11 +45,11 @@ export function TablePicker({ open, tables, onInsert, onClose }: Props) {
 
   useEffect(() => {
     if (!open) return
-    setList(null); setTableId(''); setTable(null); setPivotId(''); setForm('chart'); setError(null); setBusy(false)
+    setList(null); setTableId(''); setTable(null); setPivotId(''); setForm(fixed ?? 'chart'); setError(null); setBusy(false)
     let go = true
     tables.list().then((l) => { if (go) setList(l) }, () => { if (go) setList([]) })
     return () => { go = false }
-  }, [open, tables])
+  }, [open, tables, fixed])
 
   useEffect(() => {
     if (!tableId) return
@@ -55,7 +65,7 @@ export function TablePicker({ open, tables, onInsert, onClose }: Props) {
     setPivotId(id)
     const p = table?.roadmap.pivots.find((x) => x.id === id)
     // Start from how the pivot shows in its table, when this figure can show it that way.
-    if (p) setForm(formsOff(p).includes(p.form) ? 'chart' : p.form)
+    if (p && !fixed) setForm(formsOff(p).includes(p.form) ? 'chart' : p.form)
   }
   const insert = async () => {
     if (!pivot || busy) return
@@ -71,7 +81,7 @@ export function TablePicker({ open, tables, onInsert, onClose }: Props) {
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="max-w-[440px]">
         <DialogTitle>From a table</DialogTitle>
-        <DialogDescription>A pivot of a table in this workspace. The figure keeps its numbers until you recalculate it.</DialogDescription>
+        <DialogDescription>A pivot of a table in this workspace. It keeps its numbers until you recalculate it.</DialogDescription>
         <div className="mt-5 grid gap-4">
           <div className="grid gap-1.5">
             <span className="text-[13px] text-ink-2">Table</span>
@@ -87,15 +97,17 @@ export function TablePicker({ open, tables, onInsert, onClose }: Props) {
               <SelectContent>{pivots.map((p) => <SelectItem key={p.id} value={p.id} className="text-[13px]">{p.name}</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="grid gap-1.5">
-            <span className="text-[13px] text-ink-2">Show as</span>
-            <Seg label="Show as" value={form} options={forms} off={off} disabled={!pivot} onChange={setForm} />
-          </div>
+          {!fixed && (
+            <div className="grid gap-1.5">
+              <span className="text-[13px] text-ink-2">Show as</span>
+              <Seg label="Show as" value={form} options={forms} off={off} disabled={!pivot} onChange={setForm} />
+            </div>
+          )}
         </div>
         {error && <p role="alert" className="mt-3 text-[12.5px] text-ink-2">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => void insert()} disabled={!pivot || busy}>Insert</Button>
+          <Button onClick={() => void insert()} disabled={!pivot || busy}>{confirm}</Button>
         </div>
       </DialogContent>
     </Dialog>
