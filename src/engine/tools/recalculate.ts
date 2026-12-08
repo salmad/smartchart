@@ -79,7 +79,7 @@ export const recalculateTools = [
     group: 'tables',
     scope: 'page',
     annotations: WRITE,
-    description: 'Refresh a doc figure or slide linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new one) or figure. The only way to write a link.',
+    description: 'Refresh a doc figure or slide linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new one) or figure. The only way to write a link. One page: docId or deckId, never both.',
     input: {
       type: 'object',
       additionalProperties: false,

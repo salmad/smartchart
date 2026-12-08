@@ -2011,7 +2011,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": false,
       "title": "Recalculate linked figures",
     },
-    "description": "Refresh a doc figure or slide linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new one) or figure. The only way to write a link.",
+    "description": "Refresh a doc figure or slide linked to a table Pivot (figure, or all), or link one: from { table, pivot, form } with after (a new one) or figure. The only way to write a link. One page: docId or deckId, never both.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

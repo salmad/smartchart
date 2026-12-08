@@ -34,7 +34,7 @@ First run (2026-10-19, Haiku 5.5): all three docs parse and validate with no err
 npx vite-node tests/agent-harness/tables-mcp.ts [--steps=60]   # from the repo root; writes results-tables.json
 ```
 
-First run (2026-12-08, Haiku 5.5): 13 of 13 checks, 17 calls, 1 refused (`deckId` and `docId` both given), 28 s. Findings in `docs/temp/tables-pivots-mcp.md`.
+First run (2026-12-08, Haiku 5.5): 13 of 13 checks, 17 calls, 1 refused (`deckId` and `docId` both given), 28 s. Rerun after the wording fixes: 13 of 13, 0 refused. Findings in `docs/temp/tables-pivots-mcp.md`.
 
 ## Doc suggestions (`proposeDoc`)
 

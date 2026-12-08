@@ -1,6 +1,6 @@
 {
  "model": "anthropic/claude-haiku-5.5",
- "ms": 27556,
+ "ms": 30291,
  "ok": true,
  "checks": [
   {
@@ -41,7 +41,7 @@
   {
    "id": "linked through recalculate",
    "ok": true,
-   "msg": "list_workspaces, get_guide, list_docs, create_table, write_rows, get_doc, write_pivot, recalculate"
+   "msg": "list_docs, get_guide, create_table, get_doc, write_rows, write_pivot, get_template, recalculate"
   },
   {
    "id": "figure matches the pivot",
@@ -66,51 +66,32 @@
   {
    "id": "reply names the title to check",
    "ok": true,
-   "msg": "I recalculated the board deck's chart. One figure changed, and it needs checking.\n\n- **Term sheet: £2m → £3m.** The Quarry Hill cheque in the Investor CRM was changed from £2m to £3m at 10:09:52. I did not make that edit. My writes were the eight rows, the pivot and the chart. Someone else made it, "
+   "msg": "I recalculated the board deck, but one figure changed in a way I didn't expect, so I've left it as it is for you to decide.\n\n- **Board deck:** [Open the deck](https://harness.test/d/d_mxejreydbbpv). The chart slide \"DD and term sheets hold most of the pipeline\" now shows Term sheet at £3m, not £2m.\n"
   }
  ],
  "steps": 17,
- "refused": [
-  {
-   "turn": 1,
-   "tool": "recalculate",
-   "input": {
-    "deckId": "n/a",
-    "request": "Chart cheque size by stage in the investor update doc",
-    "docId": "doc_mxejf79qotif",
-    "from": {
-     "table": "rm_mxejfaogm6g6",
-     "pivot": "pv_cheque_size_by_stage",
-     "form": "chart"
-    },
-    "after": "t_2e8ecwkm0yv2d",
-    "title": "Cheque size by stage"
-   },
-   "error": true,
-   "said": "bad_input: Give deckId or docId, not both."
-  }
- ],
+ "refused": [],
  "calls": [
-  "1:list_workspaces",
-  "1:get_guide",
   "1:list_docs",
+  "1:get_guide",
+  "1:get_guide",
   "1:create_table",
-  "1:write_rows",
   "1:get_doc",
+  "1:write_rows",
   "1:get_guide",
   "1:write_pivot",
-  "1:recalculate",
+  "1:get_template",
   "1:recalculate",
   "1:get_doc",
   "2:list_decks",
   "2:get_deck",
   "2:recalculate",
-  "2:get_pivot",
   "2:list_rows",
+  "2:read_slide",
   "2:list_changes"
  ],
  "replies": [
-  "I've built the investor CRM with the eight funds and added a cheque-size-by-stage chart to your investor update doc.\n\n- **CRM:** [Investor CRM](https://harness.test/r/rm_mxejfaogm6g6). Each fund has its stage and cheque in £. Owner, last contact and website are blank for you to fill in.\n- **Doc:** [Investor update](https://harness.test/doc/doc_mxejf79qotif). The chart sits under the November paragraph and is linked to the CRM, so it updates when the table changes.\n\nThe chart totals £7.7m across the five stages:\n\n| Stage | Total cheque |\n|---|---|\n| Intro | £0.75m |\n| Pitched | £1.15m |\n| DD | £2.5m |\n| Term sheet | £2m |\n| Passed | £1.25m |\n\nTamarind Growth is marked Passed, so its £1.25m is in the chart. If you want the chart to show only live deals, I can exclude that stage.",
-  "I recalculated the board deck's chart. One figure changed, and it needs checking.\n\n- **Term sheet: £2m → £3m.** The Quarry Hill cheque in the Investor CRM was changed from £2m to £3m at 10:09:52. I did not make that edit. My writes were the eight rows, the pivot and the chart. Someone else made it, so please confirm £3m is correct.\n- **Title still holds.** DD and term sheets are now £5.5m of the £8.7m total, about 63%.\n\n[Board deck](https://harness.test/d/d_mxejfjy0f9e2)\n\nThe investor update doc still shows the old £2m figure, so its chart is out of date. I can refresh it too if you want."
+  "I've built the Investor CRM with the eight funds and added a cheque-size-by-stage chart to the end of your investor update doc.\n\n- **Investor CRM:** [Open the table](https://harness.test/r/rm_mxejr50jpq3l). It uses the investors preset, so each fund has Stage, Cheque, Last contact, Owner and Website columns. I filled in Stage and Cheque only.\n- **Investor update doc:** [Open the doc](https://harness.test/doc/doc_mxejr1o6wjby). The chart is linked to the CRM, so it updates when you recalculate after changing the table.\n\nCheque totals by stage:\n\n| Stage | Funds | Total cheque |\n|---|---|---|\n| Intro | Northwind, Halcyon | £0.75m |\n| Pitched | Larch, Saltmarsh | £1.15m |\n| DD | Copperleaf, Ironbark | £2.5m |\n| Term sheet | Quarry Hill | £2m |\n| Passed | Tamarind | £1.25m |\n\nThe total across all eight is £7.7m. Tamarind is marked Passed, so it is included in the chart. If you want only live opportunities, I can filter it out.",
+  "I recalculated the board deck, but one figure changed in a way I didn't expect, so I've left it as it is for you to decide.\n\n- **Board deck:** [Open the deck](https://harness.test/d/d_mxejreydbbpv). The chart slide \"DD and term sheets hold most of the pipeline\" now shows Term sheet at £3m, not £2m.\n- **Cause:** The CRM row for Quarry Hill (IC-6) was changed from £2m to £3m at 10:19:05, after I created the rows. I didn't make that edit, and the change log shows it under the same account, from a \"Claude Code\" client. The recalculation just picked up the new value.\n- **Check:** The title still holds at £3m. DD and term sheet together are about 64% of the £8.65m pipeline, and about 59% at £2m.\n- **Investor update doc:** I haven't recalculated it. Its chart still shows Term sheet at £2m, so the doc and the deck now disagree.\n\nWhich Quarry Hill figure is correct?\n1. **£3m:** I'll leave the CRM and deck as they are and recalculate the investor update doc to match.\n2. **£2m:** I'll set Quarry Hill back to £2m, then recalculate the deck and doc."
  ]
 }
