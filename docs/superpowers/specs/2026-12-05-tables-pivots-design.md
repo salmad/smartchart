@@ -1,6 +1,8 @@
 # Tables, pivots and linked figures: design
 
-Status: draft for approval, 2026-12-05.
+Status: background to `specs/002-tables-pivots/spec.md` (2026-12-08). That spec, its plan and its contracts are the
+source of truth for what was built; where they differ from this draft, they win. Kept for the reasoning behind the
+decisions (the options weighed, the owner's choices). Draft written 2026-12-05.
 
 ## Why
 
@@ -39,9 +41,9 @@ table exists to feed the case.
 ## Non-goals (this design)
 
 - Changing status. It keeps its fixed list (Backlog, To do, In progress, Blocked, Done, Cancelled) and its behaviour. Custom
-  stages may come later; for now a CRM uses its own Stage choice field.
+  stages may come later (FUTURE.md #37); for now a CRM uses its own Stage choice field.
 - Formulas, lookups, links between tables, rollups across tables.
-- Importing from Airtable, CSV or Google Sheets (a natural next step; add to FUTURE.md).
+- Importing from Airtable, CSV or Google Sheets (a natural next step; FUTURE.md #36).
 - Saving the table's own views (filters, grouping, columns) on the server. They stay in the browser as today. Only pivots
   are saved on the server.
 - Automatic refresh of linked figures, anywhere.

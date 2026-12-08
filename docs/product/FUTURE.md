@@ -231,3 +231,26 @@ From `specs/001-agent-drawn-diagrams/`. Agreed but not built:
 
 ## 35. Status as a Matrix axis (2026-12-06)
 From `specs/002-tables-pivots/` (FR-003 says the Matrix uses "any choice columns (or status)"). Today the Matrix spreads only across a table's fields, so a table with Status on and no fields is asked for a choice column (`viewNeeds` in `src/engine/roadmaps/builtins.ts`). To build: Status as a column axis in `liveMatrix` and `matrixGrid` (`src/engine/roadmaps/matrix.ts`), in its fixed order (Backlog → Cancelled), offered in the Matrix display menu only while Status is on; then `viewNeeds` asks for a choice column only when there is no field and Status is off.
+
+## 36. Import a table from Airtable, CSV or Sheets (2026-12-08)
+Left out of `specs/002-tables-pivots/` (Assumptions, out of scope); the design called it the natural next step. A maker
+whose investor list or tracker already lives elsewhere brings it into a table, rather than typing it again.
+- **Start with CSV and Excel files:** the browser already reads them as chat attachments (#16), so a table can come from
+  the same readers. Each column becomes a field; its type is inferred from the values (number, date, link, email,
+  checkbox, a choice when few values repeat), and the maker confirms it before anything is written.
+- **Then Google Sheets and Airtable:** these sit behind a sign-in and need connectors (OAuth), as #16 notes for Notion and
+  Confluence.
+- **Open:** whether an import maps onto a preset (Investor CRM's Stage and Cheque) or always makes a Blank table; a re-import
+  that updates rows by a key column, or a one-off copy only; what the agent's tool looks like (a file id, or rows it has
+  already read); currency and percent detection from formatted cells ("£1.5m", "25%").
+
+## 37. Custom status stages (2026-12-08)
+Left out of `specs/002-tables-pivots/` (FR-004, Assumptions): Status keeps its fixed list (Backlog, To do, In progress,
+Blocked, Done, Cancelled), and a CRM uses its own Stage choice field instead.
+- **Why later:** makers may want Status itself to carry their stages (Intro → Committed) and keep what Status gives: the
+  progress roll-ups, "hide done", and the checks for overdue and blocked rows.
+- **The catch:** those features need to know which stages mean done, cancelled and blocked. Custom stages would each need
+  a kind (open, blocked, done, cancelled), as Linear's workflow states have, and every check and roll-up would read the
+  kind, not the name.
+- **Open:** per table or per workspace; what happens to rows when a stage is removed; whether a choice field can be
+  promoted to Status, to bring a CRM's Stage under it.
