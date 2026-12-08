@@ -26,6 +26,16 @@ npx vite-node tests/agent-harness/docs-mcp.ts [--only=<id>] [--steps=60]   # fro
 
 First run (2026-10-19, Haiku 5.5): all three docs parse and validate with no errors and meet their briefs; 13, 26 and 13 tool calls, 2, 7 and 4 refused writes (character limits and a misplaced `source`, each named by path and fixed on the next call; one `read_slide` on a doc id); `check_doc` returned warnings only and left each doc's text and rev unchanged. The competitor doc was read at full size in the app: summary, revenue chart, scorecard, every figure with its caption and the given source.
 
+## Tables over MCP (tables-pivots User Story 6)
+
+`tables-mcp.ts` runs the same way as `docs-mcp.ts` (in-process MCP handler, in-memory db, OpenRouter's model) as two turns of one session. Turn 1: make an investor CRM with eight funds and chart cheque size by stage in an existing doc. Turn 2: recalculate a board deck that the maker linked to the agent's pivot, after a cheque changed. Code checks the table, rows, pivot, linked figure, recalculation and reply.
+
+```bash
+npx vite-node tests/agent-harness/tables-mcp.ts [--steps=60]   # from the repo root; writes results-tables.json
+```
+
+First run (2026-12-08, Haiku 5.5): 13 of 13 checks, 17 calls, 1 refused (`deckId` and `docId` both given), 28 s. Findings in `docs/temp/tables-pivots-mcp.md`.
+
 ## Doc suggestions (`proposeDoc`)
 
 ```bash

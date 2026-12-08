@@ -1,0 +1,116 @@
+{
+ "model": "anthropic/claude-haiku-5.5",
+ "ms": 27556,
+ "ok": true,
+ "checks": [
+  {
+   "id": "one table",
+   "ok": true,
+   "msg": "1 tables: Investor CRM"
+  },
+  {
+   "id": "investors preset",
+   "ok": true,
+   "msg": "Stage and Cheque columns"
+  },
+  {
+   "id": "eight funds, exact",
+   "ok": true,
+   "msg": "8 rows; wrong or missing: none"
+  },
+  {
+   "id": "pivot: cheque by stage",
+   "ok": true,
+   "msg": "Cheque size by stage: sum of Cheque by Stage"
+  },
+  {
+   "id": "linked chart in the doc",
+   "ok": true,
+   "msg": "chart-1: chart"
+  },
+  {
+   "id": "doc text kept",
+   "ok": true,
+   "msg": "the November paragraph is still there"
+  },
+  {
+   "id": "read the table guide",
+   "ok": true,
+   "msg": "get_guide style \"table\" before the first table write"
+  },
+  {
+   "id": "linked through recalculate",
+   "ok": true,
+   "msg": "list_workspaces, get_guide, list_docs, create_table, write_rows, get_doc, write_pivot, recalculate"
+  },
+  {
+   "id": "figure matches the pivot",
+   "ok": true,
+   "msg": "{\"blockId\":\"chart-1\",\"recalculated\":true}"
+  },
+  {
+   "id": "recalculated the deck",
+   "ok": true,
+   "msg": "1 recalculate calls"
+  },
+  {
+   "id": "slide recalculated",
+   "ok": true,
+   "msg": "[{\"label\":\"Term sheet\",\"from\":\"£2m\",\"to\":\"£3m\"}]"
+  },
+  {
+   "id": "title left to the user",
+   "ok": true,
+   "msg": "title: DD and term sheets hold most of the pipeline"
+  },
+  {
+   "id": "reply names the title to check",
+   "ok": true,
+   "msg": "I recalculated the board deck's chart. One figure changed, and it needs checking.\n\n- **Term sheet: £2m → £3m.** The Quarry Hill cheque in the Investor CRM was changed from £2m to £3m at 10:09:52. I did not make that edit. My writes were the eight rows, the pivot and the chart. Someone else made it, "
+  }
+ ],
+ "steps": 17,
+ "refused": [
+  {
+   "turn": 1,
+   "tool": "recalculate",
+   "input": {
+    "deckId": "n/a",
+    "request": "Chart cheque size by stage in the investor update doc",
+    "docId": "doc_mxejf79qotif",
+    "from": {
+     "table": "rm_mxejfaogm6g6",
+     "pivot": "pv_cheque_size_by_stage",
+     "form": "chart"
+    },
+    "after": "t_2e8ecwkm0yv2d",
+    "title": "Cheque size by stage"
+   },
+   "error": true,
+   "said": "bad_input: Give deckId or docId, not both."
+  }
+ ],
+ "calls": [
+  "1:list_workspaces",
+  "1:get_guide",
+  "1:list_docs",
+  "1:create_table",
+  "1:write_rows",
+  "1:get_doc",
+  "1:get_guide",
+  "1:write_pivot",
+  "1:recalculate",
+  "1:recalculate",
+  "1:get_doc",
+  "2:list_decks",
+  "2:get_deck",
+  "2:recalculate",
+  "2:get_pivot",
+  "2:list_rows",
+  "2:list_changes"
+ ],
+ "replies": [
+  "I've built the investor CRM with the eight funds and added a cheque-size-by-stage chart to your investor update doc.\n\n- **CRM:** [Investor CRM](https://harness.test/r/rm_mxejfaogm6g6). Each fund has its stage and cheque in £. Owner, last contact and website are blank for you to fill in.\n- **Doc:** [Investor update](https://harness.test/doc/doc_mxejf79qotif). The chart sits under the November paragraph and is linked to the CRM, so it updates when the table changes.\n\nThe chart totals £7.7m across the five stages:\n\n| Stage | Total cheque |\n|---|---|\n| Intro | £0.75m |\n| Pitched | £1.15m |\n| DD | £2.5m |\n| Term sheet | £2m |\n| Passed | £1.25m |\n\nTamarind Growth is marked Passed, so its £1.25m is in the chart. If you want the chart to show only live deals, I can exclude that stage.",
+  "I recalculated the board deck's chart. One figure changed, and it needs checking.\n\n- **Term sheet: £2m → £3m.** The Quarry Hill cheque in the Investor CRM was changed from £2m to £3m at 10:09:52. I did not make that edit. My writes were the eight rows, the pivot and the chart. Someone else made it, so please confirm £3m is correct.\n- **Title still holds.** DD and term sheets are now £5.5m of the £8.7m total, about 63%.\n\n[Board deck](https://harness.test/d/d_mxejfjy0f9e2)\n\nThe investor update doc still shows the old £2m figure, so its chart is out of date. I can refresh it too if you want."
+ ]
+}
