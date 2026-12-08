@@ -50,7 +50,7 @@ export function FilterBar({ table, members, today, view, issueCount, matchCount,
         {issueCount > 0 && (
           <p className="whitespace-nowrap px-2 text-[12px] tabular-nums text-ink-3">
             {group && <span className="max-[1100px]:hidden">Grouped by <span className="text-ink-2">{group}</span>{' · '}</span>}
-            {matchCount !== undefined && matchCount < issueCount ? `${matchCount} of ${issueCount}` : issueCount} {issueCount === 1 ? 'row' : 'rows'}
+            {matchCount !== undefined && matchCount < issueCount ? `${matchCount} of ${issueCount}` : issueCount} {issueCount === 1 ? 'issue' : 'issues'}
           </p>
         )}
         {view.layout === 'gantt' && !waiting && <GanttControls scale={view.scale} onScale={(scale) => onChange((v) => ({ ...v, scale }))} onToday={onToday} />}
