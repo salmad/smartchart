@@ -152,7 +152,7 @@ data-model.md `Table.builtins`, `Table.layout`, `TableLayout.columns`, `TableLay
 - [X] T057 [P] [US6] Tests in `tests/unit/linked-tools.test.ts`: `get_deck`, `read_slide`, `get_doc` show `from` (table name, pivot name, `at`, `changed`); `recalculate` results carry per-figure outcomes and L1 in `next`
 - [X] T058 [US6] Show `from` in `src/engine/tools/decks.ts`, `slides.ts`, `docs.ts` read results; table guide section on linked figures and recalculate in `guide-text.ts`; until T057 passes
 - [X] T059 [US6] Add the User Story 6 request as cases in `tests/mcp-eval/` (make the CRM, pivot, link into a doc; recalculate a deck) and `tests/agent-harness/`; run against local `/mcp/v1` and record the result in `docs/temp/tables-pivots-mcp.md` (SC-008)
-- [ ] T060 [US6] Confirm FR-033/FR-034/SC-010: budget test green with every table tool registered; a slide-only agent session's tool list has no more table text than the 2026-12-05 baseline; note the measured size in the budget test's comment
+- [X] T060 [US6] Confirm FR-033/FR-034/SC-010: budget test green with every table tool registered; a slide-only agent session's tool list has no more table text than the 2026-12-05 baseline; note the measured size in the budget test's comment
 
 ---
 
