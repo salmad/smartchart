@@ -47,9 +47,10 @@ describe('pivotBody', () => {
     expect(errors('chart', body)).toEqual([])
   })
 
-  it('table: the label column, the value, and a Total row', () => {
+  it('table: the label column, the value, a Total row, and focus left to the rules', () => {
     const body = pivotBody(result(), 'table', base.name)
     expect(body).toEqual({
+      focus: 'auto',
       table: {
         columns: [{ label: 'Stage' }, { label: 'Cheque' }],
         rows: [

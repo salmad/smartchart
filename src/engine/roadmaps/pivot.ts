@@ -317,14 +317,14 @@ export type PivotForm = Pivot['form']
 /** The body a pivot fills, in the shape the chart, table and number templates take (and a doc figure of those kinds). */
 export type PivotBody =
   | { focus: 'auto'; chart: { kind: 'bars'; categories: string[]; series: { name: string; values: number[]; mark: 'auto' }[]; stacking: 'auto'; format: string } }
-  | { table: { columns: { label: string }[]; rows: { cells: string[]; style?: 'total' }[] } }
+  | { focus: 'auto'; table: { columns: { label: string }[]; rows: { cells: string[]; style?: 'total' }[] } }
   | { number: { value: string; caption: string } }
 
 /** Chart values in the unit's scale, free of float noise; the chart rounds for display. */
 const scaled = (v: number, u: NumberUnit) => Math.round((v / u.scale) * 1e4) / 1e4
 
 /** A pivot's result as a figure. Nothing here fits or chooses: an over-full figure is warned by the template's checks,
-    and `auto` leaves bars, lines, stacking and the focus series to the chart rules. */
+    and `auto` leaves bars, lines, stacking and the focus (a chart's series, a table's row or column) to the rules. */
 export function pivotBody(r: PivotResult, form: PivotForm, name: string): PivotBody {
   if (form === 'number') return { number: { value: numberText(r.format, r.total, unitFor([r.total], r.format)), caption: name } }
   if (form === 'chart') {
@@ -337,7 +337,7 @@ export function pivotBody(r: PivotResult, form: PivotForm, name: string): PivotB
   const heads = r.split ? [...r.split.map((s) => s.label), 'Total'] : [r.title]
   const rows = r.groups.map((g, n) => ({ cells: [g.label, ...(r.split ? [...r.cells[n], r.rowTotals[n]] : r.cells[n]).map(text)] }))
   const total = r.split ? [...r.colTotals, r.total] : [r.total]
-  return { table: { columns: [{ label: r.axis }, ...heads.map((label) => ({ label }))], rows: [...rows, { cells: ['Total', ...total.map(text)], style: 'total' }] } }
+  return { focus: 'auto', table: { columns: [{ label: r.axis }, ...heads.map((label) => ({ label }))], rows: [...rows, { cells: ['Total', ...total.map(text)], style: 'total' }] } }
 }
 
 // ── For the editor ──

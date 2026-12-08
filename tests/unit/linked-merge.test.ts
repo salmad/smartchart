@@ -63,7 +63,7 @@ describe('mergeLinked: table', () => {
   }
 
   it('replaces labels and cells; keeps column looks by label, row focus and style by first cell, the key and the caption', () => {
-    const fresh: PivotBody = { table: { columns: [{ label: 'Stage' }, { label: 'Cheque' }], rows: [{ cells: ['DD', '£4m'] }, { cells: ['Term sheet', '£1m'] }, { cells: ['Total', '£5m'], style: 'total' }] } }
+    const fresh: PivotBody = { focus: 'auto', table: { columns: [{ label: 'Stage' }, { label: 'Cheque' }], rows: [{ cells: ['DD', '£4m'] }, { cells: ['Term sheet', '£1m'] }, { cells: ['Total', '£5m'], style: 'total' }] } }
     const { body, dropped } = mergeLinked(old, 'table', fresh)
     expect(body.caption).toBe('Cheques by stage')
     expect(body.table).toEqual({
@@ -72,10 +72,12 @@ describe('mergeLinked: table', () => {
       key: { focus: 'Largest stage' },
     })
     expect(dropped).toEqual(['the focus on Seed'])
+    // The focus is the maker's once the table has one: a Recalculate never asks for it again.
+    expect(body).not.toHaveProperty('focus')
   })
 
   it('drops the looks of a column that is gone', () => {
-    const fresh: PivotBody = { table: { columns: [{ label: 'Stage' }, { label: 'Count' }], rows: [{ cells: ['DD', '2'] }, { cells: ['Total', '2'], style: 'total' }] } }
+    const fresh: PivotBody = { focus: 'auto', table: { columns: [{ label: 'Stage' }, { label: 'Count' }], rows: [{ cells: ['DD', '2'] }, { cells: ['Total', '2'], style: 'total' }] } }
     const { body, dropped } = mergeLinked({ table: { ...old.table, rows: [] } }, 'table', fresh)
     expect(body.table?.columns).toEqual([{ label: 'Stage', bold: true }, { label: 'Count' }])
     expect(dropped).toEqual(['the bars on the Cheque column'])
@@ -101,7 +103,7 @@ describe('diffValues', () => {
   })
 
   it('table: by row and column label; number: by its caption', () => {
-    const t = (cells: string[][]): PivotBody => ({ table: { columns: [{ label: 'Stage' }, { label: 'Cheque' }], rows: cells.map((c) => ({ cells: c })) } })
+    const t = (cells: string[][]): PivotBody => ({ focus: 'auto', table: { columns: [{ label: 'Stage' }, { label: 'Cheque' }], rows: cells.map((c) => ({ cells: c })) } })
     expect(diffValues(t([['DD', '£2m'], ['Total', '£2m']]), t([['DD', '£3m'], ['Total', '£3m']]), 'table').changed).toEqual([
       { label: 'DD · Cheque', from: '£2m', to: '£3m' },
       { label: 'Total · Cheque', from: '£2m', to: '£3m' },

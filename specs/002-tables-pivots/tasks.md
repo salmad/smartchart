@@ -138,7 +138,7 @@ data-model.md `Table.builtins`, `Table.layout`, `TableLayout.columns`, `TableLay
 - [X] T053 [US5] L1, L2, L3 in `src/engine/agent/checks.ts`; drop `from.changed` on title, subtitle and takeaway edits in the deck write path (`api/_lib/deck-service.ts`); `recalculate` handles slides and `all` in a deck; until T052 passes
 - [X] T054 [P] [US5] Browser tests in `tests/browser/linked-slide.spec.ts`: "From a table" on a chart, table and number slide; present mode, share link and PDF show the stored figures; Recalculate, L1 in the checks popover, edit the title, L1 clears; a hand edit of a bar value shows L2
 - [X] T055 [US5] "From a table" for chart, table and number slides in edit mode (`src/app/components/AddSlide.tsx` and the slide edit bar) using `TablePicker`; `LinkedSource` under the slide body in edit mode only (`SlideView.tsx`/`Stage.tsx`); until T054 passes
-- [ ] T056 [US5] Review-page starters for a linked chart, table and number slide (data from `INVESTORS_STATE` via `pivotBody`, `from` set) in the dev review page, not the gallery; check each at full size with `/src/dev/review.html?only=<i>&full=1` in consulting and pitch, Ink and Paper, against the same data hand-made (SC-007); log findings in `docs/temp/apple-bar-review.md`
+- [X] T056 [US5] Review-page starters for a linked chart, table and number slide (data from `INVESTORS_STATE` via `pivotBody`, `from` set) in the dev review page, not the gallery; check each at full size with `/src/dev/review.html?only=<i>&full=1` in consulting and pitch, Ink and Paper, against the same data hand-made (SC-007); log findings in `docs/temp/apple-bar-review.md`
 
 **Checkpoint**: Phase 3 of delivery complete.
 

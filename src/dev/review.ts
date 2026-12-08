@@ -1,5 +1,6 @@
-/* Dev review page: every example (or the stress deck) in both styles, validated and measured for overflow.
-   Query: style=both|consulting|pitch, theme=ink|paper, stress=1, only=<index>, full=1. Sets window.__fit. */
+/* Dev review page: every example (or the stress deck, or the linked slides) in both styles, validated and measured for
+   overflow. Query: style=both|consulting|pitch, theme=ink|paper, stress=1, linked=1, only=<index>, full=1. Sets
+   window.__fit. With linked=1 each slide linked to a table is checked against its hand-made twin after it (SC-007). */
 import '@/fonts.css'
 import '@/engine/slides/slides.css'
 import { MENU, catalogue, describe, validateDeck } from '@/engine/slides/schema'
@@ -8,18 +9,25 @@ import { esc } from '@/engine/components/text'
 import { fitIssues, layoutLints } from '@/engine/slides/lints'
 import { FOOTER, STARTERS } from '@/engine/starters'
 import type { Slide, Style, Theme } from '@/engine/types'
+import { ruleChecks } from '@/engine/agent/checks'
 import { stressFor } from '../../tests/fixtures/stress'
+import { linkedFor } from '../../tests/fixtures/linked-slides'
 import baseline from '../../tests/fixtures/starters-788f4d7.json' with { type: 'json' }
 
 declare global { interface Window { __fit?: { issues: number; warnings: number } } }
 
 type Choice = 'both' | Style
 const q = new URLSearchParams(location.search)
-const STRESS = q.has('stress')
-// One entry per figure: the starters (the gallery), or with ?stress=1 every field at its limit.
+const STRESS = q.has('stress'), LINKED = !STRESS && q.has('linked')
+// One entry per figure: the starters (the gallery), with ?stress=1 every field at its limit, or with ?linked=1 slides
+// made from a table, each before its hand-made twin.
 interface Entry { id: string; template: Slide['template']; name: string; consulting: Slide; pitch?: Slide }
 const strip = ({ name: _name, ...rest }: Slide & { name: string }): Slide => rest
-const SOURCE: Entry[] = STRESS
+const linkedSet = async (): Promise<Entry[]> => {
+  const [c, p] = await Promise.all([linkedFor('consulting'), linkedFor('pitch')])
+  return c.map((sc, i) => ({ id: `linked-${i + 1}`, template: sc.template, name: sc.name, consulting: strip(sc), pitch: strip(p[i]) }))
+}
+const SOURCE: Entry[] = LINKED ? await linkedSet() : STRESS
   ? stressFor('consulting').map((sc, i) => ({ id: `stress-${i + 1}`, template: sc.template, name: sc.name, consulting: strip(sc), pitch: strip(stressFor('pitch')[i]) }))
   : STARTERS.map((s) => ({ id: s.id, template: s.consulting.template, name: s.label, consulting: s.consulting, pitch: s.pitch }))
 // A starter may have no version in a style (Them vs us in pitch): each style's deck holds only its own, and pos maps
@@ -79,8 +87,9 @@ function render() {
       const lint = layoutLints(slide, st)
       lint.issues.forEach((e) => lines.push({ cls: '', text: `${pre}layout: ${e}` }))
       lint.warnings.forEach((w) => lines.push({ cls: 'w', text: `${pre}layout: ${w}` }))
+      if (LINKED && SOURCE[i].name.startsWith('Linked')) lines.push(twinCheck(st, i, decks[st], ctx[st], checks[st]))
     })
-    const errs = lines.filter((l) => !l.cls).length, warns = lines.length - errs
+    const errs = lines.filter((l) => !l.cls).length, warns = lines.filter((l) => l.cls === 'w').length
     bad += errs; warn += warns
     const badges = fig.querySelector('.badges'), issues = fig.querySelector('.issues')
     if (badges) badges.innerHTML = errs ? `<span class="badge bad">${errs} issue${errs > 1 ? 's' : ''}</span>` : warns ? `<span class="badge warn">${warns} warning${warns > 1 ? 's' : ''}</span>` : '<span class="badge">valid · fits</span>'
@@ -89,6 +98,26 @@ function render() {
   const summary = document.getElementById('summary')
   if (summary) summary.textContent = bad ? `${bad} issues · ${warn} warnings` : warn ? `all fit · ${warn} warnings` : 'all slides valid and fit'
   window.__fit = { issues: bad, warnings: warn }
+}
+
+/** SC-007: a linked slide (at `i`) and its hand-made twin (at `i + 1`), drawn in the same place, must give the same
+    slide, the same validation and the same rule checks. */
+function twinCheck(st: Style, i: number, deck: ReturnType<typeof deckFor>, ctx: ReturnType<typeof contexts>, v: ReturnType<typeof validateDeck>): { cls: string; text: string } {
+  const pre = state.style === 'both' ? `${st}: ` : '', a = pos(st, i), b = pos(st, i + 1)
+  const draw = (slide: Slide) => {
+    const host = document.createElement('div')
+    host.className = 'frame twin'
+    document.body.append(host)
+    const el = mountSlide(host, slide, ctx[a], deck), t = el.querySelector<HTMLElement>('.title')
+    const lines = t ? Math.round(t.clientHeight / parseFloat(getComputedStyle(t).lineHeight)) : 1
+    const out = { html: el.outerHTML, rules: ruleChecks(slide, st, lines).map((c) => `${c.id} ${c.ok}`).join() }
+    host.remove()
+    return out
+  }
+  const own = (n: number) => [...v.errors, ...v.warnings].filter((m) => m.startsWith(`slides[${n}].`)).map((m) => m.slice(`slides[${n}].`.length)).join('\n')
+  const x = draw(deck.slides[a]), y = draw(deck.slides[b])
+  const diff = [x.html !== y.html && 'the slide drawn', own(a) !== own(b) && 'validation', x.rules !== y.rules && 'rule checks'].filter(Boolean)
+  return diff.length ? { cls: '', text: `${pre}differs from the hand-made twin: ${diff.join(', ')}` } : { cls: 'ok', text: `${pre}same as the hand-made twin: slide, validation and rule checks` }
 }
 
 document.querySelectorAll<HTMLElement>('.seg').forEach((seg) => seg.querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.addEventListener('click', () => {
