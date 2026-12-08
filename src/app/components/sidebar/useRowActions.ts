@@ -10,6 +10,7 @@ import type { DocRepo } from '@/app/docs'
 import type { RoadmapRepo } from '@/app/roadmaps'
 import { ordered, type Op } from '@/app/optimistic'
 import { pageList } from './pageTree'
+import type { PresetId } from '@/engine/roadmaps/presets'
 
 
 const NOTICE_MS = 6000
@@ -28,7 +29,7 @@ interface Deps {
 }
 
 export interface NewDoc { id: string; name: string; text: string; workspaceId: string; parent?: PageRef }
-export interface NewRoadmap { id: string; name: string; prefix: string; workspaceId: string; parent?: PageRef }
+export interface NewRoadmap { id: string; name: string; prefix: string; preset?: PresetId; workspaceId: string; parent?: PageRef }
 
 export interface RowActions {
   /** The pending changes, to lay over every read of the page list. */
@@ -126,7 +127,7 @@ export function useRowActions(d: Deps): RowActions {
     createRoadmap: (roadmap) => {
       const ref: PageRef = { kind: 'roadmap', id: roadmap.id }, parent = roadmap.parent ?? null
       act(op(ref, (r) => (r.some((p) => is(p, ref)) ? r : [...r, { ...ref, name: roadmap.name, updated: Date.now(), slides: null, parent: parent && r.some((p) => is(p, parent)) ? parent : null, sortKey: appendKey(r, parent) }])),
-        ['Couldn’t create the roadmap.', 'Try again.'], () => deps.current.repos.roadmaps.create(roadmap), () => deps.current.onOpenRoadmap(roadmap.id))
+        ['Couldn’t create the table.', 'Try again.'], () => deps.current.repos.roadmaps.create(roadmap), () => deps.current.onOpenRoadmap(roadmap.id))
     },
   }
 }

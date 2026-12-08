@@ -51,10 +51,14 @@ export function emailStore(url: string) {
       .map((r) => ({ slot: r.slot, at: new Date(r.at), sent: r.status !== 'skipped' })),
 
     async facts(userId: string): Promise<Facts> {
-      const [r] = await q<{ connected: boolean; templates: number; docs: number }>(`select
+      // A linked figure carries "pivot" in its from (src/engine/linked.ts); no other slide or doc field has that key.
+      const [r] = await q<{ connected: boolean; templates: number; docs: number; pivots: boolean; linked: boolean }>(`select
         exists (select 1 from api_keys where user_id = $1) or exists (select 1 from deck_events where user_id = $1) as connected,
         (select count(distinct s->'slide'->>'template')::int from decks d, jsonb_array_elements(coalesce(d.data->'items', '[]'::jsonb)) s where d.user_id = $1) as templates,
-        (select count(*)::int from docs where user_id = $1) as docs`, [userId])
+        (select count(*)::int from docs where user_id = $1) as docs,
+        exists (select 1 from roadmaps where user_id = $1 and jsonb_array_length(pivots) > 0) as pivots,
+        exists (select 1 from decks where user_id = $1 and data::text like '%"pivot": "%')
+          or exists (select 1 from docs where user_id = $1 and text like '%"pivot": "%') as linked`, [userId])
       return r
     },
 

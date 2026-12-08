@@ -1,15 +1,16 @@
 import { SlidersHorizontal } from 'lucide-react'
-import type { FieldDef } from '@/engine/roadmaps/types'
-import { liveGroupBy, type GroupKey, type ViewSettings } from '@/engine/roadmaps/view'
+import { BUILTINS, isBuiltin } from '@/engine/roadmaps/builtins'
+import type { FieldDef, Roadmap } from '@/engine/roadmaps/types'
+import { liveGroupBy, viewChoices, type GroupKey, type ViewSettings } from '@/engine/roadmaps/view'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
 import { MatrixDisplay } from './MatrixDisplay'
-import { MenuMulti, MenuSection, MenuSelect } from './MenuParts'
+import { MenuMulti, MenuSection, MenuSelect, type MenuOption } from './MenuParts'
 import { FieldIcon } from './FieldIcon'
 import { ToolButton } from './ToolButton'
 
 type Sort = ViewSettings['sort']
 
-const SORTS: { value: Sort; label: string }[] = [
+const SORTS: MenuOption<Sort>[] = [
   { value: 'order', label: 'Manual order' },
   { value: 'due', label: 'Due date' },
   { value: 'start', label: 'Start date' },
@@ -17,19 +18,10 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'updated', label: 'Last updated' },
 ]
 
-const COLS: { id: string; label: string }[] = [
-  { id: 'assignee', label: 'Assignee' },
-  { id: 'start', label: 'Start' },
-  { id: 'due', label: 'Due' },
-  { id: 'sprint', label: 'Sprint' },
-]
-
 export type ViewChange = ViewSettings | ((prev: ViewSettings) => ViewSettings)
 
 interface Props {
-  fields: FieldDef[]
-  /** Whether the roadmap has sprints: the Sprint column is offered only then. */
-  sprints: boolean
+  table: Roadmap
   view: ViewSettings
   onChange: (v: ViewChange) => void
 }
@@ -41,13 +33,19 @@ const levelOf = (v: string): GroupKey | null =>
 
 /** How every view is drawn, in one menu with the same rows in the same order: the grouping (shared by the views),
     the sort, then what only this view has. Each row is one dropdown, so the menu stays short. */
-export function DisplayMenu({ fields, sprints, view, onChange }: Props) {
+export function DisplayMenu({ table, view, onChange }: Props) {
+  const { fields } = table
+  const offered = viewChoices(table)
+  const sorts: MenuOption<Sort>[] = [
+    ...SORTS.filter((s) => offered.sorts.includes(s.value)),
+    ...fields.map((f): MenuOption<Sort> => ({ value: `field:${f.id}`, label: f.name, icon: <FieldIcon type={f.type} />, section: 'Fields' })),
+  ]
   const matrix = view.layout === 'matrix'
   const levels = liveGroupBy(fields, view.groupBy)
   // The matrix groups by field values only; the list and the Gantt also by status and person.
   const choices = [
     { value: 'none', label: 'Nothing' },
-    ...(matrix ? [] : [{ value: 'status', label: 'Status' }, { value: 'assignee', label: 'Assignee' }]),
+    ...(matrix ? [] : offered.groups.map((g) => ({ value: g, label: BUILTINS[g].label }))),
     ...fields.filter((f) => matrix || f.type !== 'date').map((f) => ({ value: `field:${f.id}`, label: f.name, icon: <FieldIcon type={f.type} />, section: 'Fields' })),
   ]
   const shown = (g: GroupKey | undefined) => (choices.some((c) => c.value === levelValue(g)) ? levelValue(g) : 'none')
@@ -63,7 +61,15 @@ export function DisplayMenu({ fields, sprints, view, onChange }: Props) {
       return { ...v, groupBy: next }
     })
   const toggleCol = (id: string) =>
-    onChange((v) => ({ ...v, columns: v.columns.includes(id) ? v.columns.filter((c) => c !== id) : [...v.columns, id] }))
+    onChange((v) => ({ ...v, hidden: v.hidden.includes(id) ? v.hidden.filter((c) => c !== id) : [...v.hidden, id] }))
+  // The table's columns in its shared order; Sprint only while the table has a sprint rhythm.
+  const columnOptions = table.layout.columns
+    .filter((c) => c.id !== 'sprint' || table.sprints !== null)
+    .flatMap((c): MenuOption[] => {
+      if (isBuiltin(c.id)) return [{ value: c.id, label: BUILTINS[c.id].label }]
+      const f = fields.find((d) => d.id === c.id)
+      return f ? [{ value: f.id, label: f.name, icon: <FieldIcon type={f.type} />, section: 'Fields' }] : []
+    })
 
   return (
     <Popover modal={false}>
@@ -87,13 +93,13 @@ export function DisplayMenu({ fields, sprints, view, onChange }: Props) {
             {shown(outer) !== 'none' && (
               <MenuSelect label="Then by" value={shown(inner)} options={choices.filter((c) => c.value !== levelValue(outer))} onChange={(v) => setLevel(1, v)} />
             )}
-            <MenuSelect label="Sort by" value={view.sort} options={SORTS} onChange={(sort) => onChange((v) => ({ ...v, sort }))} />
+            <MenuSelect label="Sort by" value={sorts.some((s) => s.value === view.sort) ? view.sort : 'order'} options={sorts} onChange={(sort) => onChange((v) => ({ ...v, sort }))} />
           </MenuSection>
           {view.layout === 'table' && (
             <MenuSection title="List">
               <MenuMulti
                 label="Columns"
-                options={[...COLS.filter((c) => c.id !== 'sprint' || sprints).map((c) => ({ value: c.id, label: c.label })), ...fields.map((f) => ({ value: f.id, label: f.name, icon: <FieldIcon type={f.type} />, section: 'Fields' }))].map((o) => ({ ...o, on: view.columns.includes(o.value) }))}
+                options={columnOptions.map((o) => ({ ...o, on: !view.hidden.includes(o.value) }))}
                 onToggle={toggleCol}
               />
             </MenuSection>

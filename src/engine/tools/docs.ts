@@ -3,6 +3,7 @@
    the service saves what they return. */
 import { checkDoc, figureSuggestions } from "../docs/checks.js";
 import { readabilityChecks } from "../docs/readability.js";
+import type { LinkedBody } from "../linked.js";
 import { FIGURE_KINDS, type Block, type Doc, type FigureBody, type FigureKind } from "../docs/types.js";
 import { createFigure, createText, deleteBlock, identify, moveBlock, setLook, updateFigure, writeText, type Edit } from "../docs/ops.js";
 import { textsOf } from "../docs/nest.js";
@@ -10,7 +11,8 @@ import { serializeDoc } from "../docs/serialize.js";
 import { validateDoc } from "../docs/validate.js";
 import { plain } from "../slides/schema.js";
 import { FORMAT } from "./guide-text.js";
-import { pageArg, pageSchema, type PageArg } from "./pages.js";
+import { linkViewer } from "./linked-view.js";
+import { pageArg, pageOut, pageSchema, type PageArg } from "./pages.js";
 import { DESTRUCTIVE, IDEMPOTENT, READ, ToolError, WRITE, tool, type DocFile, type HandlerOut, type ToolContext } from "./types.js";
 
 const DOC_ID = { type: "string", description: "The doc id from list_docs or create_doc." } as const;
@@ -67,12 +69,15 @@ function written(ctx: ToolContext, file: DocFile, e: Edit, extra: Record<string,
 
 export const docTools = [
   tool<{ limit?: number; cursor?: number; workspaceId?: string }>({ name: "list_docs", title: "List docs", group: "docs", scope: "account", annotations: READ,
-    description: "A workspace's docs, newest first: id, name, last change and parent (the page it sits under, a doc, a deck or a roadmap, or null at the top level). Open one with get_doc. Before your first doc write, read get_guide with style \"doc\". Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
+    description: "A workspace's docs, newest first: id, name, last change and parent (the page it sits under, a doc, a deck or a table, or null at the top level). Open one with get_doc. Before your first doc write, read get_guide with style \"doc\". Without workspaceId: the workspace the user opened most recently (list_workspaces shows the others).",
     input: { type: "object", additionalProperties: false, properties: { limit: { type: "integer", minimum: 1, maximum: 100 }, cursor: { type: "integer", minimum: 0 }, workspaceId: WORKSPACE_ID } },
-    run: async (ctx, { limit = 25, cursor = 0, workspaceId }) => ({ result: await ctx.port.listDocs(limit, cursor, workspaceId) }) }),
+    run: async (ctx, { limit = 25, cursor = 0, workspaceId }) => {
+      const got = await ctx.port.listDocs(limit, cursor, workspaceId);
+      return { result: { ...got, docs: got.docs.map((x) => ({ ...x, parent: x.parent && pageOut(x.parent) })) } };
+    } }),
 
   tool<{ title: string; subtitle?: string; markdown?: string; workspaceId?: string; parent?: PageArg }>({ name: "create_doc", title: "Create a doc", group: "docs", scope: "createDoc", annotations: WRITE,
-    description: "Start a new doc: a title (it is the doc's name) and an optional subtitle. With markdown, the whole doc in one call: everything after the title. Without it the doc starts empty. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a roadmap) it goes last under that page, in that page's workspace; without it, at the top level. Returns the doc with its editor link: give it to the user so they can watch. Then add or change sections and figures with create_block. " + FORMAT,
+    description: "Start a new doc: a title (it is the doc's name) and an optional subtitle. With markdown, the whole doc in one call: everything after the title. Without it the doc starts empty. It goes into workspaceId, else the workspace the user opened most recently. With parent (a doc, a deck or a table) it goes last under that page, in that page's workspace; without it, at the top level. Returns the doc with its editor link: give it to the user so they can watch. Then add or change sections and figures with create_block. " + FORMAT,
     input: { type: "object", additionalProperties: false, required: ["title"], properties: { title: { type: "string" }, subtitle: { type: "string" }, markdown: { type: "string", description: "The doc's body as Markdown: ## sections, paragraphs, lists, quotes, code and | pipe | tables." }, workspaceId: WORKSPACE_ID, parent: pageSchema("Put the doc under this page.") } },
     run: async (ctx, { title, subtitle, markdown, workspaceId, parent }) => {
       const under = parent === undefined ? undefined : pageArg(parent, "parent");
@@ -80,17 +85,22 @@ export const docTools = [
       const bad = validateDoc(doc).errors[0];
       if (bad) throw new ToolError("bad_input", bad, "Fix it and call again.");
       const empty = { id: ctx.port.newDocId(), name: doc.title, doc }, placed = { workspaceId, ...(under ? { parent: under } : {}) };
-      if (markdown === undefined) return { result: { ...docView(ctx, empty, 1), parent: under ?? null }, file: empty, ...placed };
+      if (markdown === undefined) return { result: { ...docView(ctx, empty, 1), parent: under ? pageOut(under) : null }, file: empty, ...placed };
       // The whole body at once: blocks, warnings and suggestions over the whole doc, as any write returns them.
       const out = written({ ...ctx, rev: 1 }, empty, createText(doc, "end", markdown));
       const { blocks: _all, markdown: _md, ...view } = docView(ctx, out.file as DocFile, 1);
-      return { ...out, result: { ...view, ...out.result, parent: under ?? null }, ...placed };
+      return { ...out, result: { ...view, ...out.result, parent: under ? pageOut(under) : null }, ...placed };
     } }),
 
   tool<{ docId: string }>({ name: "get_doc", title: "Open a doc", group: "docs", scope: "doc", annotations: READ,
     description: "A doc's title, editor link, outline and every block (its blockId, type and the first words), and the doc as Markdown. Palette and accent come from the user's Look settings. Use blockIds from here in every block call, and read the doc again after a write: a text block's id changes when its words do. Before your first doc write, read get_guide with style \"doc\".",
     input: { type: "object", additionalProperties: false, required: ["docId"], properties: { docId: DOC_ID } },
-    run: async (ctx) => ({ result: docView(ctx, fileOf(ctx), ctx.rev) }) }),
+    run: async (ctx) => {
+      const file = fileOf(ctx), view = docView(ctx, file, ctx.rev), link = linkViewer(ctx);
+      const linked = new Map(identify(file.doc).flatMap(({ id, block }) => { const from = block.type === "figure" ? (block.body as LinkedBody).from : undefined; return from ? [[id, from] as const] : []; }));
+      const blocks = await Promise.all(blocksOf(file.doc).map(async (b) => { const from = linked.get(b.blockId); return from ? { ...b, from: await link(from) } : b; }));
+      return { result: { ...view, blocks } };
+    } }),
 
   tool<{ docId: string; title?: string; subtitle?: string | null }>({ name: "update_doc", title: "Rename a doc", group: "docs", scope: "doc", annotations: IDEMPOTENT,
     description: "Rename the doc (its title is its name) or set or clear its subtitle (null clears).",

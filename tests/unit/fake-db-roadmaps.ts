@@ -1,5 +1,7 @@
 import { applyOp, rolloverDue, SYSTEM_USER, type RoadmapOp } from '../../src/engine/roadmaps/ops'
-import type { Issue, IssueComment, IssueEvent, FieldDef, SprintRhythm } from '../../src/engine/roadmaps/types'
+import type { BuiltinId, Issue, IssueComment, IssueEvent, FieldDef, Pivot, Roadmap, SprintRhythm, TableLayout } from '../../src/engine/roadmaps/types'
+import { tableSettings } from '../../src/engine/roadmaps/builtins'
+import { preset } from '../../src/engine/roadmaps/presets'
 import { NO_EDIT, type PageRef } from '../../src/engine/pages/tree'
 import { can, type Action, type Role } from '../../api/_lib/access'
 import type { Db } from '../../api/_lib/db'
@@ -8,6 +10,7 @@ export type FakeRoadmapRow = {
   id: string; ws: string; user: string; name: string; prefix: string; updated: number
   parent?: PageRef | null; sortKey?: string | null
   fields: FieldDef[]; sprints?: SprintRhythm | null; nextNumber: number; seq: number
+  builtins?: BuiltinId[] | null; layout?: TableLayout | null; pivots?: Pivot[] | null
 }
 
 export type FakeIssueRow = Issue & { roadmapId: string; body: string; comments: IssueComment[] }
@@ -37,12 +40,15 @@ export function fakeRoadmapCalls(deps: {
   }
 
   const loadState = (m: FakeRoadmapRow) => ({
-    roadmap: { id: m.id, workspaceId: m.ws, name: m.name, prefix: m.prefix, fields: structuredClone(m.fields), sprints: structuredClone(m.sprints ?? null), nextNumber: m.nextNumber, seq: m.seq },
+    roadmap: { id: m.id, workspaceId: m.ws, name: m.name, prefix: m.prefix, fields: structuredClone(m.fields), sprints: structuredClone(m.sprints ?? null), nextNumber: m.nextNumber, seq: m.seq, ...structuredClone(tableSettings(m, m.fields)) },
     issues: [...issues.values()].filter((i) => i.roadmapId === m.id).map(({ roadmapId: _r, body: _b, comments: _c, ...issue }) => structuredClone(issue)),
   })
 
-  const saveOp = (m: FakeRoadmapRow, op: RoadmapOp, result: { state: { roadmap: { name: string; fields: FieldDef[]; sprints: SprintRhythm | null; nextNumber: number; seq: number }; issues: Issue[] }; changed: Issue[]; events: IssueEvent[] }) => {
+  const saveOp = (m: FakeRoadmapRow, op: RoadmapOp, result: { state: { roadmap: Roadmap; issues: Issue[] }; changed: Issue[]; events: IssueEvent[] }) => {
     m.name = result.state.roadmap.name
+    m.builtins = structuredClone(result.state.roadmap.builtins)
+    m.layout = structuredClone(result.state.roadmap.layout)
+    m.pivots = structuredClone(result.state.roadmap.pivots)
     m.fields = structuredClone(result.state.roadmap.fields)
     m.sprints = structuredClone(result.state.roadmap.sprints)
     m.nextNumber = result.state.roadmap.nextNumber
@@ -80,9 +86,10 @@ export function fakeRoadmapCalls(deps: {
       if (!name) return 'Every roadmap needs a name.'
       if (!prefix) return 'Every roadmap needs a prefix.'
       if (at.ws === false || at.ws === null) return 'foreign'
+      const p = preset(r.preset ?? 'roadmap')
       roadmaps.set(r.id, {
         id: r.id, ws: at.ws, user: u, name, prefix, updated: tick(), parent: at.parent, sortKey: at.key,
-        fields: [], sprints: null, nextNumber: 1, seq: 0,
+        fields: p.fields, sprints: null, nextNumber: 1, seq: 0, builtins: p.builtins, layout: p.layout,
       })
       return 'ok'
     },

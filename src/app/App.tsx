@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { WorkspaceTables } from './components/DocScreen'
 import { seen as tourSeen, type TourShow } from './tour'
 import { upgrade } from '@/engine/slides/schema'
 import type { Slide, Style } from '@/engine/types'
@@ -17,7 +18,8 @@ import { createMeasurer, type Measurer } from './measure'
 import { chipsFor, refreshPills } from './pills'
 import { deckOf, editKey, locked, toSaved } from './state'
 import type { PageRef } from '@/engine/pages/tree'
-import { saveEdit } from './edit/save'
+import { addLinked, saveEdit } from './edit/save'
+import type { PageTables } from './components/TablePicker'
 import { deckName, newDeckId, type DeckRepo, type Item, type SaveMeta, type SavedDeck } from './store'
 import { useVersions } from './useVersions'
 import { authorOf, useComments } from './useComments'
@@ -108,6 +110,14 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   // The workspace open in the app: the most recently used, until another is picked in the sidebar.
   const ws = useWorkspace(workspaces, (w) => { onWorkspace(w?.id ?? null); app.dispatch({ type: 'set', patch: { workspaceId: w?.id ?? null, role: w?.role ?? null } }) }, account.id === DEV_ACCOUNT.id ? undefined : account.id)
   const { look: userLook, setLook: setUserLook } = useUserLook(account.id, !!backup)
+  // A doc's linked figures read tables with your access: the workspace's tables, one table, a workspace's name.
+  const wsList = useRef(ws.list)
+  wsList.current = ws.list
+  const tables = useMemo<WorkspaceTables>(() => ({
+    list: async (workspaceId) => (await pages.list(workspaceId)).filter((p) => p.kind === 'roadmap').map((p) => ({ id: p.id, name: p.name })),
+    get: (id) => roadmaps.get(id),
+    workspaceName: async (id) => wsList.current?.find((w) => w.id === id)?.name ?? null,
+  }), [pages, roadmaps])
   const resolvedChrome = useAppChrome(userLook.chrome)
   useEffect(() => { app.dispatch({ type: 'set', patch: { theme: userLook.theme, accent: userLook.accent } }) }, [userLook.theme, userLook.accent, app])
   const applyLook = useCallback((patch: Partial<UserLook>) => {
@@ -389,7 +399,16 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
     app.dispatch({ type: 'set', patch: { history: [], working: new Set(), messages: [{ kind: 'bot', text: '', sub: CLEARED }] } })
   }, [app])
   const onEdit = useCallback((id: string | null) => app.dispatch({ type: 'edit', id }), [app])
-  const edit = useMemo(() => ({ measurer, save: (id: string, draft: Slide) => saveEdit(id, draft, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }) }), [app, measurer])
+  const edit = useMemo(() => ({ measurer, save: (id: string, draft: Slide, notes?: string[]) => saveEdit(id, draft, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }, notes) }), [app, measurer])
+  // The deck's workspace's tables: what a slide links to, read with your access.
+  const deckTables = useMemo<PageTables | null>(() => {
+    const id = s.workspaceId
+    return id ? { workspaceId: id, list: () => tables.list(id), get: tables.get, workspaceName: tables.workspaceName } : null
+  }, [tables, s.workspaceId])
+  const linkedAdd = useMemo(() => deckTables && {
+    tables: deckTables,
+    onAdd: (link: Parameters<typeof addLinked>[0]) => addLinked(link, deckTables, `s_${newDeckId()}`, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }),
+  }, [deckTables, app, measurer])
   const onSelect = useCallback((index: number) => app.dispatch({ type: 'select', index }), [app])
   const onMove = useCallback((id: string, to: number) => app.dispatch({ type: 'moveSlide', id, to }), [app])
   // Speaker notes change nothing on the slide, so they are written straight to it: no checks or measuring to rerun.
@@ -428,7 +447,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
             hint={healthKnown && !s.live ? 'The models are not reachable right now. Start from a ready-made slide instead.' : undefined}
             start={{ style: s.style, onStyle: bar.onStyle }} />} />)
     : s.view === 'add'
-      ? <AddSlide deck={deck} current={s.current} onUse={onUse} onCancel={onCancelAdd} />
+      ? <AddSlide deck={deck} current={s.current} onUse={onUse} onCancel={onCancelAdd} linked={linkedAdd ?? undefined} />
       : undefined
 
   // The workspace down the left (⌘\), beside the editor or a doc.
@@ -450,9 +469,9 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
           onPresent={(from) => openPresentation(liveKey, from)} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} /></Suspense>
         : docOnScreen
         ? <Suspense fallback={<div className="h-full bg-app-bg" />}><DocScreen id={docOnScreen} docs={docs} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
-          look={{ theme: userLook.theme, accent: userLook.accent }}
+          look={{ theme: userLook.theme, accent: userLook.accent }} tables={tables}
           shareId={backup ? docOnScreen : null} /></Suspense>
-        : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} decks={sidebar} />}
+        : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} tables={deckTables} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} decks={sidebar} />}
       {/* The tour ends at Connect an agent, so taking it answers the agent nudge too. */}
       {tour.touring && <Tour onClose={() => { tour.stop(); void agentConnect.dismiss() }} onShow={setTourShow} />}
       {tour.nudge && !tour.touring && <TourNudge onStart={tour.start} onDismiss={tour.dismiss} />}

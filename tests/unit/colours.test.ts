@@ -70,6 +70,12 @@ test("one context bar in unstacked bars is quiet and labelled; lines and stacks 
   assert.deepEqual(seriesSlots({ series: series(2, { mark: "line" }) }).slots, ["focus", "ctx3"]);
 });
 
+test("one bar series with no focus at all takes the strongest grey, labelled; beside a highlighted bar it stays quiet", () => {
+  const one = [{ name: "Cheque", mark: "bar" as const, values: [1, 2, 3] }];
+  assert.deepEqual(seriesSlots({ series: one }), { slots: ["ctx1"], labelled: [true] });
+  assert.deepEqual(seriesSlots({ series: one, highlight: { series: 0, index: 1 } }).slots, ["quiet"]);
+});
+
 test("context recedes: neutral series take the quietest grey first; a contrast series the strongest", () => {
   const s = series(4); s[3].color = "contrast";
   assert.deepEqual(seriesSlots({ series: s }).slots, ["focus", "ctx3", "ctx2", "ctx1"]);

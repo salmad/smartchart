@@ -5,11 +5,13 @@ import { serializeDoc } from '@/engine/docs/serialize'
 import { newCommentId } from '@/engine/comments'
 import type { PageRef } from '@/engine/pages/tree'
 import { applyOp, rolloverDue, SYSTEM_USER, type OpResult, type RoadmapOp } from '@/engine/roadmaps/ops'
-import type { Changes, Issue, IssueComment, IssueDetail, IssueEvent, LoadedRoadmap, RoadmapState } from '@/engine/roadmaps/types'
+import type { Changes, Issue, IssueComment, IssueDetail, IssueEvent, LoadedRoadmap, Roadmap, RoadmapState } from '@/engine/roadmaps/types'
+import { tableSettings } from '@/engine/roadmaps/builtins'
 import { cacheDelete, cacheGet, cacheSet } from './cache'
 import { DOC_STALE } from './docs'
 import { placeNew, removeBranch, ROADMAPS_KEY } from './local-pages'
 import { OFFLINE } from './workspaces'
+import { preset, type PresetId } from '@/engine/roadmaps/presets'
 
 export type { LoadedRoadmap, Changes, IssueDetail }
 export type { RoadmapOp }
@@ -23,7 +25,7 @@ export interface RoadmapRepo {
   detail(id: string, issueId: string): Promise<IssueDetail | null>
   putBody(id: string, issueId: string, text: string, baseRev: number): Promise<{ bodyRev: number } | 'stale' | string>
   comment(id: string, issueId: string, text: string, replyTo?: string): Promise<IssueComment[] | string>
-  create(r: { id: string; name: string; prefix: string; workspaceId: string; parent?: PageRef | null }): Promise<string | null>
+  create(r: { id: string; name: string; prefix: string; workspaceId: string; parent?: PageRef | null; preset?: PresetId }): Promise<string | null>
   remove(id: string): Promise<boolean>
   kept(id: string): Promise<LoadedRoadmap | null>
   keep(id: string, r: LoadedRoadmap): void
@@ -60,8 +62,10 @@ export function remoteRoadmapRepo({ fetcher = (...a) => fetch(...a), onSignedOut
     if (!account) return null
     const stored = await cacheGet<unknown>(account, roadmapKey(id))
     if (!validKept(stored)) return null
-    memory.set(id, stored)
-    return stored
+    // A copy kept before tables has no built-ins, layout or pivots.
+    const kept: LoadedRoadmap = { ...stored, roadmap: { ...stored.roadmap, ...tableSettings(stored.roadmap, stored.roadmap.fields) } }
+    memory.set(id, kept)
+    return kept
   }
   return {
     get: (id) => {
@@ -145,6 +149,7 @@ interface StoredRoadmap {
   id: string; name: string; prefix: string; workspaceId: string; updated: number
   parent?: PageRef | null; sortKey?: string | null
   fields: RoadmapState['roadmap']['fields']; sprints?: RoadmapState['roadmap']['sprints']; nextNumber: number; seq: number
+  builtins?: Roadmap['builtins']; layout?: Roadmap['layout']; pivots?: Roadmap['pivots']
   issues: StoredIssue[]; events: StoredEvent[]
 }
 
@@ -169,7 +174,7 @@ export function localRoadmapRepo(storage?: Pick<Storage, 'getItem' | 'setItem'>)
   const read = (): Record<string, StoredRoadmap> => { try { return (JSON.parse(store().getItem(ROADMAPS_KEY) ?? 'null') as Record<string, StoredRoadmap> | null) ?? {} } catch { return {} } }
   const write = (all: Record<string, StoredRoadmap>) => { try { store().setItem(ROADMAPS_KEY, JSON.stringify(all)); return true } catch { return false } }
   const loadState = (m: StoredRoadmap): RoadmapState => ({
-    roadmap: { id: m.id, workspaceId: m.workspaceId, name: m.name, prefix: m.prefix, fields: structuredClone(m.fields), sprints: structuredClone(m.sprints ?? null), nextNumber: m.nextNumber, seq: m.seq },
+    roadmap: { id: m.id, workspaceId: m.workspaceId, name: m.name, prefix: m.prefix, fields: structuredClone(m.fields), sprints: structuredClone(m.sprints ?? null), nextNumber: m.nextNumber, seq: m.seq, ...structuredClone(tableSettings(m, m.fields)) },
     issues: m.issues.map(({ body: _b, comments: _c, ...issue }) => structuredClone({ ...issue, sprint: issue.sprint ?? null, carried: issue.carried ?? 0 })),
   })
   const loaded = (m: StoredRoadmap): LoadedRoadmap => ({ ...loadState(m), role: 'owner', members: LOCAL_MEMBERS })
@@ -177,6 +182,9 @@ export function localRoadmapRepo(storage?: Pick<Storage, 'getItem' | 'setItem'>)
   const keep = (m: StoredRoadmap, op: RoadmapOp, r: Exclude<OpResult, { refused: string }>, now: number) => {
     m.name = r.state.roadmap.name
     m.fields = structuredClone(r.state.roadmap.fields)
+    m.builtins = structuredClone(r.state.roadmap.builtins)
+    m.layout = structuredClone(r.state.roadmap.layout)
+    m.pivots = structuredClone(r.state.roadmap.pivots)
     m.sprints = structuredClone(r.state.roadmap.sprints)
     m.nextNumber = r.state.roadmap.nextNumber
     m.seq = r.state.roadmap.seq
@@ -273,9 +281,11 @@ export function localRoadmapRepo(storage?: Pick<Storage, 'getItem' | 'setItem'>)
       const at = placeNew(storage, r.workspaceId, r.parent ?? null)
       if ('refused' in at) return at.refused
       const now = tick()
+      const p = preset(r.preset ?? 'roadmap')
       all[r.id] = {
         id: r.id, name: r.name.trim(), prefix: r.prefix.trim(), workspaceId: r.workspaceId, updated: now,
-        parent: at.parent, sortKey: at.sortKey, fields: [], sprints: null, nextNumber: 1, seq: 0, issues: [], events: [],
+        parent: at.parent, sortKey: at.sortKey, fields: p.fields, sprints: null, nextNumber: 1, seq: 0, issues: [], events: [],
+        builtins: p.builtins, layout: p.layout, pivots: [],
       }
       return write(all) ? null : 'This browser’s storage is full.'
     },

@@ -286,6 +286,24 @@ export function dbContract(name: string, make: () => Promise<Db>) {
       expect(await db.roadmapChanges(ann.id, rm, 0)).toBeNull()
     })
 
+    it('a roadmap reads back as a table with every built-in, the default layout and no pivots, and keeps settings written', async () => {
+      const db = await make(), { ann, id } = people()
+      const ws = await seedUser(db, ann)
+      const rm = id('rm')
+      await db.createRoadmap(ann.id, { id: rm, name: 'Plan', prefix: 'PLN', workspaceId: ws })
+      const fresh = (await db.getRoadmap(ann.id, rm))?.roadmap
+      expect(fresh?.builtins).toEqual(['status', 'assignee', 'start', 'due', 'sprint', 'subrows'])
+      expect(fresh?.layout).toEqual({ columns: [{ id: 'assignee' }, { id: 'start' }, { id: 'due' }, { id: 'sprint' }], title: 'Title', keys: true })
+      expect(fresh?.pivots).toEqual([])
+      const stage: FieldDef = { id: 'f_stage', name: 'Stage', type: 'choice', options: [{ id: 'intro', name: 'Intro' }] }
+      await db.writeRoadmap(ann.id, rm, { op: 'roadmap', fields: [stage], builtins: ['assignee'] }, 'app')
+      await db.writeRoadmap(ann.id, rm, { op: 'roadmap', layout: { columns: [{ id: 'f_stage', width: 180 }, { id: 'assignee' }], title: 'Name', keys: false } }, 'app')
+      const saved = (await db.getRoadmap(ann.id, rm))?.roadmap
+      expect(saved?.builtins).toEqual(['assignee'])
+      expect(saved?.layout).toEqual({ columns: [{ id: 'f_stage', width: 180 }, { id: 'assignee' }], title: 'Name', keys: false })
+      expect((await db.roadmapChanges(ann.id, rm, 0))?.roadmap?.layout.title).toBe('Name')
+    })
+
     it('lists a workspace’s roadmaps and events since a time', async () => {
       const db = await make(), { ann, cy, id } = people()
       const ws = await seedUser(db, ann)

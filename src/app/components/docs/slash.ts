@@ -1,7 +1,7 @@
 /* The slash menu's choices and what each does to the paragraph it was typed in. Text kinds turn the paragraph into that
    kind; a divider or a figure takes its place (a figure from the figure starters, the one gallery). Code is left out:
    its block draws on a canvas and has no editor yet. */
-import { ChartBarBig, ChartColumn, ChartGantt, ChartNoAxesGantt, ChartScatter, ChartLine, Columns2, Hash, Heading2, Heading3, LayoutGrid, List, ListChecks, ListOrdered, Milestone, Minus, Quote, StickyNote, Table2, type LucideIcon } from 'lucide-react'
+import { ChartBarBig, ChartColumn, ChartGantt, ChartNoAxesGantt, ChartScatter, ChartLine, Columns2, Hash, Heading2, Heading3, LayoutGrid, List, ListChecks, ListOrdered, Milestone, Minus, Quote, Sheet, StickyNote, Table2, type LucideIcon } from 'lucide-react'
 import { insertAfter, replaceBlock, type Keyed } from '@/engine/docs/blocks'
 import { BLOCK_STARTERS } from '@/engine/starters'
 import type { Block, FigureKind } from '@/engine/docs/types'
@@ -9,7 +9,9 @@ import type { Where } from './editor/structure'
 
 export interface SlashChoice { id: string; group: 'Text' | 'Figures'; label: string; blurb: string; icon: LucideIcon; block: () => Block
   /** What else it is found by: a figure's kind (every chart form answers to "chart"). */
-  also?: string }
+  also?: string
+  /** Asks first (which table, pivot and form) and puts the block in when answered: "From a table". */
+  asks?: 'table' }
 
 /** Icons by kind; a chart starter that draws differently has its own, by id. */
 const BY_ID: Record<string, LucideIcon> = { 'line-chart': ChartLine, 'horizontal-bars': ChartBarBig, waterfall: ChartNoAxesGantt, timeline: ChartGantt, matrix: ChartScatter }
@@ -29,6 +31,7 @@ export const CHOICES: readonly SlashChoice[] = [
   { id: 'divider', group: 'Text', label: 'Divider', blurb: 'A line between two parts', icon: Minus, block: () => ({ type: 'divider' }) },
   ...(callout ? [{ id: callout.id, group: 'Text' as const, label: callout.label, blurb: callout.blurb, icon: StickyNote, block: figure(callout.id) }] : []),
   ...BLOCK_STARTERS.filter((s) => s.kind !== 'callout').map((s) => ({ id: s.id, group: 'Figures' as const, label: s.label, blurb: s.blurb, also: s.kind, icon: BY_ID[s.id] ?? ICONS[s.kind] ?? LayoutGrid, block: figure(s.id) })),
+  { id: 'from-table', group: 'Figures', label: 'From a table', blurb: 'A pivot of a table, recalculated when you ask', also: 'pivot linked', icon: Sheet, block: () => ({ type: 'paragraph', text: '' }), asks: 'table' },
 ]
 
 /** The choices whose name (or id) has a word starting with the query; all of them for an empty query. */
@@ -39,8 +42,11 @@ export function matching(query: string): SlashChoice[] {
 }
 
 /** The paragraph `key` becomes the choice. Text gets the cursor; a figure is selected, with a paragraph after it when it ends the doc. */
-export function pick(list: Keyed[], key: string, c: SlashChoice): { list: Keyed[]; focus: Where } {
-  const block = c.block(), next = replaceBlock(list, key, block), last = next[next.length - 1]?.key === key
+export const pick = (list: Keyed[], key: string, c: SlashChoice): { list: Keyed[]; focus: Where } => place(list, key, c.block())
+
+/** The paragraph `key` becomes `block`, as pick does. */
+export function place(list: Keyed[], key: string, block: Block): { list: Keyed[]; focus: Where } {
+  const next = replaceBlock(list, key, block), last = next[next.length - 1]?.key === key
   if (block.type === 'bullets' || block.type === 'numbered') return { list: next, focus: { key, item: 0, at: 0 } }
   if (block.type === 'heading' || block.type === 'quote' || block.type === 'paragraph') return { list: next, focus: { key, at: 0 } }
   if (block.type === 'divider') { const r = insertAfter(next, key, { type: 'paragraph', text: '' }); return { list: r.list, focus: { key: r.key, at: 0 } } }

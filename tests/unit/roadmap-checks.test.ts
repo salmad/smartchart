@@ -4,6 +4,9 @@ import { buildIndex } from '../../src/engine/roadmaps/index'
 import { tableRows } from '../../src/engine/roadmaps/view'
 import type { ViewSettings } from '../../src/engine/roadmaps/view'
 import { issue, state } from './roadmap-builders'
+import { BUILTIN_IDS } from '../../src/engine/roadmaps/types'
+
+const ALL = [...BUILTIN_IDS]
 
 const today = '2026-06-15'
 const idx = (issues: ReturnType<typeof issue>[]) => buildIndex(issues)
@@ -15,7 +18,7 @@ describe('runChecks', () => {
       issue({ id: 'b', due: '2026-06-15', status: 'todo' }),
       issue({ id: 'c', due: '2026-06-14', status: 'done' }),
     ]
-    const report = runChecks(issues, { today })
+    const report = runChecks(issues, { today, builtins: ALL })
     expect(report.cards.find((c) => c.id === 'overdue')?.issueIds).toEqual(['a'])
     const rows = tableRows(state({}, issues), { ...baseView(), chips: [{ on: 'dates', when: 'overdue' }] }, today)
     const ids = rows
@@ -28,7 +31,7 @@ describe('runChecks', () => {
     const issues = [
       issue({ id: 'x', status: 'blocked', due: '2026-06-01', start: '2026-05-01', assignee: 'bob' }),
     ]
-    const report = runChecks([...issues, issue({ id: 'y', status: 'todo', start: null, due: null, assignee: null })], { today })
+    const report = runChecks([...issues, issue({ id: 'y', status: 'todo', start: null, due: null, assignee: null })], { today, builtins: ALL })
     expect(report.alarms).toBe(1)
     expect(report.cards.find((c) => c.id === 'no_assignee')?.issueIds).toEqual(['y'])
     expect(report.cards.find((c) => c.id === 'blocked')?.count).toBe(1)
@@ -38,8 +41,8 @@ describe('runChecks', () => {
 
   it('ignores check chip in opts when counting', () => {
     const issues = [issue({ id: 'a', due: '2026-06-01', status: 'todo' })]
-    const plain = runChecks(issues, { today })
-    const withChip = runChecks(issues, { today, chips: [{ on: 'check', id: 'overdue' }] })
+    const plain = runChecks(issues, { today, builtins: ALL })
+    const withChip = runChecks(issues, { today, builtins: ALL, chips: [{ on: 'check', id: 'overdue' }] })
     expect(withChip).toEqual(plain)
   })
 
@@ -48,10 +51,11 @@ describe('runChecks', () => {
       issue({ id: 'a', due: '2026-06-01', status: 'todo', fields: { f1: 'uk' } }),
       issue({ id: 'b', due: '2026-06-01', status: 'todo', fields: { f1: 'fr' } }),
     ]
-    const all = runChecks(issues, { today })
+    const all = runChecks(issues, { today, builtins: ALL })
     expect(all.cards.find((c) => c.id === 'overdue')?.count).toBe(2)
     const uk = runChecks(issues, {
       today,
+      builtins: ALL,
       chips: [{ on: 'field', field: 'f1', is: true, values: ['uk'] }],
     })
     expect(uk.cards.find((c) => c.id === 'overdue')?.count).toBe(1)
@@ -108,7 +112,7 @@ function baseView(): ViewSettings {
     groupBy: [],
     folded: [],
     sort: 'order',
-    columns: ['status'],
+    hidden: [],
     collapsed: [],
     layout: 'table',
     scale: 'month',

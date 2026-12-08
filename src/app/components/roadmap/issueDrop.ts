@@ -7,13 +7,16 @@ export interface IssueDrop {
   after?: string
 }
 
-/** Where a dragged issue lands on a visible row: top third before, middle re-parent under, bottom after. */
+/** Where a dragged issue lands on a visible row: top third before, middle re-parent under, bottom after. With
+    `nests` false (sub-rows off) there is no middle: the top half is before, the bottom half after. */
 export function issueDropTarget(
   issues: Issue[],
   draggedId: string,
   overId: string,
   y: number,
+  nests = true,
 ): IssueDrop | null {
+  if (!nests) return issueDropTarget(issues, draggedId, overId, y < 1 / 2 ? 0 : 1)
   const idx = issues.findIndex((i) => i.id === overId)
   const row = issues[idx]
   const dragged = issues.find((i) => i.id === draggedId)
@@ -53,7 +56,9 @@ export function issueDropRefusal(
   draggedId: string,
   overId: string,
   y: number,
+  nests = true,
 ): string | null {
+  if (!nests) return null
   if (issueDropTarget(issues, draggedId, overId, y)) return null
   const row = issues.find((i) => i.id === overId)
   const dragged = issues.find((i) => i.id === draggedId)

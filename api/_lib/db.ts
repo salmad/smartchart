@@ -11,6 +11,7 @@ import type { QuietOp } from '../../src/engine/docs/checks.js'
 import type { PageRef, PageSummary, Slot } from '../../src/engine/pages/tree.js'
 import type { Issue, IssueComment, IssueEvent, LoadedRoadmap, Changes, IssueDetail } from '../../src/engine/roadmaps/types.js'
 import type { RoadmapOp } from '../../src/engine/roadmaps/ops.js'
+import type { PresetId } from '../../src/engine/roadmaps/presets.js'
 import type { Role } from './access.js'
 import { deckCalls } from './db-decks.js'
 import { roadmapCalls } from './db-roadmaps.js'
@@ -20,7 +21,8 @@ import { workspaceCalls } from './db-workspaces.js'
 
 /** `rev` counts saves; `chat` is the conversation (agent history, messages), kept apart from the slides in `data`. A deck saved before
     chats were kept apart has rev 0 and no chat; its conversation is still inside `data`. */
-export interface DeckRow { id: string; name: string; updated: number; data: unknown; chat: unknown; rev: number; named: boolean }
+/** `workspaceId`: where the deck lives (null on a deck from before workspaces). */
+export interface DeckRow { id: string; name: string; updated: number; data: unknown; chat: unknown; rev: number; named: boolean; workspaceId?: string | null }
 /** A save is written (with the new revision), refused because the deck moved on since the revision it read, or refused because
     the writer may not edit it (not a member, a viewer, or another user's id), or refused with a sentence (a new page asked to go
     under a parent that isn't there, or too deep). */
@@ -146,7 +148,8 @@ export interface Db {
   listPages(userId: string, workspaceId: string): Promise<PageSummary[]>
   /** Deletes the doc and every page below it, with their versions and blobs. */
   deleteDoc(userId: string, id: string): Promise<boolean>
-  createRoadmap(userId: string, r: { id: string; name: string; prefix: string; workspaceId: string; parent?: PageRef }): Promise<'ok' | 'foreign' | string>
+  /** A new table, set up as its preset says (built-ins, fields, layout); the Roadmap preset when none is given. */
+  createRoadmap(userId: string, r: { id: string; name: string; prefix: string; workspaceId: string; parent?: PageRef; preset?: PresetId }): Promise<'ok' | 'foreign' | string>
   listRoadmaps(userId: string, workspaceId: string): Promise<RoadmapSummary[]>
   getRoadmap(userId: string, id: string): Promise<LoadedRoadmap | null>
   roadmapEventsSince(userId: string, id: string, sinceMs: number): Promise<IssueEvent[] | null>
@@ -255,6 +258,10 @@ const SCHEMA = [
   // The write that last bumped seq; every other statement in that write's transaction applies only while it is this one.
   `alter table roadmaps add column if not exists write_id text`,
   `alter table roadmaps add column if not exists sprints jsonb`,
+  // Tables (specs/002-tables-pivots): every roadmap so far has all six built-ins; a null layout reads as the default for its fields.
+  `alter table roadmaps add column if not exists builtins jsonb not null default '["status","assignee","start","due","sprint","subrows"]'::jsonb`,
+  `alter table roadmaps add column if not exists layout jsonb`,
+  `alter table roadmaps add column if not exists pivots jsonb not null default '[]'::jsonb`,
   `create index if not exists roadmaps_parent on roadmaps (workspace_id, parent_id)`,
   `create table if not exists issues (id text primary key, roadmap_id text not null, number integer not null, parent_id text, sort_key text not null,
     title text not null, status text not null, assignee text, start_date date, due_date date, body text not null default '', body_rev integer not null default 0,

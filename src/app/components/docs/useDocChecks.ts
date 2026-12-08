@@ -1,6 +1,6 @@
 /* The Checks panel's state for DocScreen: checks and suggestions, dismissals, fixes, the picked check and the figure
    badges that open it. */
-import { useCallback, type MutableRefObject } from 'react'
+import { useCallback, useState, type MutableRefObject } from 'react'
 import { sendDocTurn } from '@/app/doc-turn'
 import type { ChatMessage } from '@/engine/agent/llm'
 import type { Message } from '@/app/store'
@@ -32,9 +32,14 @@ interface Options {
   /** Open the Checks panel (from a figure's badge). */
   openPanel: () => void
   onReview: (p: DocProposal) => void
+  /** A linked figure's report (L1, L3) dismissed by clearing it from the doc; null when done, else why not. */
+  clearReport?: (blockId: string) => Promise<string | null>
 }
 
-export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, openPanel, onReview }: Options) {
+/** Checks a dismissal answers in the doc itself: a linked figure's report is cleared, not hidden. */
+const REPORTS = new Set(['L1', 'L3'])
+
+export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, openPanel, onReview, clearReport }: Options) {
   const fixBlocked = !canEdit ? 'Only editors can ask Occam to fix a check.' : gate.editing ? 'Save or discard your changes to ask Occam.'
     : !gate.live ? 'Occam’s models are offline right now.' : gate.busy ? 'Occam is answering in the chat; try again when it’s done.' : null
   const { history, setMessages, setBusy } = chat
@@ -47,6 +52,14 @@ export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, o
   const { quiet, setQuiet, error } = useQuietChecks(docs, id)
   const state = useDocProposals({ docId: id, doc, rev: docs.known(id), canEdit, loadStored, dismissStored, quiet, live: gate.live, proposeDoc })
   const acts = useCheckActions({ docId: id, fixBlocked, turn, refreshStored: state.refreshStored })
+
+  const [clearError, setClearError] = useState<string | null>(null)
+  const quietOrClear = useCallback((key: string, on: boolean) => {
+    const c = on && clearReport ? state.checks.find((x) => checkKey(x) === key) : null
+    if (c && clearReport && REPORTS.has(c.id)) { void clearReport(c.blockId).then(setClearError); return }
+    setClearError(null)
+    void setQuiet(key, on)
+  }, [clearReport, state.checks, setQuiet])
 
   const { select } = acts
   const pickKey = useCallback((key: string | null) => {
@@ -67,10 +80,10 @@ export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, o
     fixBlocked: acts.fixBlocked,
     fixes: acts.fixes,
     onFix: (row, label) => void acts.fix(row.check, label),
-    onQuiet: (key, on) => { if (on) { select(null); show(null) } void setQuiet(key, on) },
+    onQuiet: (key, on) => { if (on) { select(null); show(null) } quietOrClear(key, on) },
     onReview,
   }
   /** The panel closed: nothing picked, no ring. */
   const reset = useCallback(() => { select(null); show(null) }, [select, show])
-  return { state, quiet, error, actions, reset }
+  return { state, quiet, error: error ?? clearError, actions, reset }
 }

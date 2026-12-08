@@ -12,8 +12,10 @@ import type { JevFn } from '../../src/engine/agent/llm.js'
 import type { Db, WorkspaceRow } from './db.js'
 import type { ToolReply } from './deck-service.js'
 import { recordDocVersion } from './versions.js'
+import { guardDocLinks } from '../../src/engine/docs/links.js'
 
 const ID = /^[\w-]{1,64}$/
+const LINK_WRITERS = new Set(['recalculate', 'restore_doc_version'])
 const VIEW_DOC = new ToolError('refused', 'You can view this doc, not edit it.', 'Ask an owner of its workspace to make you an editor.')
 const VIEW_WORKSPACE = new ToolError('refused', 'You can view this workspace, not add to it.', 'Pick a workspace where you are an editor (list_workspaces).')
 const noDoc = (id: unknown) => new ToolError('not_found', `No doc ${String(id)}.`, 'list_docs shows your docs.')
@@ -44,12 +46,16 @@ async function run(e: DocEnv): Promise<ToolReply> {
       if (!row) throw noDoc(docId)
       const meta = await db.getDocMeta(uid, row.id)
       baseRev = row.rev
-      ctx = { ...ctx, rev: row.rev, file: { id: row.id, name: row.name, doc: stripDoc(parseDoc(row.text).doc) }, docPresence: meta?.presence ?? {}, links: { edit: `${origin}/doc/${row.id}`, share: null } }
+      ctx = { ...ctx, rev: row.rev, file: { id: row.id, name: row.name, doc: stripDoc(parseDoc(row.text).doc), workspaceId: row.workspaceId }, docPresence: meta?.presence ?? {}, links: { edit: `${origin}/doc/${row.id}`, share: null } }
     } else ctx = { ...ctx, links: { edit: '', share: null } }
 
     const out = await t.run(ctx, e.input)
     if (!out.file) return { ok: true, result: out.result }
-    const file = out.file, text = serializeDoc(file.doc), name = plainOf(file.doc.title).trim() || file.name
+    // Only recalculate writes a link; any other write may keep, dismiss or remove one (docs/links.ts). A restore puts back
+    // links as they were.
+    const guarded = LINK_WRITERS.has(t.name) ? null : guardDocLinks(ctx.file?.doc ?? null, out.file.doc)
+    if (guarded && 'refused' in guarded) throw new ToolError('refused', guarded.refused, 'Nothing was changed.')
+    const file = guarded ? { ...out.file, doc: guarded.doc } : out.file, text = serializeDoc(file.doc), name = plainOf(file.doc.title).trim() || file.name
     // Under a parent, the page is in the parent's workspace (the save finds it), not the most recently opened one.
     const workspaceId = t.scope === 'createDoc' ? out.workspaceId ?? (out.parent ? undefined : (await e.workspaces())[0]?.id) : undefined
     const put = await db.putDoc(uid, file.id, name, text, baseRev, workspaceId, out.parent)
@@ -67,6 +73,7 @@ async function run(e: DocEnv): Promise<ToolReply> {
     await recordDocVersion(db, uid, file.id, text, e.client, put.rev, out.what ?? null, e.now())
     await db.markAgentConnectDone(uid)
     const result = { ...out.result }
+    if (guarded?.warnings.length) result.warnings = [...((result.warnings as string[] | undefined) ?? []), ...guarded.warnings]
     if ('rev' in result) result.rev = put.rev
     if (t.scope === 'createDoc') result.links = { edit: `${origin}/doc/${file.id}` }
     const editing = ctx.docPresence.editing

@@ -8,6 +8,7 @@ import { parseDoc } from '../../src/engine/docs/parse.js'
 import { serializeDoc } from '../../src/engine/docs/serialize.js'
 import { NO_COMMENT, type Db, type DocPresence } from './db.js'
 import { recordDocVersion } from './versions.js'
+import { guardDocLinks } from '../../src/engine/docs/links.js'
 import { viewerIn } from './decks.js'
 import { movePage, parentOf, subpages } from './pages.js'
 
@@ -147,6 +148,14 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
       const { doc } = parseDoc(b.text)
       const { theme: _t, accent: _a, ...body } = doc
       const saved = serializeDoc(body)
+      // A person is never refused: the editor recalculates in its draft (linked-calc.ts), and a link written by hand only
+      // enables a Recalculate, which checks access and workspace again. An edit to linked data is warned (L2).
+      let warnings: string[] = []
+      if (b.text.includes('"from"')) {
+        const was = await db.getDoc(user.id, b.id)
+        const g = guardDocLinks(was ? parseDoc(was.text).doc : null, doc)
+        if ('doc' in g) warnings = g.warnings
+      }
       const put = await db.putDoc(user.id, b.id, b.name.slice(0, 200), saved, b.baseRev, b.workspaceId, parent === 'bad' ? undefined : parent)
       if (typeof put === 'object' && 'refused' in put) return err(409, put.refused)
       if (put === 'conflict') return err(409, 'This doc changed somewhere else.')
@@ -156,7 +165,7 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
         return refusedDoc(db, user.id, b.id)
       }
       await recordDocVersion(db, user.id, b.id, saved, user.name, put.rev, versionLabel(b.version))
-      return Response.json({ ok: true, rev: put.rev })
+      return Response.json({ ok: true, rev: put.rev, ...(warnings.length ? { warnings } : {}) })
     }
     return err(405, 'method not allowed')
   }

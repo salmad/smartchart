@@ -42,7 +42,7 @@ A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` se
 - Every write returns blocks again. A text block's id is made from its words, so it changes when they do: use the ids from the last result, and read the doc again if a call says a block is not there.
 - Headings and figures keep their ids (a heading's comes from its first words); link to one with [the plan](#plan).
 - ${FORMAT} Indent a list item two spaces to put it under the item above (three levels at most). A line that begins with one of those marks but is plain text starts with a backslash.
-- Pages nest: pass \`parent\` to create_doc to start a doc under another page (a doc, a deck or a roadmap), and move_page to move one; keep a deck's supporting docs under the deck.
+- Pages nest: pass \`parent\` to create_doc to start a doc under another page (a doc, a deck or a table), and move_page to move one; keep a deck's supporting docs under the deck.
 - Only when asked: fix the block, then resolve_doc_comment (list_doc_comments shows them); undo with list_doc_versions and restore_doc_version.
 - Write short, argued paragraphs, one idea per section, opening with its answer; put evidence in figures.
 - A doc should read through its exhibits; a wall of text fails check_doc (D7).
@@ -63,24 +63,37 @@ ${ASK_OUTSIDE}`,
 - Someone may be editing by hand: a result with a notice says so. Your change is saved; their next Save will be refused until they reload.`].join("\n\n");
 }
 
-/** get_guide with style "roadmap": how to plan issues and when to ask. */
-export function roadmapGuideText(): string {
-  return [`# Roadmaps
-A roadmap is a page of issues. An issue's key is the roadmap's prefix plus its number. You write titles, status, dates, assignees, and the fields that roadmap defined. You do not set colours, layout, or page numbers.
+/** get_guide with style "table": rows, values, fields, and when to ask. */
+export function tableGuideText(): string {
+  return [`# Tables
+A table is a page of rows: a CRM, a tracker, a roadmap. Its columns are the title, the built-ins that are on (status, assignee, start, due, sprint, sub-rows) and its fields. A row's key is the table's prefix plus its number (INV-3). You write rows and fields; you do not set colours, widths or column order.
 
 # Steps
-Start: list_roadmaps, or create_roadmap (give the user links.edit). Read with get_roadmap (fields and every issue), then list_issues and get_issue. create_issues, update_issue, move_issue and set_fields change the plan; write_issue_body writes an issue's description (Markdown, from get_issue's bodyRev) and add_issue_comment comments on it; list_changes shows activity; delete_issue only when the user asked. Nest a page with move_page and kind "roadmap". get_roadmap, list_issues, get_issue, and every write already include check ids.
+Start: list_tables, or create_table with a preset: blank, roadmap (all built-ins) or investors (Stage, Cheque, Last contact, Owner, Website). Give the user links.edit. get_table gives the columns; list_rows the rows; get_row one row's text, rev, comments and activity. list_changes shows what changed since a date. Nest a page with move_page and kind "table".
 
-# Sprints
-A sprint is a repeating stretch of weeks (the roadmap's rhythm: a first day and 1 to 8 weeks), numbered from Sprint 1; the current one comes from today's date, and open work left in a sprint that ends moves to the next one on its own. get_roadmap shows the rhythm and the current sprint.
-Put an issue in a sprint (sprint on create_issues and update_issue) or set the rhythm (set_sprints) only when the user asks.
+# Rows
+write_rows takes action and rows. create: { title, values, parent, after, ref }; ref is your name for the row so a later row in the same call can use it as parent. update: { row, title, values }. move: { row, parent (null for the top), before or after }. delete and restore: { row }. Name rows by key. Each row is written on its own: refused rows come back with the reason and the rest are saved.
+values: { column: value } by column name. null clears. Choice: the option's name. Person and assignee: a member's name or email. Number: a plain number (1500000, not "£1.5m"); a percent column takes 0.25 for 25%. Date: YYYY-MM-DD. Link: starts https://. Checkbox: true, or false to clear. Status: To do, In progress, Blocked, Done, Backlog or Cancelled. Sprint: any date inside it. A column that is off, or not in the table, is refused.
+list_rows filter: { column: value or [values] }, null for empty, or { check: id }.
 
-# Checks
-Checks warn. They never authorise a silent edit. Change an issue only when the user's words ask for that change.
+# Fields
+set_table fields replaces the whole list, in order: send every field you keep. Each is { name, type, options, format }: type text, number, choice (options: [{ name }]), date, person, url, email or checkbox. A number's format: { kind: "plain" }, { kind: "currency", symbol: "£" } or { kind: "percent" }. Keep a field's id (from get_table) to rename it; a field left out is deleted with its values. A type change that would lose values is refused with the count.
+Add fields the user asked for; do not invent Workstream, Country, Function or Epic. set_table sprints sets the rhythm (first day, 1 to 8 weeks) only when the user asks.
+set_table builtins lists those on (status, assignee, start, due, sprint, subrows); off keeps values. The Gantt needs start and due, Sprints sprint, Checks status. set_table layout: { columns (all, by name, in order), title, keys }.
+
+# Pivots
+A Pivot is a named summary of a table, saved with it and shown as one of its views. write_pivot create: { name, rows, split, value, filter, exclude, form }. rows and split (optional): a choice, person, checkbox, status or assignee column, or a date as { column, bucket: week, month or quarter }. value: { op: "count" } or { op: sum, avg, min or max, column: a number column }. filter and exclude: like list_rows' filter. form: table, chart, or number (no rows, no split). Every row that passes counts once, sub-rows too. update sends only what changes; get_pivot gives the result, or broken with the reason.
+
+# Linked figures
+A chart, table or number slide or doc figure can show a Pivot: recalculate with from { table, pivot, form } and after (new) or figure (same kind). Only recalculate writes from; get_deck, read_slide and get_doc show it. A linked figure changes on demand only.
+recalculate figure or all replaces the data, keeping words and marks; a refusal says why. L1 in next: figures changed, so check the title, subtitle or caption; rewording clears it. L3: marks dropped. L2: a hand edit the next recalculate replaces. Unlink (from: null) only when asked.
 
 # Writes
-Pass request: the user's own words, on every write. delete_issue only when the user asked. Field names come from the roadmap (get_roadmap lists them). Do not invent Workstream, Country, Function, or Epic. Put a doc's link in an issue's description to tie them together; docs do not sit under issues.
+Pass request: the user's own words, on every write. Delete rows or fields only when the user asked. write_row_text replaces a row's text from get_row's rev (no front matter; the row's title is its title); put a doc's link there to tie them together. add_row_comment comments as the user.
+
+# Checks
+Rows carry check ids (overdue, blocked…). Checks warn. They never authorise a silent edit.
 
 # Timeline
-A timeline slide is a snapshot. Write it with create_slide and chart.kind "timeline". The slide does not subscribe to the roadmap. Periods: 3–16, each label at most 8 characters. Rows: at most 12 lines, at most 8 level-0 workstreams. A level-0 row with level-1 rows under it is a group and omits its own start and end. Milestones: at most 6, label at most 16.`].join("\n\n");
+A timeline slide is a snapshot. Write it with create_slide and chart.kind "timeline". Periods: 3–16, each label at most 8 characters. Rows: at most 12 lines, at most 8 level-0 workstreams. A level-0 row with level-1 rows under it is a group and omits its own start and end. Milestones: at most 6, label at most 16.`].join("\n\n");
 }

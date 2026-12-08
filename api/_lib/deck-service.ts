@@ -15,6 +15,9 @@ import { recordVersion } from './versions.js'
 import { runDocTool } from './doc-service.js'
 import { roadmapAccount, runRoadmapTool } from './roadmap-service.js'
 import { addImage, blobStore, DAILY_IMAGES, ImageError, type StoreFn } from './images.js'
+import { guardSlideLinks } from '../../src/engine/slides/links.js'
+import { linkNames } from '../../src/engine/linked-calc.js'
+import { linkPort } from '../../src/engine/tools/linked-view.js'
 
 /** `name`: the user's Neon Auth name, for their personal workspace when this is their first request ('' over a key). */
 export interface Caller { user: { id: string; email: string; name?: string }; client: string; key: string }
@@ -25,6 +28,9 @@ const newDeckId = () => `d_${Date.now().toString(36)}${Math.random().toString(36
 const VIEW_DECK = new ToolError('refused', 'You can view this deck, not edit it.', 'Ask an owner of its workspace to make you an editor.')
 const VIEW_WORKSPACE = new ToolError('refused', 'You can view this workspace, not add to it.', 'Pick a workspace where you are an editor (list_workspaces).')
 const noWorkspace = (id: string) => new ToolError('not_found', `No workspace ${id}.`, 'list_workspaces shows your workspaces.')
+/** Only these write a slide's link; any other deck write may keep, dismiss or remove one (slides/links.ts). A restore puts
+    back links as they were. */
+const LINK_WRITERS = new Set(['recalculate', 'restore_version'])
 
 export async function runTool(name: string, input: unknown, caller: Caller, deps: { db: Db; origin: string; jev?: JevFn; now?: () => number; store?: StoreFn | null; fetch?: typeof fetch }): Promise<ToolReply> {
   const { db, origin } = deps, now = deps.now ?? Date.now, uid = caller.user.id
@@ -91,25 +97,46 @@ export async function runTool(name: string, input: unknown, caller: Caller, deps
     },
   }
   const jev = deps.jev ?? serverJev({ userId: uid, db })
-  const deckId = (input as { deckId?: string }).deckId
+  const { deckId, docId } = input as { deckId?: string; docId?: string }
   const userLook = userLookOf(await db.getUserLook(uid))
+  // A tool on any page (recalculate) runs on the deck or the doc the call names.
+  if (t.scope === 'page' && (deckId === undefined) === (docId === undefined)) return fail('bad_input', 'Give deckId or docId, not both.')
+  const scope = t.scope === 'page' ? (deckId !== undefined ? 'deck' : 'doc') : t.scope
 
   try {
-    if (t.scope === 'doc' || t.scope === 'createDoc') return await runDocTool({ tool: t, input, uid, client: caller.client, db, origin, now, port, jev, workspaces, userLook })
+    if (scope === 'doc' || scope === 'createDoc') return await runDocTool({ tool: { ...t, scope }, input, uid, client: caller.client, db, origin, now, port, jev, workspaces, userLook })
     if (t.scope === 'roadmap' || t.scope === 'createRoadmap') return await runRoadmapTool({ tool: t, input, uid, client: caller.client, db, origin, now, port, jev, workspaces, userLook })
     for (let attempt = 0; ; attempt++) {
       let ctx: ToolContext = { deck: null, rev: 0, roadmap: null, userLook, links: null, presence: {}, file: null, docPresence: {}, port, jev, now, client: caller.client }
       let row: Awaited<ReturnType<Db['getDeck']>> = null
-      if (t.scope === 'deck') {
+      if (scope === 'deck') {
         row = deckId ? await db.getDeck(uid, deckId) : null
         if (!row) return fail('not_found', `No deck ${deckId}.`, 'list_decks shows your decks.')
         const meta = await db.getDeckMeta(uid, row.id)
-        ctx = { ...ctx, deck: docFromData(row.id, row.name, row.data, userLook), rev: row.rev, presence: meta?.presence ?? {},
+        ctx = { ...ctx, deck: { ...docFromData(row.id, row.name, row.data, userLook), ...(row.workspaceId ? { workspaceId: row.workspaceId } : {}) }, rev: row.rev, presence: meta?.presence ?? {},
           links: { edit: `${origin}/d/${row.id}`, share: meta?.share ? `${origin}/s/${meta.share}` : null } }
       }
       if (t.scope === 'create') ctx = { ...ctx, links: { edit: '', share: null } }
       const out = await t.run(ctx, input)
       if (!out.deck) return { ok: true, result: out.result }
+      // Only recalculate writes a link; a title, subtitle or takeaway edit clears its report; an edit to linked data warns (L2).
+      let linkWarnings: string[] = []
+      if (scope === 'deck' && ctx.deck && !LINK_WRITERS.has(t.name)) {
+        const g = guardSlideLinks(ctx.deck.slides, out.deck.slides)
+        if ('refused' in g) throw new ToolError('refused', g.refused, 'Nothing was changed.')
+        // The write ran its checks before the guard settled a report; L1 and L3 it found there no longer hold.
+        const settled = new Set(g.slides.filter((s, i) => s !== out.deck?.slides[i]).map((s) => s.id))
+        if (settled.has(String(out.result.slideId)) && Array.isArray(out.result.checks)) {
+          const checks = (out.result.checks as string[]).filter((c) => !/^L[13]:/.test(c))
+          out.result = { ...out.result, ...(checks.length ? { checks } : {}) }
+          if (!checks.length) delete out.result.checks
+        }
+        out.deck = { ...out.deck, slides: g.slides }
+        if (g.warnings.length) {
+          const named = guardSlideLinks(ctx.deck.slides, out.deck.slides, await linkNames(linkPort(ctx), out.deck.slides.flatMap((s) => (s.slide.from ? [s.slide.from] : []))))
+          linkWarnings = 'warnings' in named ? named.warnings : g.warnings
+        }
+      }
       const base = row?.rev ?? 0, chat = (row?.chat as object | null) ?? { history: [], messages: [], working: [] }
       const data = dataFromDoc(out.deck, row?.data)
       const workspaceId = t.scope === 'create' ? out.workspaceId ?? (out.parent ? undefined : (await workspaces())[0]?.id) : undefined
@@ -129,6 +156,7 @@ export async function runTool(name: string, input: unknown, caller: Caller, deps
       if (out.events?.length) await db.addEvents(uid, out.deck.id, out.events.map((e) => ({ ...e, rev: put.rev, by: caller.client })))
       await db.markAgentConnectDone(uid)
       const result = { ...out.result }
+      if (linkWarnings.length) result.warnings = [...((result.warnings as string[] | undefined) ?? []), ...linkWarnings]
       if ('rev' in result) result.rev = put.rev
       if (t.scope === 'create') result.links = { edit: `${origin}/d/${out.deck.id}` }
       return { ok: true, result }

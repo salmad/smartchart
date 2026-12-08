@@ -106,3 +106,49 @@ test("focus: a title highlight that is exactly one item's name picks it without 
   assert.deepEqual(r.resolved.focus, { value: "item2", p: 1 });
   assert.equal(jev.calls.length, 0);
 });
+
+// One bar series: the focus is the bar the title is about (chart.highlight), or the whole series when the title is
+// about all of it. A series that is the focus colours every bar, so nothing stands out.
+const stages = ["Intro", "Pitched", "DD", "Term sheet"];
+const oneSeries = (title: string, extra: Partial<Slide> = {}): Slide => ({ template: "chart", title, focus: "auto", ...extra,
+  chart: { kind: "bars", categories: stages, format: "£{v}m", series: [{ name: "Cheque", mark: "bar", values: [0.75, 1.75, 2, 2] }] } });
+
+test("one bar series: the bar the title highlights is the focus, with no model call", async () => {
+  const jev = fakeJev();
+  const r = await resolveAuto(oneSeries("The pipeline reaches £8.8m, led by [[DD]]"), "consulting", jev);
+  assert.deepEqual(r.slide.chart?.highlight, { series: 0, index: 2 });
+  assert.notEqual(seriesOf(r.slide)[0].color, "focus");
+  assert.equal(r.slide.focus, undefined);
+  assert.equal(jev.calls.length, 0);
+});
+
+test("one bar series: the model may pick a bar or the whole series; unsure, the whole series", async () => {
+  const bar = await resolveAuto(oneSeries("Most of the pipeline is late-stage"), "consulting", fakeJev({ focus: ["item3", 0.9] }));
+  assert.deepEqual(bar.slide.chart?.highlight, { series: 0, index: 3 });
+  const all = await resolveAuto(oneSeries("The pipeline reaches £8.8m"), "consulting", fakeJev({ focus: ["all", 0.9] }));
+  assert.equal(all.slide.chart?.highlight, undefined);
+  assert.equal(seriesOf(all.slide)[0].color, "focus");
+  const unsure = await resolveAuto(oneSeries("The pipeline reaches £8.8m"), "consulting", fakeJev({ focus: ["item0", 0.3] }));
+  assert.equal(unsure.slide.chart?.highlight, undefined);
+  assert.equal(seriesOf(unsure.slide)[0].color, "focus");
+});
+
+test("one series drawn as a line: the whole series is the focus (a highlight picks a bar)", async () => {
+  const s = oneSeries("Cheques peak at [[DD]]");
+  seriesOf(s)[0].mark = "auto";
+  const r = await resolveAuto(s, "consulting", fakeJev({ mark0: ["line", 0.9] }));
+  assert.equal(r.slide.chart?.highlight, undefined);
+  assert.equal(seriesOf(r.slide)[0].color, "focus");
+});
+
+test("pitch: the highlight in the subtitle picks the focus", async () => {
+  const jev = fakeJev();
+  const t: Slide = { template: "table", title: "Pipeline", subtitle: "[[DD]] and term sheets hold £4m.", focus: "auto",
+    table: { columns: [{ label: "Stage" }, { label: "Cheque" }], rows: stages.map((s) => ({ cells: [s, "£1m"] })) } };
+  const r = await resolveAuto(t, "pitch", jev);
+  assert.deepEqual(must(r.slide.table?.rows, "table.rows").map((x) => !!x.focus), [false, false, true, false]);
+  assert.equal(must(r.slide.table?.columns, "table.columns").some((c) => c.focus), false);
+  const c = await resolveAuto(oneSeries("Pipeline", { subtitle: "[[DD]] leads." }), "pitch", jev);
+  assert.deepEqual(c.slide.chart?.highlight, { series: 0, index: 2 });
+  assert.equal(jev.calls.length, 0);
+});

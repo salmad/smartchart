@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { Sheet } from 'lucide-react'
+import type { LinkedForm } from '@/engine/linked'
 import { contexts } from '@/engine/slides/render'
 import { GROUPS, startersFor, starterSlide, type Group, type Starter } from '@/engine/starters'
 import type { Deck, Style, TemplateId } from '@/engine/types'
@@ -8,11 +10,14 @@ import { useEdgeFade } from '@/app/fade'
 import { PILL, usePill } from './Seg'
 import { SlideView } from './SlideView'
 import { Tile } from './Tile'
+import { TablePicker, type PageTables } from './TablePicker'
 
 interface Props {
   deck: Deck; current: number; onUse: (s: Starter) => void
   /** Leaves Add slide; absent for a new deck, where this is the first screen and there is nothing to go back to. */
   onCancel?: () => void
+  /** "From a table": a new slide made from a pivot of a table in the deck's workspace; absent when there are none to read. */
+  linked?: { tables: PageTables; onAdd: (link: { table: string; pivot: string; form: LinkedForm }) => Promise<string | null> }
 }
 
 // Add slide opens on the group of the slide you are on: its likeliest neighbour.
@@ -23,11 +28,11 @@ const grouped = (style: Style) => GROUPS.map((g) => ({ ...g, starters: startersF
 /** Add slide, and a new deck's first screen: pick a starter from the filmstrip (nothing is picked at first), see it
     full size in the deck's own look where it would land, then add it. A double click adds straight away; a group's
     tab scrolls the strip to it. In a new deck it is the second way in, opened from the start screen (EmptyDeck); Cancel
-    goes back there. */
-export function AddSlide({ deck, current, onUse, onCancel }: Props) {
+    goes back there. "From a table" is the other way in: a chart, table or number slide made from a table's pivot. */
+export function AddSlide({ deck, current, onUse, onCancel, linked }: Props) {
   const start = GROUP_OF[deck.slides[current]?.template ?? 'chart']
   const film = useRef<HTMLDivElement | null>(null)
-  const [picked, setPicked] = useState<Starter | null>(null), [group, setGroup] = useState<Group>(start)
+  const [picked, setPicked] = useState<Starter | null>(null), [group, setGroup] = useState<Group>(start), [fromTable, setFromTable] = useState(false)
   const fadeTabs = useEdgeFade(), fadeFilm = useEdgeFade(), GROUPED = grouped(deck.style)
   const tabs = usePill<HTMLDivElement>('[aria-selected="true"]', group)
 
@@ -38,12 +43,13 @@ export function AddSlide({ deck, current, onUse, onCancel }: Props) {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (fromTable) return
       if (e.key === 'Escape') onCancel?.()
       if (e.key === 'Enter' && picked && !(e.target instanceof HTMLButtonElement)) onUse(picked)
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [onCancel, onUse, picked])
+  }, [onCancel, onUse, picked, fromTable])
 
   // The picked slide is shown where it would land (after the current slide), so its numbering is the real one.
   const at = Math.min(current + 1, deck.slides.length), slide = picked && starterSlide(picked, deck.style)
@@ -65,10 +71,12 @@ export function AddSlide({ deck, current, onUse, onCancel }: Props) {
           <p className="mr-auto text-ink-2">
             {picked ? <><b className="font-medium text-ink">{picked.label}.</b> {picked.blurb}. <span className="text-ink-3">Change it in your own words once it’s in.</span></> : !first && <span className="text-ink-3">Goes in after slide {current + 1}.</span>}
           </p>
+          {linked && <Button variant="ghost" className="text-ink-2" onClick={() => setFromTable(true)}><Sheet aria-hidden className="size-3.5" strokeWidth={1.75} />From a table</Button>}
           {onCancel && <Button variant="outline" onClick={onCancel}>Cancel</Button>}
           <Button onClick={() => picked && onUse(picked)} disabled={!picked}>{first ? 'Start with this slide' : `Add as slide ${at + 1}`}</Button>
         </div>
       </div>
+      {linked && <TablePicker open={fromTable} tables={linked.tables} confirm="Add" onInsert={linked.onAdd} onClose={() => setFromTable(false)} />}
       <div className="grid gap-3 border-t border-line px-8 pb-5 pt-4 max-[900px]:px-4">
         <div ref={(el) => { tabs.current = el; fadeTabs(el) }} role="tablist" aria-label="Slide groups" className="edge-fade relative flex gap-1 overflow-x-auto [scrollbar-width:none]">
           <i aria-hidden className={cn(PILL, 'inset-y-0 rounded-md bg-line')} />

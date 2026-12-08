@@ -7,7 +7,8 @@ import type { Chart, Series, Slide, Style } from "../types.js";
 export type Resolved = Record<string, { value: string; p: number }>;
 /** `known`: the answer is already certain (the title's highlight is an item's exact name); Jev is not asked. */
 interface Question { id: string; path: string; instructions: string; options: Record<string, string>; min: number; fallback: string; apply: (choice: string) => void; known?: string }
-interface FocusItems { names: (string | undefined)[]; apply: (i: number) => void }
+/** `whole`: the focus may also be the whole of one series (a chart of one bar series), not one of its items. */
+interface FocusItems { names: (string | undefined)[]; apply: (i: number) => void; whole?: { label: string; apply: () => void } }
 
 export const P_AUTO = 0.6;
 const GUIDE = CHART_GUIDE.join("\n");
@@ -26,7 +27,14 @@ function focusItems(s: Slide): FocusItems | null {
       if (c.kind === "timeline") { const rows = c.rows ?? []; return { names: rows.map((x) => x.label), apply: one(rows, flag) }; }
       if (c.kind === "ranked") { const items = c.ranking ?? []; return { names: items.map((x) => x.label), apply: one(items, flag) }; }
       if (c.kind === "matrix") { const pts = c.points ?? []; return { names: pts.map((x) => x.label), apply: one(pts, flag) }; }
-      const series = c.series ?? [];
+      const series = c.series ?? [], cats = c.categories ?? [];
+      // One bar series: the focus is the bar the title is about, or the whole series. Colouring the series alone would
+      // put every bar in the focus colour and nothing would stand out. A line takes no highlight: it stays the series.
+      if (series.length === 1 && cats.length > 1) {
+        const x = series[0], whole = () => { x.color = "focus"; delete c.highlight; };
+        return { names: cats, whole: { label: x.name, apply: whole },
+          apply: (i) => { if (x.mark === "line") { whole(); return; } c.highlight = { series: 0, index: i }; if (x.color === "focus") x.color = "neutral"; } };
+      }
       return { names: series.map((x) => x.name), apply: one(series, (x, on) => { x.color = on ? "focus" : x.color === "contrast" ? "contrast" : "neutral"; }) };
     }
     case "table": {
@@ -61,13 +69,17 @@ function collect(s: Slide): Question[] {
   if (s.focus === "auto") {
     const f = focusItems(s);
     if (f?.names.length) {
-      const hl = (String(s.title || "").match(/\[\[(.+?)\]\]/) || [])[1]?.toLowerCase();
-      const guess = Math.max(0, f.names.findIndex((n) => hl && String(n).toLowerCase().includes(hl)));
+      // The claim's highlight: the title's, else the subtitle's (pitch puts it there).
+      const marked = (t: string | undefined) => (String(t || "").match(/\[\[(.+?)\]\]/) || [])[1]?.toLowerCase();
+      const hl = marked(s.title) ?? marked(s.subtitle);
+      const found = f.names.findIndex((n) => hl && String(n).toLowerCase().includes(hl));
       // The highlight is exactly one item's name ("FY25", a column): that item, whatever else the title says.
       const exact = hl ? f.names.map((n, i) => [plain(String(n ?? "")).trim().toLowerCase(), i] as const).filter(([n]) => n === plain(hl).trim()) : [];
-      qs.push({ id: "focus", path: "focus", min: P_AUTO, fallback: `item${guess}`, ...(exact.length === 1 ? { known: `item${exact[0][1]}` } : {}),
-        instructions: "Which one item is the slide's title (and subtitle) about? That item is highlighted.",
-        options: Object.fromEntries(f.names.map((n, i) => [`item${i}`, String(n)])), apply: (v) => f.apply(Number(v.slice(4))) });
+      const whole = f.whole;
+      qs.push({ id: "focus", path: "focus", min: P_AUTO, fallback: found >= 0 ? `item${found}` : whole ? "all" : "item0", ...(exact.length === 1 ? { known: `item${exact[0][1]}` } : {}),
+        instructions: whole ? "Is the slide's title (and subtitle) about one of these bars, or about the whole series? The answer is highlighted." : "Which one item is the slide's title (and subtitle) about? That item is highlighted.",
+        options: { ...(whole ? { all: `The whole series "${whole.label}": no one bar stands out` } : {}), ...Object.fromEntries(f.names.map((n, i) => [`item${i}`, String(n)])) },
+        apply: (v) => (v === "all" && whole ? whole.apply() : f.apply(Number(v.slice(4)))) });
     }
   }
   if (s.template === "cards" && Array.isArray(s.cards)) s.cards.forEach((card, i) => {

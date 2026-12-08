@@ -12,15 +12,18 @@ import type { DocTree } from "../docs/versions.js";
 import type { UserLook } from "../look.js";
 import type { Issue, IssueComment, IssueDetail, IssueEvent, MemberLite, Roadmap, Role } from "../roadmaps/types.js";
 import type { RoadmapOp } from "../roadmaps/ops.js";
+import type { PresetId } from "../roadmaps/presets.js";
 
 export type LoadedRoadmap = { roadmap: Roadmap; issues: readonly Issue[]; role: Role; members: MemberLite[] };
 
 export type JsonSchema = { type?: string; description?: string; enum?: readonly unknown[]; properties?: Record<string, JsonSchema>;
   required?: string[]; additionalProperties?: boolean | JsonSchema; items?: JsonSchema; oneOf?: JsonSchema[]; minimum?: number; maximum?: number };
 export interface DocSlide { id: string; slide: Slide; issues: string[]; warnings: string[]; checks: Check[] }
-export interface DeckDoc { id: string; name: string; style: Style; theme: Theme; accent: string | null; slides: DocSlide[]; comments: DeckComment[] }
+/** `workspaceId`: the deck's, when the service loaded it (a linked slide's table must be in it). */
+export interface DeckDoc { id: string; name: string; style: Style; theme: Theme; accent: string | null; slides: DocSlide[]; comments: DeckComment[]; workspaceId?: string }
 /** A doc as the tools read and write it: its id, its name (its title as plain text) and the doc. */
-export interface DocFile { id: string; name: string; doc: Doc }
+/** `workspaceId`: the doc's, when loaded (a linked figure's table must be in it). */
+export interface DocFile { id: string; name: string; doc: Doc; workspaceId?: string }
 export interface Presence { busy?: { by: string; until: number }; editing?: { slideId: string; until: number } }
 export type EventWhat = "created" | "updated" | "template" | "moved" | "deleted" | "deck" | "comment";
 export interface DeckEvent { slideId: string | null; what: EventWhat; paths: string[] }
@@ -56,7 +59,7 @@ export interface AccountPort {
   newRoadmapId(): string;
   loadRoadmap(id: string): Promise<LoadedRoadmap | null>;
   saveRoadmap(id: string, op: RoadmapOp, byClient: string): Promise<{ seq: number; changed: Issue[] } | string>;
-  createRoadmap(r: { id: string; name: string; prefix: string; workspaceId?: string; parent?: PageRefOut }): Promise<"ok" | string>;
+  createRoadmap(r: { id: string; name: string; prefix: string; preset: PresetId; workspaceId?: string; parent?: PageRefOut }): Promise<"ok" | string>;
   issueDetail(roadmapId: string, issueId: string): Promise<IssueDetail | null>;
   /** An issue's description, stored as a doc file, written from baseRev by the caller's client. */
   putIssueBody(roadmapId: string, issueId: string, body: string, baseRev: number): Promise<{ bodyRev: number } | "conflict" | "foreign" | string>;
@@ -81,12 +84,13 @@ export interface ToolContext {
   /** Who is calling, as the user knows them ("Claude Code"): signs what the agent resolves. */
   client?: string;
 }
-export type Scope = "account" | "deck" | "create" | "doc" | "createDoc" | "roadmap" | "createRoadmap";
+/** "page": a deck or a doc, whichever id the call gives (deckId or docId). */
+export type Scope = "account" | "deck" | "create" | "doc" | "createDoc" | "roadmap" | "createRoadmap" | "page";
 export interface Annotations { readOnlyHint: boolean; destructiveHint: boolean; idempotentHint: boolean; openWorldHint: false }
 /** `label`: the version's label when the write is not a user request (a restore). `workspaceId`: where a new deck goes
     (scope "create" or "createDoc"; else the workspace most recently used). `parent`: the page a new one goes under, in that page's workspace. `file`: the doc to save (scopes "doc" and "createDoc"); `what`: a version's label when
     the write is not a user request, so it stands alone in Versions. */
-export interface HandlerOut { result: Record<string, unknown>; deck?: DeckDoc; file?: DocFile; what?: string; events?: DeckEvent[]; named?: boolean; label?: string; workspaceId?: string; parent?: PageRefOut; roadmapOp?: RoadmapOp; roadmapCreate?: { name: string; prefix: string } }
+export interface HandlerOut { result: Record<string, unknown>; deck?: DeckDoc; file?: DocFile; what?: string; events?: DeckEvent[]; named?: boolean; label?: string; workspaceId?: string; parent?: PageRefOut; roadmapCreate?: { name: string; prefix: string; preset: PresetId } }
 export interface AnyTool { name: string; title: string; group: string; scope: Scope; description: string; input: JsonSchema; annotations: Annotations;
   run(ctx: ToolContext, input: unknown): Promise<HandlerOut> }
 export type ErrorCode = "unauthorized" | "not_found" | "bad_input" | "refused" | "conflict" | "busy" | "quota" | "rate" | "upstream";

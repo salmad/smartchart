@@ -12,12 +12,12 @@ import { docProposalTools } from "./doc-proposals.js";
 import { guideTools } from "./guide.js";
 import { imageTools } from "./images.js";
 import { pageTools } from "./pages.js";
-import { roadmapTools } from "./roadmaps.js";
-import { issueTextTools } from "./roadmap-issue-text.js";
+import { tableTools } from "./tables.js";
 import { slideTools } from "./slides.js";
+import { recalculateTools } from "./recalculate.js";
 import type { AnyTool } from "./types.js";
 
-export const TOOLS: readonly AnyTool[] = [...accountTools, ...guideTools, ...deckTools, ...choiceTools, ...imageTools, ...slideTools, ...checkTools, ...commentTools, ...versionTools, ...docTools, ...docVersionTools, ...docCommentTools, ...docProposalTools, ...roadmapTools, ...issueTextTools, ...pageTools];
+export const TOOLS: readonly AnyTool[] = [...accountTools, ...guideTools, ...deckTools, ...choiceTools, ...imageTools, ...slideTools, ...checkTools, ...commentTools, ...versionTools, ...docTools, ...docVersionTools, ...docCommentTools, ...docProposalTools, ...tableTools, ...recalculateTools, ...pageTools];
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 export const toolByName = (name: string): AnyTool | undefined => BY_NAME.get(name);
 

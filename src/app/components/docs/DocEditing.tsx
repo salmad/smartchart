@@ -1,5 +1,5 @@
 /* Edit mode for a doc: the draft, the editor page and its bar, ⌘S / ⌘Z, and asking before changes are dropped. */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { Doc } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
 import type { DocProposal } from '@/engine/docs/proposals'
@@ -10,6 +10,8 @@ import { EditBar } from './DocBar'
 import { ProposalBar } from './ProposalBar'
 import { proposalsForBlock, type ProposalShowing } from './proposal-preview'
 import { useDocEdit } from './useDocEdit'
+import { useLinkedFigures } from './useLinkedFigures'
+import type { PageTables } from '../TablePicker'
 import { DISCARD_CHANGES, useConfirm } from '../ConfirmDialog'
 import type { ProposalView } from './editor/proposal'
 import { serializeDoc } from '@/engine/docs/serialize'
@@ -32,10 +34,14 @@ interface Props {
   activeProposal?: DocProposal | null
   onActiveProposal?: (p: DocProposal | null) => void
   onDismissProposal?: (id: string) => Promise<void>
+  /** The doc's workspace and its tables, for linked figures; absent where there are none to read. */
+  tables?: PageTables
+  /** Set while editing: dismisses a linked figure's report in the draft, by block id (false when there is none). */
+  reports?: MutableRefObject<((blockId: string) => boolean) | null>
   children: (bar: ReactNode, page: ReactNode) => ReactNode
 }
 
-export function DocEditing({ doc, docId, look, save, onDone, stale, comments, checks, proposals = [], activeProposal = null, onActiveProposal, onDismissProposal, children }: Props) {
+export function DocEditing({ doc, docId, look, save, onDone, stale, comments, checks, proposals = [], activeProposal = null, onActiveProposal, onDismissProposal, tables, reports, children }: Props) {
   const [showing, setShowing] = useState<ProposalShowing>('suggestion')
   const [proposalIndex, setProposalIndex] = useState(0)
   const [proposalBusy, setProposalBusy] = useState(false)
@@ -53,7 +59,17 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
     ...(marksOn ? { marks: { list: proposals, open: (p: DocProposal) => onActiveProposal?.(p) } } : {}),
   }
   const proposalView = useCallback(() => viewNow.current, [])
-  const edit = useDocEdit({ doc, theme: look.theme, accent: look.accent, save, onDone, proposalView, proposalTick: tick })
+  // The names a hand edit's warning uses come from the linked figures' tables, read once the editor is up.
+  const names = useRef<(table: string, pivot: string) => [string, string]>((t, p) => [t, p])
+  const linkNames = useCallback((t: string, p: string) => names.current(t, p), [])
+  const edit = useDocEdit({ doc, theme: look.theme, accent: look.accent, save, onDone, proposalView, proposalTick: tick, linkNames })
+  const linked = useLinkedFigures(edit, tables ?? null)
+  names.current = linked.names
+  useEffect(() => {
+    if (!reports) return
+    reports.current = linked.dismiss
+    return () => { reports.current = null }
+  }, [reports, linked.dismiss])
   const [confirm, ask] = useConfirm()
   const discard = useCallback(() => {
     if (!edit.dirty) { edit.discard(); return }
@@ -133,7 +149,7 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
             </div>
           )}
           {/* Kept while the file is open: the editor holds the draft and its undo. */}
-          <div hidden={!!source}><DocEditor edit={edit} theme={look.theme} accent={look.accent} docId={docId} /></div>
+          <div hidden={!!source}><DocEditor edit={edit} theme={look.theme} accent={look.accent} docId={docId} linked={linked} /></div>
           {active && <ProposalBar proposals={grouped.length ? grouped : [active]} active={active} index={proposalIndex} showing={showing} canEdit
             busy={proposalBusy} keepsDoc={edit.current() ?? doc} onShowing={setShowing} onIndex={setProposalIndex} onApprove={() => void approve()} onCancel={() => void cancel()} />}
         </>,

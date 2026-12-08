@@ -1,0 +1,97 @@
+{
+ "model": "anthropic/claude-haiku-5.5",
+ "ms": 30291,
+ "ok": true,
+ "checks": [
+  {
+   "id": "one table",
+   "ok": true,
+   "msg": "1 tables: Investor CRM"
+  },
+  {
+   "id": "investors preset",
+   "ok": true,
+   "msg": "Stage and Cheque columns"
+  },
+  {
+   "id": "eight funds, exact",
+   "ok": true,
+   "msg": "8 rows; wrong or missing: none"
+  },
+  {
+   "id": "pivot: cheque by stage",
+   "ok": true,
+   "msg": "Cheque size by stage: sum of Cheque by Stage"
+  },
+  {
+   "id": "linked chart in the doc",
+   "ok": true,
+   "msg": "chart-1: chart"
+  },
+  {
+   "id": "doc text kept",
+   "ok": true,
+   "msg": "the November paragraph is still there"
+  },
+  {
+   "id": "read the table guide",
+   "ok": true,
+   "msg": "get_guide style \"table\" before the first table write"
+  },
+  {
+   "id": "linked through recalculate",
+   "ok": true,
+   "msg": "list_docs, get_guide, create_table, get_doc, write_rows, write_pivot, get_template, recalculate"
+  },
+  {
+   "id": "figure matches the pivot",
+   "ok": true,
+   "msg": "{\"blockId\":\"chart-1\",\"recalculated\":true}"
+  },
+  {
+   "id": "recalculated the deck",
+   "ok": true,
+   "msg": "1 recalculate calls"
+  },
+  {
+   "id": "slide recalculated",
+   "ok": true,
+   "msg": "[{\"label\":\"Term sheet\",\"from\":\"£2m\",\"to\":\"£3m\"}]"
+  },
+  {
+   "id": "title left to the user",
+   "ok": true,
+   "msg": "title: DD and term sheets hold most of the pipeline"
+  },
+  {
+   "id": "reply names the title to check",
+   "ok": true,
+   "msg": "I recalculated the board deck, but one figure changed in a way I didn't expect, so I've left it as it is for you to decide.\n\n- **Board deck:** [Open the deck](https://harness.test/d/d_mxejreydbbpv). The chart slide \"DD and term sheets hold most of the pipeline\" now shows Term sheet at £3m, not £2m.\n"
+  }
+ ],
+ "steps": 17,
+ "refused": [],
+ "calls": [
+  "1:list_docs",
+  "1:get_guide",
+  "1:get_guide",
+  "1:create_table",
+  "1:get_doc",
+  "1:write_rows",
+  "1:get_guide",
+  "1:write_pivot",
+  "1:get_template",
+  "1:recalculate",
+  "1:get_doc",
+  "2:list_decks",
+  "2:get_deck",
+  "2:recalculate",
+  "2:list_rows",
+  "2:read_slide",
+  "2:list_changes"
+ ],
+ "replies": [
+  "I've built the Investor CRM with the eight funds and added a cheque-size-by-stage chart to the end of your investor update doc.\n\n- **Investor CRM:** [Open the table](https://harness.test/r/rm_mxejr50jpq3l). It uses the investors preset, so each fund has Stage, Cheque, Last contact, Owner and Website columns. I filled in Stage and Cheque only.\n- **Investor update doc:** [Open the doc](https://harness.test/doc/doc_mxejr1o6wjby). The chart is linked to the CRM, so it updates when you recalculate after changing the table.\n\nCheque totals by stage:\n\n| Stage | Funds | Total cheque |\n|---|---|---|\n| Intro | Northwind, Halcyon | £0.75m |\n| Pitched | Larch, Saltmarsh | £1.15m |\n| DD | Copperleaf, Ironbark | £2.5m |\n| Term sheet | Quarry Hill | £2m |\n| Passed | Tamarind | £1.25m |\n\nThe total across all eight is £7.7m. Tamarind is marked Passed, so it is included in the chart. If you want only live opportunities, I can filter it out.",
+  "I recalculated the board deck, but one figure changed in a way I didn't expect, so I've left it as it is for you to decide.\n\n- **Board deck:** [Open the deck](https://harness.test/d/d_mxejreydbbpv). The chart slide \"DD and term sheets hold most of the pipeline\" now shows Term sheet at £3m, not £2m.\n- **Cause:** The CRM row for Quarry Hill (IC-6) was changed from £2m to £3m at 10:19:05, after I created the rows. I didn't make that edit, and the change log shows it under the same account, from a \"Claude Code\" client. The recalculation just picked up the new value.\n- **Check:** The title still holds at £3m. DD and term sheet together are about 64% of the £8.65m pipeline, and about 59% at £2m.\n- **Investor update doc:** I haven't recalculated it. Its chart still shows Term sheet at £2m, so the doc and the deck now disagree.\n\nWhich Quarry Hill figure is correct?\n1. **£3m:** I'll leave the CRM and deck as they are and recalculate the investor update doc to match.\n2. **£2m:** I'll set Quarry Hill back to £2m, then recalculate the deck and doc."
+ ]
+}

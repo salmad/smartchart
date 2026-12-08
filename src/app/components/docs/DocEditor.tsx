@@ -15,16 +15,21 @@ import { useDocPictures } from './useDocPictures'
 import { DocContents } from './DocContents'
 import { useDocFold } from './useDocFold'
 import type { DocEdit } from './useDocEdit'
+import type { LinkedFigures } from './useLinkedFigures'
+import { LinkedSource } from '../LinkedSource'
+import { TablePicker } from '../TablePicker'
 import './docs-edit.css'
 
-interface Props { edit: DocEdit; theme: Theme; accent: string | undefined; docId: string }
+interface Props { edit: DocEdit; theme: Theme; accent: string | undefined; docId: string
+  /** Linked figures' source lines and "From a table"; absent where a doc has no tables (a row's text). */
+  linked?: LinkedFigures }
 
-export function DocEditor({ edit, theme, accent, docId }: Props) {
+export function DocEditor({ edit, theme, accent, docId, linked }: Props) {
   const frameRef = useRef<HTMLElement | null>(null)
   const { editor } = edit
   const [frame, setFrame] = useState<HTMLElement | null>(null), page = frame?.querySelector<HTMLElement>('.ProseMirror') ?? null
   useDocFold({ root: frame?.querySelector('article.doc') ?? null, docId, editor: edit.editor })
-  const slash = useSlash(edit, useCallback(() => frameRef.current, []))
+  const slash = useSlash(edit, useCallback(() => frameRef.current, []), !!linked?.tables)
   const pics = useDocPictures(edit, frame)
   const open = editor && edit.figure ? findFigure(editor, edit.figure) : null
   return (
@@ -36,6 +41,9 @@ export function DocEditor({ edit, theme, accent, docId }: Props) {
       {editor && page && frame && <BlockHandle edit={edit} page={page} frame={frame} theme={theme} />}
       {editor && frame && <SelectionBar editor={editor} frame={frame} theme={theme} />}
       {slash.slash && <SlashMenu x={slash.slash.x} y={slash.slash.y} above={slash.slash.above} choices={slash.slash.choices} active={slash.slash.active} onPick={slash.choose} onHover={slash.hover} />}
+      {linked && [...edit.linked].map(([key, el]) => createPortal(<LinkedSource key={key} source={linked.info(key)} onRecalculate={() => linked.recalc(key)} onUnlink={() => linked.unlink(key)} />, el, key))}
+      {linked?.tables && <TablePicker open={!!slash.asking} tables={linked.tables} onClose={slash.doneAsking}
+        onInsert={(link) => (slash.asking ? linked.insert(slash.asking, link) : Promise.resolve(null))} />}
       {edit.slot && open?.block.type === 'figure' && edit.figure && createPortal(<FigureEdit key={edit.figure} doc={edit} at={edit.figure} block={open.block} theme={theme} accent={accent} />, edit.slot)}
       {pics.error && (
         <p role="alert" className="pointer-events-auto absolute bottom-3 left-1/2 flex max-w-[min(90%,28rem)] -translate-x-1/2 items-center gap-3 rounded-lg bg-raise px-3 py-2 text-[12.5px] text-ink-2 shadow-[0_0_0_1px_theme(colors.line-2)]">

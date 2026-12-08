@@ -11,19 +11,26 @@ import { FilterDatePickStep, FilterOperatorStep } from './filterAddSteps'
 
 interface Props {
   fields: FieldDef[]
+  /** The built-in filters whose columns are on. */
+  offered: FilterProperty['kind'][]
   members: MemberLite[]
   today: string
   /** Add a finished filter and close. */
   onAdd: (chip: Chip) => void
   /** The filter being picked, as it is after each tick (null once nothing is ticked). The menu stays open. */
   onPut: (chip: Chip | null) => void
+  /** Open on this property's values (a column header's Filter), skipping the property step. */
+  start?: FilterProperty
 }
 
-const BUILT_IN: FilterProperty[] = [{ kind: 'status' }, { kind: 'assignee' }, { kind: 'dates' }]
 
 /** Add a filter in steps: what to filter on, how, then the value. */
-export function FilterAddMenu({ fields, members, today, onAdd, onPut }: Props) {
-  const [step, setStep] = useState<FilterStep>({ kind: 'property' })
+export function FilterAddMenu({ fields, offered, members, today, onAdd, onPut, start }: Props) {
+  const builtIn = (['status', 'assignee', 'dates'] as const).filter((k) => offered.includes(k)).map((kind): FilterProperty => ({ kind }))
+  // A property with values goes straight to them; dates and free-form fields ask how first.
+  const firstStep = (property: FilterProperty): FilterStep =>
+    pickOptions(property, members).length ? { kind: 'value', property, is: true } : { kind: 'operator', property }
+  const [step, setStep] = useState<FilterStep>(() => (start ? firstStep(start) : { kind: 'property' }))
   const [picked, setPicked] = useState<(string | null)[]>([])
   const box = useRef<HTMLDivElement>(null)
   // Each step takes the keys as it opens: its search box, or its list.
@@ -33,16 +40,14 @@ export function FilterAddMenu({ fields, members, today, onAdd, onPut }: Props) {
   }, [step])
 
   if (step.kind === 'property') {
-    // A property with values goes straight to them; dates and free-form fields ask how first.
-    const pick = (property: FilterProperty) =>
-      setStep(pickOptions(property, members).length ? { kind: 'value', property, is: true } : { kind: 'operator', property })
+    const pick = (property: FilterProperty) => setStep(firstStep(property))
     // A short list of properties: read, not searched. Arrows and Enter still work.
     return (
       <div ref={box}>
         <Command tabIndex={-1} className={FILTER_COMMAND_CLASS}>
           <CommandList className="max-h-72 p-1">
             <CommandGroup className="p-0">
-              {BUILT_IN.map((p) => (
+              {builtIn.map((p) => (
                 <CommandItem key={p.kind} className={cn(FILTER_ITEM_CLASS, 'gap-2')} onSelect={() => pick(p)}>
                   <FilterPropertyIcon property={p} />
                   {filterPropertyLabel(p)}

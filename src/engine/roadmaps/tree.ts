@@ -16,8 +16,8 @@ export interface IssueTree {
   get(id: string): Issue | undefined
 }
 
-export function issueTree(issues: Issue[]): IssueTree {
-  const idx = buildIndex(issues)
+export function issueTree(issues: Issue[], opts: { flat?: boolean } = {}): IssueTree {
+  const idx = buildIndex(issues, opts)
   return {
     roots: idx.children(null),
     children: (id) => idx.children(id),

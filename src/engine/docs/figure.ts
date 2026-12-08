@@ -19,6 +19,7 @@ import { DIAGRAM_DOC, type Size } from '../components/diagram-frames.js'
 import { parseDiagram } from '../components/diagram-svg.js'
 import { readGeometry } from '../components/diagram-geometry.js'
 import type { Diagram } from '../types.js'
+import { withoutFrom } from '../linked.js'
 import type { CodeBlock, FigureBlock, FigureKind } from './types.js'
 
 /** One scale for every figure: its words keep the doc's sizes (components.css, "Doc figures") at any width, and the canvas
@@ -39,7 +40,7 @@ const SPLIT: Partial<Record<FigureKind, string>> = { chart: 'grow', table: 'with
 
 /** The figure as the slide it would be (no head): what the variants, the colour allocator and the charts read. */
 export function asSlide(f: FigureBlock): Slide | null {
-  return f.kind === 'callout' ? null : ({ ...f.body, template: f.kind, title: '' } as Slide)
+  return f.kind === 'callout' ? null : ({ ...withoutFrom(f.body), template: f.kind, title: '' } as Slide)
 }
 
 /** A doc diagram's frame: DIAGRAM_DOC's width, and only the height the drawing reaches (it may not pass the frame's;

@@ -26,8 +26,8 @@ export function GanttCompose({ onCommit, onCancel }: Props) {
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); settle(onCancel) }
         }}
         onBlur={done}
-        aria-label="New issue title"
-        placeholder="Issue title"
+        aria-label="New row title"
+        placeholder="Title"
         className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[13px] text-ink outline-none ring-0 placeholder:text-ink-3 focus:ring-0"
       />
     </div>

@@ -1,5 +1,7 @@
-import { checkFieldDefs, checkFieldPatch, isIsoDate, pruneInvalidFieldValues, stripField } from './fields.js'
-import type { FieldDef, FieldValue, Issue, IssueEvent, RoadmapState, SprintRhythm, Status } from './types.js'
+import { checkFieldDefs, checkFieldPatch, convertField, isIsoDate, pruneInvalidFieldValues, stripField } from './fields.js'
+import type { BuiltinId, FieldDef, FieldValue, Issue, IssueEvent, Pivot, RoadmapState, SprintRhythm, Status, TableLayout } from './types.js'
+import { checkPivot, MAX_PIVOTS } from './pivot.js'
+import { checkBuiltins, checkLayout, switchedOff, syncLayout } from './builtins.js'
 import { MAX_TITLE, STATUSES } from './types.js'
 import { canParent, issueTree, siblingKey, subtree } from './tree.js'
 import { checkRhythm, currentSprint, sprintOf } from './sprints.js'
@@ -17,7 +19,16 @@ export type RoadmapOp =
   | { op: 'move'; id: string; parentId: string | null; before?: string; after?: string }
   | { op: 'delete'; ids: string[] }
   | { op: 'restore'; ids: string[] }
-  | { op: 'roadmap'; name?: string; fields?: FieldDef[]; sprints?: { start: string; weeks: number } | null }
+  | {
+      op: 'roadmap'
+      name?: string
+      fields?: FieldDef[]
+      sprints?: { start: string; weeks: number } | null
+      builtins?: BuiltinId[]
+      layout?: TableLayout
+      /** The whole list: create, change and delete are all a new list. */
+      pivots?: Pivot[]
+    }
   | { op: 'rollover'; today: string }
   | { op: 'duplicate'; copies: { id: string; sourceId: string }[] }
 
@@ -27,8 +38,8 @@ export const SYSTEM_USER = 'occam'
 const OPEN: readonly Status[] = ['todo', 'in_progress', 'blocked']
 
 /** True when the rhythm is running and unfinished work has not yet been moved into the current sprint. */
-export function rolloverDue(r: { sprints: SprintRhythm | null }, today: string): boolean {
-  if (!r.sprints) return false
+export function rolloverDue(r: { sprints: SprintRhythm | null; builtins: readonly BuiltinId[] }, today: string): boolean {
+  if (!r.sprints || !r.builtins.includes('sprint')) return false
   const current = currentSprint(r.sprints, today)
   return current !== null && r.sprints.rolled !== current.start
 }
@@ -42,8 +53,35 @@ export interface OpCtx {
 
 export type OpResult = { state: RoadmapState; changed: Issue[]; events: IssueEvent[] } | { refused: string }
 
+const clonePivot = (p: Pivot): Pivot => structuredClone(p)
+
+/** A new list of pivots, checked: new and changed pivots must name columns the table has; one left broken by a deleted
+    field is kept as it is, so it never blocks writes to the others or its own deletion. */
+function checkPivots(list: unknown, r: RoadmapState['roadmap']): 'ok' | string {
+  if (!Array.isArray(list)) return 'Pivots are a list.'
+  if (list.length > MAX_PIVOTS) return `A table holds at most ${MAX_PIVOTS} pivots.`
+  const ids = new Set<string>()
+  for (const p of list as Pivot[]) {
+    if (!p || typeof p.id !== 'string' || !p.id) return 'Every pivot needs an id.'
+    if (ids.has(p.id)) return `Two pivots share the id ${p.id}.`
+    ids.add(p.id)
+    const stored = r.pivots.find((o) => o.id === p.id)
+    const unchanged = stored !== undefined && JSON.stringify(stored) === JSON.stringify(p)
+    const check = checkPivot(p, { ...r, pivots: list as Pivot[] })
+    if (check !== 'ok' && !(unchanged && !/already/.test(check))) return check
+  }
+  return 'ok'
+}
+
 const clone = (s: RoadmapState): RoadmapState => ({
-  roadmap: { ...s.roadmap, sprints: s.roadmap.sprints ? { ...s.roadmap.sprints } : null, fields: s.roadmap.fields.map((f) => ({ ...f, options: f.options?.map((o) => ({ ...o })) })) },
+  roadmap: {
+    ...s.roadmap,
+    sprints: s.roadmap.sprints ? { ...s.roadmap.sprints } : null,
+    fields: s.roadmap.fields.map((f) => ({ ...f, options: f.options?.map((o) => ({ ...o })) })),
+    builtins: [...s.roadmap.builtins],
+    layout: { ...s.roadmap.layout, columns: s.roadmap.layout.columns.map((c) => ({ ...c })) },
+    pivots: s.roadmap.pivots.map(clonePivot),
+  },
   issues: s.issues.map((i) => ({ ...i, fields: { ...i.fields } })),
 })
 
@@ -80,7 +118,12 @@ function applyProps(
   members: string[],
   sprints: SprintRhythm | null,
   today: string,
+  builtins: readonly BuiltinId[],
 ): { issue: Issue; changes: IssueEvent['changes'] } | { refused: string } {
+  // A built-in that is off keeps its values but takes no writes.
+  for (const b of ['status', 'assignee', 'start', 'due', 'sprint'] as const) {
+    if (props[b] !== undefined && !builtins.includes(b)) return { refused: switchedOff(b) }
+  }
   const next = { ...target, fields: { ...target.fields } }
   const changes: IssueEvent['changes'] = []
 
@@ -146,7 +189,8 @@ function applyProps(
     if (check !== 'ok') return { refused: check }
     const merged = { ...next.fields }
     for (const [k, v] of Object.entries(props.fields)) {
-      if (v === null) delete merged[k]
+      // false unticks a checkbox: an unticked box stores nothing, like every empty value.
+      if (v === null || v === false) delete merged[k]
       else merged[k] = v
     }
     if (JSON.stringify(merged) !== JSON.stringify(target.fields)) {
@@ -252,22 +296,27 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
   const get = (id: string) => draft.issues.find((i) => i.id === id)
   const todayOfOp = new Date(ctx.now).toISOString().slice(0, 10)
 
+  const flat = !draft.roadmap.builtins.includes('subrows')
+
   if (op.op === 'create') {
     for (const row of op.issues) {
-      const parentCheck = canParent(draft.issues, row.id, row.parentId)
+      if (flat && row.parentId !== null) return { refused: switchedOff('subrows') }
+      // With sub-rows off a row typed after another sits with it, under its stored parent, so it shows right after it.
+      const parentId = flat && row.after ? (get(row.after)?.parentId ?? null) : row.parentId
+      const parentCheck = canParent(draft.issues, row.id, parentId)
       if (parentCheck !== 'ok') return { refused: parentCheck }
       if (get(row.id)) return { refused: 'That issue already exists.' }
       if (typeof row.title !== 'string') return { refused: 'Every issue needs a title.' }
       const title = row.title.trim()
       if (!title) return { refused: 'Every issue needs a title.' }
       if (title.length > MAX_TITLE) return { refused: `Titles are ${MAX_TITLE} characters at most.` }
-      const parent = row.parentId ? get(row.parentId) : undefined
-      if (row.parentId && !parent) return { refused: 'No such issue.' }
+      const parent = parentId ? get(parentId) : undefined
+      if (parentId && !parent) return { refused: 'No such issue.' }
       let next: Issue = {
         id: row.id,
         number: draft.roadmap.nextNumber,
-        parentId: row.parentId,
-        sortKey: siblingKey(draft.issues, row.parentId, { after: row.after }),
+        parentId: parentId,
+        sortKey: siblingKey(draft.issues, parentId, { after: row.after }),
         title,
         status: 'todo',
         assignee: null,
@@ -275,7 +324,7 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
         due: null,
         sprint: null,
         carried: 0,
-        fields: row.inheritFields === false ? {} : parent ? { ...parent.fields } : {},
+        fields: row.inheritFields === false || flat ? {} : parent ? { ...parent.fields } : {},
         bodyRev: 0,
         seq,
         createdBy: ctx.by,
@@ -284,7 +333,7 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
         deletedAt: null,
       }
       if (row.props) {
-        const applied = applyProps(next, row.props, draft.roadmap.fields, ctx.members, draft.roadmap.sprints, todayOfOp)
+        const applied = applyProps(next, row.props, draft.roadmap.fields, ctx.members, draft.roadmap.sprints, todayOfOp, draft.roadmap.builtins)
         if ('refused' in applied) return applied
         next = applied.issue
       }
@@ -296,7 +345,7 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
     for (const id of op.ids) {
       const target = get(id)
       if (!target || target.deletedAt !== null) return { refused: 'No such issue.' }
-      const applied = applyProps(target, op.props, draft.roadmap.fields, ctx.members, draft.roadmap.sprints, todayOfOp)
+      const applied = applyProps(target, op.props, draft.roadmap.fields, ctx.members, draft.roadmap.sprints, todayOfOp, draft.roadmap.builtins)
       if ('refused' in applied) return applied
       if (!applied.changes.length) continue
       write(applied.issue)
@@ -305,13 +354,22 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
   } else if (op.op === 'move') {
     const target = get(op.id)
     if (!target || target.deletedAt !== null) return { refused: 'No such issue.' }
-    const parentCheck = canParent(draft.issues, op.id, op.parentId)
+    // With sub-rows off the table is flat: a move reorders, and a row keeps the parent it has for when they come back.
+    if (flat && op.parentId !== null && op.parentId !== target.parentId) return { refused: switchedOff('subrows') }
+    const parentId = flat ? target.parentId : op.parentId
+    if (flat) {
+      // A row reorders among its stored siblings only; beside a row from another family it stays where it is.
+      const anchor = op.before ?? op.after
+      const sibling = anchor ? get(anchor) : undefined
+      if (!sibling || sibling.deletedAt !== null || sibling.parentId !== parentId) return { state: s, changed: [], events: [] }
+    }
+    const parentCheck = canParent(draft.issues, op.id, parentId)
     if (parentCheck !== 'ok') return { refused: parentCheck }
-    const sortKey = siblingKey(draft.issues, op.parentId, { before: op.before, after: op.after }, op.id)
-    write({ ...target, parentId: op.parentId, sortKey })
+    const sortKey = siblingKey(draft.issues, parentId, { before: op.before, after: op.after }, op.id)
+    write({ ...target, parentId, sortKey })
     events.push(
       ev(ctx, 'moved', op.id, [
-        { path: 'parentId', from: target.parentId, to: op.parentId },
+        { path: 'parentId', from: target.parentId, to: parentId },
         { path: 'sortKey', from: target.sortKey, to: sortKey },
       ]),
     )
@@ -322,7 +380,15 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
       const root = get(id)
       if (!root) return { refused: 'No such issue.' }
       if (root.deletedAt !== null || gone.has(id)) continue
-      for (const node of subtree(draft.issues, id)) {
+      if (flat) {
+        // Each row stands alone: its children stay, one level up, so they come back under its parent.
+        for (const kid of draft.issues.filter((i) => i.parentId === id && i.deletedAt === null && !op.ids.includes(i.id))) {
+          const sortKey = siblingKey(draft.issues, root.parentId, {}, kid.id)
+          write({ ...kid, parentId: root.parentId, sortKey })
+          events.push(ev(ctx, 'moved', kid.id, [{ path: 'parentId', from: id, to: root.parentId }, { path: 'sortKey', from: kid.sortKey, to: sortKey }]))
+        }
+      }
+      for (const node of flat ? [root] : subtree(draft.issues, id)) {
         if (gone.has(node.id)) continue
         gone.add(node.id)
         write({ ...node, deletedAt: at })
@@ -366,10 +432,12 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
       if (isRoot && (!src || src.deletedAt !== null)) return { refused: 'No such issue.' }
     }
 
-    const roots = selectionRoots(op.copies, draft.issues).sort((a, b) => (get(a)?.sortKey ?? '').localeCompare(get(b)?.sortKey ?? ''))
+    const roots = (flat ? [...sourceIds] : selectionRoots(op.copies, draft.issues)).sort((a, b) => (get(a)?.sortKey ?? '').localeCompare(get(b)?.sortKey ?? ''))
 
+    // With sub-rows off a row is copied alone.
+    const copied = (rootId: string) => (flat ? liveSubtree(draft.issues, rootId).slice(0, 1) : liveSubtree(draft.issues, rootId))
     for (const rootId of roots) {
-      for (const node of liveSubtree(draft.issues, rootId)) {
+      for (const node of copied(rootId)) {
         if (!bySource.has(node.id)) return { refused: 'Duplicate needs a new id for each issue.' }
       }
     }
@@ -377,7 +445,7 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
     const tree = issueTree(draft.issues)
     const toCreate: Issue[] = []
     for (const rootId of roots) {
-      toCreate.push(...liveSubtree(draft.issues, rootId))
+      toCreate.push(...copied(rootId))
     }
 
     let nextNum = draft.roadmap.nextNumber
@@ -445,6 +513,15 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
     }
     draft.roadmap.nextNumber = nextNum
   } else if (op.op === 'roadmap') {
+    if (op.builtins !== undefined) {
+      const check = checkBuiltins(op.builtins)
+      if (check !== 'ok') return { refused: check }
+      const before = draft.roadmap.builtins
+      if (before.length !== op.builtins.length || before.some((b) => !op.builtins?.includes(b))) {
+        events.push(ev(ctx, 'set', null, [{ path: 'builtins', from: before, to: op.builtins }]))
+        draft.roadmap.builtins = [...op.builtins]
+      }
+    }
     if (op.fields !== undefined) {
       const check = checkFieldDefs(op.fields)
       if (check !== 'ok') return { refused: check }
@@ -453,6 +530,19 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
       for (const fieldId of oldIds) {
         if (newIds.has(fieldId)) continue
         for (const row of stripField(draft.issues, fieldId)) write(row)
+      }
+      // A type change converts the values where nothing is lost, else refuses the whole write with the count.
+      for (const to of op.fields) {
+        const from = draft.roadmap.fields.find((f) => f.id === to.id)
+        if (!from || from.type === to.type) continue
+        const converted = convertField(draft.issues, from, to)
+        if ('refused' in converted) return { refused: converted.refused }
+        for (const row of converted.rows) {
+          const before = get(row.id)
+          if (!before) continue
+          write(row)
+          events.push(ev(ctx, 'set', row.id, [{ path: 'fields', from: before.fields, to: row.fields }]))
+        }
       }
       draft.roadmap.fields = op.fields
       for (const row of pruneInvalidFieldValues(draft.issues, op.fields, ctx.members)) {
@@ -463,7 +553,19 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
       }
       events.push(ev(ctx, 'fields', null, [{ path: 'fields', from: s.roadmap.fields, to: op.fields }]))
     }
+    if (op.layout !== undefined) {
+      const check = checkLayout(op.layout, draft.roadmap.builtins, draft.roadmap.fields)
+      if (check !== 'ok') return { refused: check }
+      const layout: TableLayout = { columns: op.layout.columns.map((c) => (c.width === undefined ? { id: c.id } : { id: c.id, width: c.width })), title: op.layout.title.trim(), keys: op.layout.keys }
+      if (JSON.stringify(layout) !== JSON.stringify(draft.roadmap.layout)) {
+        events.push(ev(ctx, 'set', null, [{ path: 'layout', from: draft.roadmap.layout, to: layout }]))
+        draft.roadmap.layout = layout
+      }
+    } else if (op.builtins !== undefined || op.fields !== undefined) {
+      draft.roadmap.layout = syncLayout(draft.roadmap.layout, draft.roadmap.builtins, draft.roadmap.fields)
+    }
     if (op.sprints !== undefined) {
+      if (!draft.roadmap.builtins.includes('sprint')) return { refused: switchedOff('sprint') }
       if (op.sprints === null) {
         if (draft.roadmap.sprints) events.push(ev(ctx, 'set', null, [{ path: 'sprints', from: draft.roadmap.sprints, to: null }]))
         draft.roadmap.sprints = null
@@ -476,6 +578,15 @@ export function applyOp(s: RoadmapState, op: RoadmapOp, ctx: OpCtx): OpResult {
           events.push(ev(ctx, 'set', null, [{ path: 'sprints', from: cur, to: next }]))
           draft.roadmap.sprints = next
         }
+      }
+    }
+    if (op.pivots !== undefined) {
+      const check = checkPivots(op.pivots, draft.roadmap)
+      if (check !== 'ok') return { refused: check }
+      const pivots = op.pivots.map((p) => ({ ...clonePivot(p), name: p.name.trim() }))
+      if (JSON.stringify(pivots) !== JSON.stringify(draft.roadmap.pivots)) {
+        events.push(ev(ctx, 'set', null, [{ path: 'pivots', from: draft.roadmap.pivots, to: pivots }]))
+        draft.roadmap.pivots = pivots
       }
     }
     if (op.name !== undefined) {

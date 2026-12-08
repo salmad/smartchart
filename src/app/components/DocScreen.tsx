@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DocComment } from '@/engine/comments'
 import { parseDoc } from '@/engine/docs/parse'
+import { dismissReport } from '@/engine/docs/links'
 import { loadFaces, mountDoc } from '@/engine/docs/mount'
 import { onPageNames, pageName } from '@/app/pageNames'
 import { serializeDoc } from '@/engine/docs/serialize'
@@ -43,6 +44,8 @@ import type { PageRef } from '@/engine/pages/tree'
 import type { Crumb } from './sidebar/usePageCrumbs'
 import { DocPreview } from './docs/DocPreview'
 import { useDocLive } from './docs/useDocLive'
+import type { PageTables } from './TablePicker'
+import type { LinkedTable } from '@/engine/linked-calc'
 import { lazyScreen, whenIdle } from '@/app/lazy-screen'
 import './docs/docs-comments.css'
 
@@ -76,13 +79,20 @@ interface Props {
   look: { theme: Theme; accent: string | null }
   /** A share link on the server; null for the dev account. */
   shareId: string | null
+  /** A workspace's tables, read with your access: what "From a table" picks from and Recalculate reads. */
+  tables?: WorkspaceTables
+}
+export interface WorkspaceTables {
+  list(workspaceId: string): Promise<{ id: string; name: string }[]>
+  get(id: string): Promise<LinkedTable | null>
+  workspaceName(id: string): Promise<string | null>
 }
 
 /** A doc in the workspace shell: the sidebar, a quiet bar, and the doc, read (M2) or edited (M4). */
 // The editor (Tiptap and ProseMirror) loads once a doc is open and the browser is idle (or at the first Edit), not with the app.
 const docEditing = lazyScreen(() => import('./docs/DocEditing').then((m) => m.DocEditing))
 
-export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOpen, onToggleSidebar, onSite, account, crumbs, onOpenPage, name, chatOpen, subpages, onToggleChat, offline, modelsLive, look, shareId }: Props) {
+export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOpen, onToggleSidebar, onSite, account, crumbs, onOpenPage, name, chatOpen, subpages, onToggleChat, offline, modelsLive, look, shareId, tables }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const historyRef = useRef<ChatMessage[]>([])
   const [chatBusy, setChatBusy] = useState(false)
@@ -208,8 +218,15 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
   const showBlock = useCallback((blockId: string | null) => { setRing(blockId); if (blockId) reveal(blockId) }, [reveal])
   const review = (p: DocProposal) => { setActiveProposal(p); if (canEdit && !editing && !preview && record) startEditing() }
   const openChecks = useCallback(() => setSide('checks'), [])
+  // A linked figure's report dismissed: cleared in the draft while editing, otherwise saved as a version of its own.
+  const reports = useRef<((blockId: string) => boolean) | null>(null)
+  const clearReport = useCallback(async (blockId: string): Promise<string | null> => {
+    if (editing) { reports.current?.(blockId); return null }
+    const next = parsed && dismissReport(parsed, blockId)
+    return next ? save(next) : null
+  }, [editing, parsed, save])
   const checks = useDocChecks({ docs, id, doc: parsed, canEdit, root: mainEl, gate: { editing, live: modelsLive && !offline, busy: chatBusy },
-    chat: { history: historyRef, setMessages, setBusy: setChatBusy }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p) })
+    chat: { history: historyRef, setMessages, setBusy: setChatBusy }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p), clearReport })
   const checksState = checks.state
   // The panel opened (from the bar or a figure's badge): suggestions are read again, and Occam's asked for once per revision.
   useEffect(() => { if (side === 'checks') void checksState.openPanel() }, [side]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -302,13 +319,18 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     </ScreenBody>
   )
 
+  const docTables = useMemo<PageTables | undefined>(() => {
+    const ws = record?.workspaceId
+    return tables && ws ? { workspaceId: ws, list: () => tables.list(ws), get: tables.get, workspaceName: tables.workspaceName } : undefined
+  }, [tables, record?.workspaceId])
+
   if (editing && parsed) {
     const DocEditing = docEditing.get()
     return (
       <Suspense fallback={<>{header(null)}{body(null)}</>}>
         <DocEditing doc={parsed} docId={id} look={{ theme: look.theme, accent: look.accent ?? undefined }} save={save} onDone={() => setEditing(false)} comments={commenting} checks={checking}
           proposals={checksState.proposals} activeProposal={activeProposal} onActiveProposal={setActiveProposal}
-          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }}
+          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables} reports={reports}
           stale={refused || live.newer ? { by: live.others[0] ?? null, refused, onReload: () => { setEditing(false); setReload((n) => n + 1) } } : null}>
           {(bar, editor) => <>{header(bar)}{body(editor)}</>}
         </DocEditing>

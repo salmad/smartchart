@@ -1,4 +1,4 @@
-import { CalendarDays, Circle, CircleDot, Hash, Type, User, type LucideIcon } from 'lucide-react'
+import { AtSign, CalendarDays, Circle, CircleDot, Hash, Link2, SquareCheck, Type, User, type LucideIcon } from 'lucide-react'
 import type { FieldType } from '@/engine/roadmaps/types'
 import { cn } from '@/app/lib/utils'
 import type { FilterProperty } from './filterAddTypes'
@@ -11,6 +11,9 @@ export const FIELD_TYPE_ICON: Record<FieldType, LucideIcon> = {
   number: Hash,
   date: CalendarDays,
   person: User,
+  url: Link2,
+  email: AtSign,
+  checkbox: SquareCheck,
 }
 
 /** Built-in filter properties: a ring for status (the same family as StatusGlyph), person and calendar for the rest. */

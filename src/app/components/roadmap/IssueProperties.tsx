@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { OptionMark } from './OptionMark'
-import type { FieldDef, FieldValue, Issue, MemberLite, Roadmap } from '@/engine/roadmaps/types'
+import type { BuiltinId, FieldDef, FieldValue, Issue, MemberLite, Roadmap } from '@/engine/roadmaps/types'
 import type { IssueProps, RoadmapOp } from '@/engine/roadmaps/ops'
 import { canParent, dateSpan, issueTree, progress } from '@/engine/roadmaps/tree'
 import { sprintChoices, sprintName, sprintOf } from '@/engine/roadmaps/sprints'
@@ -109,6 +109,8 @@ export function IssueProperties({ issue, roadmap, fields, issues, members, canEd
   const derivedStart = !issue.start && span?.start ? shortDate(span.start, today) : null
   const derivedDue = !issue.due && span?.due ? shortDate(span.due, today) : null
   const hint = (word: string) => (canEdit ? word : '')
+  // A built-in that is off draws no row.
+  const on = (b: BuiltinId) => roadmap.builtins.includes(b)
 
   const patch = (props: IssueProps) => {
     const out = act({ op: 'set', ids: [issue.id], props })
@@ -117,21 +119,27 @@ export function IssueProperties({ issue, roadmap, fields, issues, members, canEd
 
   return (
     <dl aria-label="Properties" className={cn('grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-3 text-[13px]', className)}>
-      <Row label="Status">
-        <StatusPick withLabel status={issue.status} disabled={!canEdit} onPick={(status) => patch({ status })} />
-      </Row>
-      <Row label="Assignee">
-        <PersonPick label="Assignee" empty="Add assignee" person={issue.assignee} members={members} disabled={!canEdit} onPick={(id) => patch({ assignee: id })} />
-      </Row>
-      <Row label="Dates">
-        <div className="-ml-1 flex min-w-0 items-center gap-1">
-          <DateCell value={issue.start} label="Start date" placeholder={derivedStart ?? hint('Start')} disabled={!canEdit} onPick={(v) => patch({ start: v })} />
-          {(canEdit || issue.start || issue.due || derivedStart || derivedDue) && <span aria-hidden className="text-ink-3">→</span>}
-          <DateCell value={issue.due} label="Due date" placeholder={derivedDue ?? hint('Due')} late={late} disabled={!canEdit} onPick={(v) => patch({ due: v })} />
-        </div>
-        {(derivedStart || derivedDue) && <Derived>from sub-issues</Derived>}
-      </Row>
-      {roadmap.sprints && (
+      {on('status') && (
+        <Row label="Status">
+          <StatusPick withLabel status={issue.status} disabled={!canEdit} onPick={(status) => patch({ status })} />
+        </Row>
+      )}
+      {on('assignee') && (
+        <Row label="Assignee">
+          <PersonPick label="Assignee" empty="Add assignee" person={issue.assignee} members={members} disabled={!canEdit} onPick={(id) => patch({ assignee: id })} />
+        </Row>
+      )}
+      {(on('start') || on('due')) && (
+        <Row label={on('start') && on('due') ? 'Dates' : on('start') ? 'Start' : 'Due'}>
+          <div className="-ml-1 flex min-w-0 items-center gap-1">
+            {on('start') && <DateCell value={issue.start} label="Start date" placeholder={derivedStart ?? hint('Start')} disabled={!canEdit} onPick={(v) => patch({ start: v })} />}
+            {on('start') && on('due') && (canEdit || issue.start || issue.due || derivedStart || derivedDue) && <span aria-hidden className="text-ink-3">→</span>}
+            {on('due') && <DateCell value={issue.due} label="Due date" placeholder={derivedDue ?? hint('Due')} late={late} disabled={!canEdit} onPick={(v) => patch({ due: v })} />}
+          </div>
+          {((on('start') && derivedStart) || (on('due') && derivedDue)) && <Derived>from sub-issues</Derived>}
+        </Row>
+      )}
+      {on('sprint') && roadmap.sprints && (
         <Row label="Sprint">
           <PropertyPick
             label={sprintName(roadmap.sprints, issue.sprint ?? '') ? `Sprint: ${sprintName(roadmap.sprints, issue.sprint ?? '')}` : 'Sprint'}
@@ -147,7 +155,7 @@ export function IssueProperties({ issue, roadmap, fields, issues, members, canEd
           </PropertyPick>
         </Row>
       )}
-      <Row label="Parent">
+      {on('subrows') && <Row label="Parent">
         {canEdit ? (
           <ParentPicker
             roadmap={roadmap}
@@ -160,15 +168,15 @@ export function IssueProperties({ issue, roadmap, fields, issues, members, canEd
             {parent.title}
           </button>
         )}
-      </Row>
-      {prog !== null && (
+      </Row>}
+      {prog !== null && on('status') && (
         <Row label="Progress">
           <ProgressBar value={prog} />
           <span className="ml-1.5 tabular-nums text-ink-2">{Math.round(prog * 100)}%</span>
           <Derived>from sub-issues</Derived>
         </Row>
       )}
-      {fields.length > 0 && <div role="presentation" className="col-span-2 my-2 border-t border-hair" />}
+      {fields.length > 0 && roadmap.builtins.length > 0 && <div role="presentation" className="col-span-2 my-2 border-t border-hair" />}
       {fields.map((f) => (
         <Row key={f.id} label={f.name}>
           <FieldValueRow field={f} value={issue.fields[f.id]} members={members} canEdit={canEdit} onPick={(v) => patch({ fields: { [f.id]: v } })} />
