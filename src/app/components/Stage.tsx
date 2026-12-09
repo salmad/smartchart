@@ -37,7 +37,7 @@ interface Props {
   slideId: string | undefined
   /** While a turn runs: what is happening, in plain words, as lines that take turns. */
   phase: string[] | null
-  /** The slide holds a choice (spec 003): which way is shown, of how many. Editors only. */
+  /** The slide holds a choice (spec 003): which alternative is shown, of how many. Editors only. */
   alts?: { at: number; count: number } | null
 }
 

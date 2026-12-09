@@ -29,7 +29,7 @@ export function dataFromDoc(doc: DeckDoc, previous: unknown): Record<string, unk
     items: doc.slides.map((s) => ({ id: s.id, slide: s.slide, status: "ok", errors: s.issues, warnings: s.warnings, checks: s.checks, ...(s.alts ? { alts: s.alts } : {}) })) };
 }
 
-/** A slide's other ways as a row shows them; left out when it has none. */
+/** A slide's alternatives as a row shows them; left out when it has none. */
 export const altsRow = (s: DocSlide) => (s.alts ? { alternatives: { count: countOf(s), shown: s.alts.shown.label, labels: listOf(s).map((m) => m.label) } } : {});
 
 export const storylineRows = (doc: DeckDoc) =>

@@ -39,11 +39,11 @@ test('an agent\'s alternatives reach the open deck within 15 s; the shown slide 
   await expect.poll(() => page.evaluate(() => window.__journey?.items[0]?.slide.title)).toBe(chart.title)
   await expect(page.locator('[data-alt-chip]')).toHaveCount(0)
 
-  // An agent adds two other ways over MCP: revision 2, the same slide shown.
+  // An agent adds two alternatives over MCP: revision 2, the same slide shown.
   server = row(2, item({ shown: meta('a_1', 'original', 'Chart'), others: [{ meta: meta('a_2', 'form', 'Table'), slide: { ...of('table'), title: 'Revenue by year' } }, { meta: meta('a_3', 'form', 'Number'), slide: of('number') }] }))
   events.push({ rev: 2, by: 'Claude Code', slideId: 's1', what: 'updated' })
 
   await expect(page.locator('[data-alt-chip]')).toHaveText('1/3', { timeout: 15_000 })
   expect(await page.evaluate(() => window.__journey?.items[0]?.slide.title)).toBe(chart.title)
-  await expect(page.getByRole('group', { name: 'Versions of slide 1' })).toContainText('Chart')
+  await expect(page.getByRole('group', { name: 'Alternatives to slide 1' })).toContainText('Chart')
 })

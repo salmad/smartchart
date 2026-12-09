@@ -19,15 +19,15 @@ import type { LinkedFigures } from './useLinkedFigures'
 import { LinkedSource } from '../LinkedSource'
 import { TablePicker } from '../TablePicker'
 import './docs-edit.css'
-import type { OtherWays } from './useOtherWays'
+import type { DocAlternatives } from './useDocAlternatives'
 
 interface Props { edit: DocEdit; theme: Theme; accent: string | undefined; docId: string
   /** Linked figures' source lines and "From a table"; absent where a doc has no tables (a row's text). */
   linked?: LinkedFigures
-  /** Other ways from a block's handle; absent where Occam cannot make them. */
-  otherWays?: OtherWays }
+  /** Alternatives from a block's handle; absent where Occam cannot make them. */
+  alternatives?: DocAlternatives }
 
-export function DocEditor({ edit, theme, accent, docId, linked, otherWays }: Props) {
+export function DocEditor({ edit, theme, accent, docId, linked, alternatives }: Props) {
   const frameRef = useRef<HTMLElement | null>(null)
   const { editor } = edit
   const [frame, setFrame] = useState<HTMLElement | null>(null), page = frame?.querySelector<HTMLElement>('.ProseMirror') ?? null
@@ -41,7 +41,7 @@ export function DocEditor({ edit, theme, accent, docId, linked, otherWays }: Pro
         <DocContents edit={edit} root={frame?.querySelector('article.doc') ?? null} docId={docId} />
         <EditorContent editor={editor} className="contents" />
       </article>
-      {editor && page && frame && <BlockHandle edit={edit} page={page} frame={frame} theme={theme} otherWays={otherWays} />}
+      {editor && page && frame && <BlockHandle edit={edit} page={page} frame={frame} theme={theme} alternatives={alternatives} />}
       {editor && frame && <SelectionBar editor={editor} frame={frame} theme={theme} />}
       {slash.slash && <SlashMenu x={slash.slash.x} y={slash.slash.y} above={slash.slash.above} choices={slash.slash.choices} active={slash.slash.active} onPick={slash.choose} onHover={slash.hover} />}
       {linked && [...edit.linked].map(([key, el]) => createPortal(<LinkedSource key={key} source={linked.info(key)} onRecalculate={() => linked.recalc(key)} onUnlink={() => linked.unlink(key)} />, el, key))}

@@ -2,7 +2,7 @@
 
 ## New: `add_alternatives` (scope: page; annotations: write)
 
-**Description, as agents see it:** "Add 1–3 other ways to show one slide or one run of adjacent doc blocks. Each must
+**Description, as agents see it:** "Add 1–3 alternatives to one slide or one run of adjacent doc blocks. Each must
 differ in form (another template or figure kind) or depth (fuller, using more of the template's options, or spare); never
 reword only. Keep every figure; invent none. Nothing the maker sees as selected changes; they choose in the editor."
 
@@ -55,11 +55,11 @@ reword only. Keep every figure; invent none. Nothing the maker sees as selected 
 - **`read_slide`:** shows the selected slide plus `alternatives?: [{ id, label, axis, why, by, slide }]`.
 - **`get_doc`:** a group reads as its shown blocks, editable with the normal tools, preceded by the line
   `<!-- {#ways} 3 ways: Paragraph (shown) · Table · Cards -->`. The `{#id}` is the group's id, which
-  `choose_alternative` takes as `groupId` and `add_alternatives` takes in `blockIds` to add to it. The other ways'
+  `choose_alternative` takes as `groupId` and `add_alternatives` takes in `blockIds` to add to it. The alternatives'
   text is not in the result. Each row in `blocks` for a shown block carries `group: "<id>"`.
 - **Doc block ops on a group (Phase 3c):** `after: <a block in a group>` lands inside the group; `after: <group id>`
   lands after it. `move_block` and `delete_block` take a group's id for the whole group. The only block a group shows
-  moves only with the group; deleting it drops the group and its other ways, as the editor does.
+  moves only with the group; deleting it drops the group and its alternatives, as the editor does.
 
 **Writes to a slide with alternatives:** `update_slide` and `change_template` change the shown alternative only. The
 result says so in `next`.
@@ -72,7 +72,7 @@ close call, also call `add_alternatives` with the runner-up.
 ## Removed: `propose_block`
 
 - The registry snapshot changes on purpose.
-- The doc guide and change notes say: "propose_block is gone; use add_alternatives to offer other ways to show a block."
+- The doc guide and change notes say: "propose_block is gone; use add_alternatives to offer alternatives to a block."
 
 ## New: `choose_alternative` (round 4)
 

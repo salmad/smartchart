@@ -108,7 +108,7 @@ test('a chat edit to a slide with alternatives changes the shown one and keeps t
   expect(b.alts?.others[0].slide.title).toBe('Two other')
 })
 
-test('Other ways adds alternatives without re-checking the shown slide or nudging in the reply', async () => {
+test('Alternatives adds alternatives without re-checking the shown slide or nudging in the reply', async () => {
   const CHART = { template: 'chart', title: 'Revenue grew [[4.5×]] from £2.1m to £9.4m', source: 'Company accounts',
     chart: { categories: ['2022', '2023', '2024', '2025'], format: '£{v}m', series: [{ name: 'Revenue', mark: 'bar', color: 'focus', values: [2.1, 4.8, 7.2, 9.4] }] } }
   const agentStep = fakeAgent([() => toolCall('write_alternative', { slide: { ...CHART, footnote: 'Audited accounts.' }, why: 'with its source noted', depth: 'fuller' })])
@@ -116,7 +116,7 @@ test('Other ways adds alternatives without re-checking the shown slide or nudgin
   let judged = 0
   h.deps.judge = async () => { judged++; return { checks: [{ id: 'J1', ok: false, msg: 'Body supports the claim only partly' }], ms: 0 } }
   h.deps.dispatch({ type: 'set', patch: { items: [{ id: 's1', slide: CHART as never, status: 'ok', errors: [], warnings: [], checks: [] }], current: 0 } })
-  const r = await sendTurn('Other ways to show slide 1', h.deps, [], 'other_ways')
+  const r = await sendTurn('Alternatives to show slide 1', h.deps, [], 'alternatives')
   expect(h.state().items[0].alts?.others.map((o) => o.meta.label)).toEqual(['Chart · fuller'])
   expect(judged).toBe(0)
   expect(r.reply).not.toMatch(/Worth a look/)

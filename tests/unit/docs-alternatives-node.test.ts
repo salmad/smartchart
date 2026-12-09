@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-/* The doc editor's group of other ways (spec 003, contracts/doc-format.md): a container node whose content is the
+/* The doc editor's group of alternatives (spec 003, contracts/doc-format.md): a container node whose content is the
    shown way's blocks and whose attributes are the shown meta and the others. */
 import { afterEach, describe, expect, it } from 'vitest'
 import { Editor } from '@tiptap/core'
 import { docExtensions } from '@/app/components/docs/editor'
-import { addWaysAt, waysSource } from '@/app/components/docs/editor/alternatives'
+import { addAlternativesAt, alternativesSource } from '@/app/components/docs/editor/alternatives'
 import type { DocCandidate } from '@/engine/alternatives'
 import type { FigureHost } from '@/app/components/docs/editor/figure'
 import { fromProse, toProse, type ProseNode } from '@/engine/docs/prose'
@@ -108,27 +108,27 @@ describe('stepping', () => {
   })
 })
 
-describe('Other ways from the block handle', () => {
+describe('Alternatives from the block handle', () => {
   const cand = (markdown: string): DocCandidate => ({ axis: 'form', form: 'prose', why: 'listed', markdown, keeps: { keeps: 'all', dropped: [] } })
   const WITH_HEAD: Doc = { title: 'Vendors', blocks: [{ type: 'heading', level: 2, id: 'cost', text: 'Cost' }, { type: 'paragraph', text: 'Northbeam costs 38.' }, GROUP] }
 
   it('reads a block as its blocks and form, a group as its shown blocks and every way\'s form; a heading has none', () => {
     const e = open(WITH_HEAD)
-    expect(waysSource(e, 0)).toBeNull()
-    expect(waysSource(e, 1)).toMatchObject({ blocks: [{ type: 'paragraph', text: 'Northbeam costs 38.' }], have: ['prose'], spare: false })
-    expect(waysSource(e, 2)).toMatchObject({ blocks: GROUP.blocks, have: ['prose', 'prose', 'prose'], spare: false })
+    expect(alternativesSource(e, 0)).toBeNull()
+    expect(alternativesSource(e, 1)).toMatchObject({ blocks: [{ type: 'paragraph', text: 'Northbeam costs 38.' }], have: ['prose'], spare: false })
+    expect(alternativesSource(e, 2)).toMatchObject({ blocks: GROUP.blocks, have: ['prose', 'prose', 'prose'], spare: false })
   })
 
-  it('wraps the block in a group with the new ways, selected, in one undo step', () => {
-    const e = open(WITH_HEAD), src = waysSource(e, 1)
+  it('wraps the block in a group with the new alternatives, selected, in one undo step', () => {
+    const e = open(WITH_HEAD), src = alternativesSource(e, 1)
     if (!src) throw new Error('no source')
-    expect(addWaysAt(e, src.node, [cand('- Northbeam: 38')])).toBeNull()
+    expect(addAlternativesAt(e, src.node, [cand('- Northbeam: 38')])).toBeNull()
     const blocks = blocksOf(e, WITH_HEAD), g = blocks[1]
-    expect(g).toMatchObject({ type: 'alternatives', id: 'ways', blocks: [{ type: 'paragraph', text: 'Northbeam costs 38.' }], shown: { label: 'Paragraph' } })
+    expect(g).toMatchObject({ type: 'alternatives', id: 'alts', blocks: [{ type: 'paragraph', text: 'Northbeam costs 38.' }], shown: { label: 'Paragraph' } })
     expect(g.type === 'alternatives' && g.others.map((o) => [o.meta.label, o.markdown])).toEqual([['List', '- Northbeam: 38']])
     expect(e.state.selection.toJSON()).toMatchObject({ type: 'node' })
     // ↓ steps to the new way, as on any group.
-    expect(e.commands.stepAlternative('ways', 1)).toBe(true)
+    expect(e.commands.stepAlternative('alts', 1)).toBe(true)
     expect(groupIn(blocksOf(e, WITH_HEAD)).shown.label).toBe('List')
     e.commands.undo()
     e.commands.undo()
@@ -136,13 +136,13 @@ describe('Other ways from the block handle', () => {
   })
 
   it('adds to a group already there; says gone when the block changed meanwhile', () => {
-    const e = open(WITH_HEAD), src = waysSource(e, 2)
+    const e = open(WITH_HEAD), src = alternativesSource(e, 2)
     if (!src) throw new Error('no source')
-    expect(addWaysAt(e, src.node, [cand('Northbeam: 38k.')])).toBeNull()
+    expect(addAlternativesAt(e, src.node, [cand('Northbeam: 38k.')])).toBeNull()
     expect(groupIn(blocksOf(e, WITH_HEAD)).others).toHaveLength(3)
-    const para = waysSource(e, 1)
+    const para = alternativesSource(e, 1)
     if (!para) throw new Error('no source')
     e.commands.insertContentAt(posOf(e, 'Northbeam costs 38.'), 'Now ')
-    expect(addWaysAt(e, para.node, [cand('x')])).toBe('gone')
+    expect(addAlternativesAt(e, para.node, [cand('x')])).toBe('gone')
   })
 })

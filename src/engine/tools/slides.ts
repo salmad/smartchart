@@ -47,14 +47,14 @@ function withLinks(w: Written, doc: DeckDoc): Written {
 }
 const parsed = (v: unknown) => { if (typeof v === "string" && /^\s*[[{]/.test(v)) { try { return JSON.parse(v) as unknown; } catch { /* keep */ } } return v; };
 const docOf = (ctx: ToolContext) => structuredClone(ctx.deck as DeckDoc);
-/** read_slide's list: every way, in order; the shown one's slide is the slide itself. */
+/** read_slide's list: every alternative, in order; the shown one's slide is the slide itself. */
 const altsView = (item: DocSlide) => (item.alts ? { alternatives: listOf(item).map((m) => {
   const other = item.alts?.others.find((o) => o.meta.id === m.id);
   return { id: m.id, label: m.label, axis: m.axis, why: m.why, by: m.by, ...(other ? { slide: other.slide } : { shown: true }) };
 }) } : {});
-/** A write to a slide with other ways changes the shown one only; the result says so. */
+/** A write to a slide with alternatives changes the shown one only; the result says so. */
 const onlyShown = (result: Record<string, unknown>, item: DocSlide): Record<string, unknown> => (item.alts
-  ? { ...result, next: `${String(result.next ?? "")} This slide has ${item.alts.others.length + 1} ways to show it; only the shown one (${item.alts.shown.label}) changed.`.trim() } : result);
+  ? { ...result, next: `${String(result.next ?? "")} This slide has ${item.alts.others.length + 1} alternatives; only the shown one (${item.alts.shown.label}) changed.`.trim() } : result);
 /** A whole slide written as create_slide writes it: the guards on code's choices, the checks, links named. */
 export async function guardedWrite(ctx: ToolContext, doc: DeckDoc, slide: unknown, request: string): Promise<Written> {
   const choices = choicesToCode(parsed(slide), request);
@@ -109,7 +109,7 @@ export const slideTools = [
     input: { type: "object", additionalProperties: false, required: ["deckId", "slideId", "slide"], properties: { deckId: DECK, slideId: SLIDE_ID, slide: SLIDE, request: REQUEST } },
     run: async (ctx, { slideId, slide, request = "" }) => {
       const doc = docOf(ctx), { item, index } = slideAt(doc, slideId), w = await guardedWrite(ctx, doc, slide, request);
-      // The shown way's label names its template, so it follows the new one.
+      // The shown alternative's label names its template, so it follows the new one.
       const alts = item.alts && { ...item.alts, shown: { ...item.alts.shown, label: labelFor(item.alts.shown.axis, w.slide.template, item.alts.shown.label === "Spare" ? "spare" : "fuller") } };
       const next = { ...item, slide: w.slide, issues: w.issues, warnings: w.warnings, checks: [], ...(alts ? { alts } : {}) };
       doc.slides[index] = next;

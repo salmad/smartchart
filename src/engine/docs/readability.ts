@@ -30,7 +30,7 @@ function sectionBodies(blocks: Block[], start: number): Block[] {
 
 /** D4–D7 for the whole doc. Paragraph and run checks use identify ids for text blocks. */
 export function readabilityChecks(shown: Doc): DocCheck[] {
-  // A group's other ways are not read; its shown blocks are, in place.
+  // A group's alternatives are not read; its shown blocks are, in place.
   const doc = { ...shown, blocks: flatBlocks(shown.blocks) }
   const out: DocCheck[] = []
   const ids = identify(doc)

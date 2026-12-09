@@ -1,4 +1,4 @@
-# Quickstart: validating "Other ways"
+# Quickstart: validating Alternatives
 
 **Prerequisites:**
 - `npm install`, with `.env` holding the model keys (`OPENROUTER_API_KEY`, Jev).
@@ -8,7 +8,7 @@
 
 ## 1. Slides on demand (US1, SC-001, SC-003, SC-004)
 
-1. Open a deck with a chart slide, select it and press **Other ways**.
+1. Open a deck with a chart slide, select it and press **Alternatives**.
    - **Expect:** within 30 seconds, a grey "1/N" chip and a stacked tile in the strip, a dot rail beside the slide, and
      the pill under the stage. The deck still reads 01…06.
 2. Press ↓ and ↑.
@@ -27,7 +27,7 @@ With slide 2 showing alternative 3:
 
 ## 3. Docs (US2)
 
-1. On a paragraph with five figures, use **Other ways** from the block handle.
+1. On a paragraph with five figures, use **Alternatives** from the block handle.
    - **Expect:** a chip in the margin, ↑ ↓ swap in place, and the page below doesn't move.
 2. Keep the table.
 3. Check **Download → Markdown** and the share link.

@@ -61,7 +61,7 @@ type Block = … | { type: 'alternatives'; id: string; shown: Meta; blocks: Bloc
 ## State transitions
 
 ```
-none ──Other ways / close call / add_alternatives──▶ open (2–4)
+none ──Alternatives / close call / add_alternatives──▶ open (2–4)
 open ──show──▶ open (another shown)
 open ──dismiss──▶ open (N−1) ──…──▶ none (one left)
 open ──keep──▶ none

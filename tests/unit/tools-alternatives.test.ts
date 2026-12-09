@@ -20,7 +20,7 @@ import type { Doc } from '../../src/engine/docs/types'
 const t = (name: string) => must([...alternativeTools, ...slideTools, ...deckTools, ...versionTools].find((x) => x.name === name), name)
 const slideOf = (tpl: TemplateId): Slide => starterSlide(must(STARTERS.find((x) => x.consulting.template === tpl), tpl), 'consulting')
 const table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
-/** The stand-in ways are other starters. The chart's speaker notes carry their figures, the maker's own, so they keep
+/** The stand-in alternatives are other starters. The chart's speaker notes carry their figures, the maker's own, so they keep
     to FR-013. */
 const chart: Slide = { ...slideOf('chart'), talk: [...new Set(numbersIn(JSON.stringify([table, number, cards])))].join(' ') }
 const cover: Slide = { template: 'cover', title: 'Acme', subtitle: 'Card for small firms' }
@@ -45,7 +45,7 @@ describe('add_alternatives on a deck', () => {
     expect(item.alts?.shown).toMatchObject({ id: 'a_1', axis: 'original', label: 'Chart' })
     expect(item.alts?.others[0].meta).toMatchObject({ id: 'a_2', axis: 'form', label: 'Table', by: 'Claude Code', trigger: 'agent', at: 1000, why: 'same figures, ranked' })
     expect(out.result).toMatchObject({ added: [{ id: 'a_2', label: 'Table' }], dropped: [], alternatives: { count: 2, shown: 'Chart' }, links: { edit: 'https://x/d/d_1' } })
-    expect(String(out.result.next)).toMatch(/2 ways/)
+    expect(String(out.result.next)).toMatch(/2 alternatives/)
     expect(out.events).toEqual([{ slideId: 's_a', what: 'updated', paths: ['alternatives'] }])
   })
   it('labels come from code: the template name, or "· fuller" / "Spare" for depth', async () => {
@@ -158,8 +158,8 @@ describe('reads and writes see the alternatives', () => {
   })
 })
 
-/* Doc targets (spec 003, Phase 3c): a run of adjacent blocks gets other ways; get_doc reads a group as its shown blocks. */
-describe('other ways for doc blocks', () => {
+/* Doc targets (spec 003, Phase 3c): a run of adjacent blocks gets alternatives; get_doc reads a group as its shown blocks. */
+describe('alternatives for doc blocks', () => {
   const FILE = ['---', 'title: Vendors', '---', '', '## Cost {#cost}', '', 'Northbeam costs 38 a year.', '', 'Cobalt costs 52 a year.', '', 'We pick Northbeam.', ''].join('\n')
   const table = { kind: 'table', body: { caption: 'Cost a year', table: { columns: [{ label: 'Vendor' }, { label: 'Cost' }], rows: [{ cells: ['Northbeam', '38'] }, { cells: ['Cobalt', '52'] }] } } }
   const docCtx = (doc: Doc) => ctxFor({ deck: null, file: { id: 'doc_1', name: 'Vendors', doc }, client: 'Claude Code' })
@@ -167,22 +167,22 @@ describe('other ways for doc blocks', () => {
   const idsOf = (d: Doc, ...texts: string[]) => texts.map((x) => must(identify(d).find((b) => b.block.type === 'paragraph' && b.block.text === x), x).id)
   const addTo = (doc: Doc, blockIds: string[], alternatives: unknown[]) => t('add_alternatives').run(docCtx(doc), { docId: 'doc_1', blockIds, request: 'show the costs another way', alternatives })
 
-  it('wraps adjacent blocks in a group with the new ways beside them; what the reader sees is unchanged', async () => {
+  it('wraps adjacent blocks in a group with the new alternatives beside them; what the reader sees is unchanged', async () => {
     const d = base(), out = await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'side by side', figure: table }])
     const next = must(out.file, 'file').doc
     expect(next.blocks.map((b) => b.type)).toEqual(['heading', 'alternatives', 'paragraph'])
     expect(identify(next).map((x) => x.block)).toEqual(identify(d).map((x) => x.block))
-    expect(out.result).toMatchObject({ added: [{ id: 'a_2', label: 'Table' }], dropped: [], groupId: 'ways', alternatives: { count: 2, shown: 'Paragraph' } })
+    expect(out.result).toMatchObject({ added: [{ id: 'a_2', label: 'Table' }], dropped: [], groupId: 'alts', alternatives: { count: 2, shown: 'Paragraph' } })
     const g = next.blocks[1]
     expect(g.type === 'alternatives' && g.others[0].meta).toMatchObject({ by: 'Claude Code', trigger: 'agent', keeps: { keeps: 'facts' } })
   })
 
-  it('get_doc reads a group as one line naming its ways, then the shown blocks, which the normal tools edit', async () => {
+  it('get_doc reads a group as one line naming its alternatives, then the shown blocks, which the normal tools edit', async () => {
     const d = base(), added = must((await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: table }])).file, 'file').doc
     const view = (await must(docTools.find((x) => x.name === 'get_doc'), 'get_doc').run(docCtx(added), { docId: 'doc_1' })).result
-    expect(view.markdown).toContain('<!-- {#ways} 2 ways: Paragraph (shown) · Table -->\n\nNorthbeam costs 38 a year.')
+    expect(view.markdown).toContain('<!-- {#alts} 2 alternatives: Paragraph (shown) · Table -->\n\nNorthbeam costs 38 a year.')
     expect(view.markdown).not.toMatch(/occam:alternatives|occam:table/)
-    expect((view.blocks as { group?: string }[]).map((b) => b.group ?? null)).toEqual([null, 'ways', 'ways', null])
+    expect((view.blocks as { group?: string }[]).map((b) => b.group ?? null)).toEqual([null, 'alts', 'alts', null])
     const w = await must(docTools.find((x) => x.name === 'write_doc_text'), 'write').run(docCtx(added), { docId: 'doc_1', blockId: idsOf(added, 'Cobalt costs 52 a year.')[0], markdown: 'Cobalt costs 52 a year, billed monthly.' })
     const g = must(w.file, 'file').doc.blocks[1]
     expect(g.type === 'alternatives' && [g.blocks.length, g.others.length]).toEqual([2, 1])
@@ -199,14 +199,14 @@ describe('other ways for doc blocks', () => {
     const d = base()
     await expect(addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'We pick Northbeam.'), [{ axis: 'form', why: 'w', figure: table }])).rejects.toMatchObject({ code: 'refused', message: expect.stringMatching(/adjacent/) })
     const g = must((await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: table }])).file, 'file').doc
-    await expect(addTo(g, idsOf(g, 'Cobalt costs 52 a year.', 'We pick Northbeam.'), [{ axis: 'depth', why: 'w', markdown: 'x' }])).rejects.toMatchObject({ code: 'refused', message: expect.stringMatching(/group ways/) })
+    await expect(addTo(g, idsOf(g, 'Cobalt costs 52 a year.', 'We pick Northbeam.'), [{ axis: 'depth', why: 'w', markdown: 'x' }])).rejects.toMatchObject({ code: 'refused', message: expect.stringMatching(/group alts/) })
     await expect(addTo(d, ['nope'], [{ axis: 'form', why: 'w', figure: table }])).rejects.toMatchObject({ code: 'not_found' })
   })
 
   it('adds to a group by its id; choose_alternative shows, keeps and dismisses', async () => {
     const d = base(), one = must((await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: table }])).file, 'file').doc
-    const two = must((await addTo(one, ['ways'], [{ axis: 'depth', depth: 'spare', why: 'w', markdown: 'Northbeam 38, Cobalt 52, a year.' }])).file, 'file').doc
-    const choose = (doc: Doc, input: Record<string, unknown>) => t('choose_alternative').run(docCtx(doc), { docId: 'doc_1', groupId: 'ways', request: 'use the table', ...input })
+    const two = must((await addTo(one, ['alts'], [{ axis: 'depth', depth: 'spare', why: 'w', markdown: 'Northbeam 38, Cobalt 52, a year.' }])).file, 'file').doc
+    const choose = (doc: Doc, input: Record<string, unknown>) => t('choose_alternative').run(docCtx(doc), { docId: 'doc_1', groupId: 'alts', request: 'use the table', ...input })
     const shown = await choose(two, { action: 'show', altId: 'a_2' })
     expect(shown.result.alternatives).toEqual({ count: 3, shown: 'Table' })
     const kept = await choose(must(shown.file, 'file').doc, { action: 'keep' })

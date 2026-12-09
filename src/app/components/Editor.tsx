@@ -34,7 +34,7 @@ import type { PageTables } from './TablePicker'
 
 export interface EditorProps {
   state: AppState; healthKnown: boolean; deck: Deck; chips: Pill[] | null
-  bar: Omit<BarProps, 'title' | 'hasSlides' | 'busy' | 'live' | 'view' | 'onView' | 'onVersions' | 'deckStyle' | 'onSource' | 'comments' | 'onEdit' | 'onOtherWays'> & { onAdd: () => void; onOtherWays: () => void }
+  bar: Omit<BarProps, 'title' | 'hasSlides' | 'busy' | 'live' | 'view' | 'onView' | 'onVersions' | 'deckStyle' | 'onSource' | 'comments' | 'onEdit' | 'onAlternatives'> & { onAdd: () => void; onAlternatives: () => void }
   onSend: (text: string, files?: Attached[]) => void; onClear: () => void; onSelect: (index: number) => void
   onMove: (id: string, to: number) => void; onTalk: (id: string, talk: string) => void; onRemove: (id: string) => void; onRestore: () => void
   /** Replaces the slide, checks and strip: the starter picker (a new deck, or Add slide). */
@@ -108,12 +108,13 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
   // Open comments per slide, for the strip's badges.
   const noted = Object.fromEntries(items.map((it) => [it.id, openComments(s.comments, it.id).length]))
 
-  // F presents; the arrows move through the deck. Typing in a field is left alone.
+  // F presents, E edits, C opens comments, A asks for alternatives; the arrows move through the deck. Typing in a field is left alone.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (stage || preview || s.editing || e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement || (e.target instanceof HTMLElement && e.target.isContentEditable)) return
       if (e.key === 'e' && items[current] && !lock) { e.preventDefault(); onEdit(items[current].id) }
       if (e.key === 'c' && items[current] && !lock && !editing) { e.preventDefault(); toggleComments() }
+      if (e.key === 'a' && items[current] && canHaveAlts(items[current].slide) && !lock && !editing && (s.live || !healthKnown)) { e.preventDefault(); bar.onAlternatives() }
       if (e.key === 'f') bar.onPresent()
       if (e.key === 'ArrowRight' && current < items.length - 1) onSelect(current + 1)
       if (e.key === 'ArrowLeft' && current > 0) onSelect(current - 1)
@@ -138,7 +139,7 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
         view={shown || null} onView={setView} deckStyle={s.style} onSource={() => setSource(true)}
         comments={items[current] && !editing ? { open: side === 'comments', count: openComments(s.comments, items[current].id).length, onToggle: toggleComments } : null}
         onEdit={items[current] && !editing && !stage ? () => onEdit(items[current].id) : null}
-        onOtherWays={cur && canHaveAlts(cur.slide) && !editing && !stage && !preview ? bar.onOtherWays : null}
+        onAlternatives={cur && canHaveAlts(cur.slide) && !editing && !stage && !preview ? bar.onAlternatives : null}
         onVersions={versions && (() => { if (side === 'versions') closeVersions(); else setSide('versions') })} onReview={() => setReviewing(true)} />
       <SourceDialog title="Deck source" text={source ? deckSource(s.style, items) : ''} open={source} onOpenChange={setSource} />
       <ScreenBody>
@@ -170,7 +171,7 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
                   <div data-tour="checks" className="min-w-0 flex-none"><Checks item={items[current]} /></div>
                   {cur?.alts && shownAlt && (
                     <AlternativesBar className="max-w-[min(100%,640px)]" at={positionOf(cur)} count={countOf(cur)} label={shownAlt.label} why={shownAlt.why}
-                      name={`Versions of slide ${current + 1}`} keys="↑↓ versions · ←→ slides" disabled={lock}
+                      name={`Alternatives to slide ${current + 1}`} keys="↑↓ alternatives · ←→ slides" disabled={lock}
                       onStep={(dir) => onAlts(cur.id, { kind: 'step', dir })} onKeep={() => onAlts(cur.id, { kind: 'keep' })}
                       onDismiss={() => onAlts(cur.id, { kind: 'dismiss', altId: cur.alts?.shown.id ?? '' })} />
                   )}

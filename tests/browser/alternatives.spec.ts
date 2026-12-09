@@ -1,4 +1,4 @@
-/* Other ways in the editor (spec 003, US1): a slide holding alternatives shows a grey chip and a small stack in the
+/* Alternatives in the editor (spec 003, US1): a slide holding alternatives shows a grey chip and a small stack in the
    strip, a dot rail on the stage and the pill under it; ↑ ↓ swap in place while ← → still move between slides; nothing
    shifts; Dismiss drops one; Keep settles it and records one "Kept: …" version; restoring the version before brings the
    alternatives back. Seeded through localStorage (the dev account), with no model calls. */
@@ -14,7 +14,11 @@ const of = (t: string): S => {
   if (!s) throw new Error(`no ${t} starter`)
   return s
 }
-const chart = { ...of('chart'), title: 'Revenue doubled in two years' }, table = { ...of('table'), title: 'Revenue by year, ranked' }, number = of('number')
+const table = { ...of('table'), title: 'Revenue by year, ranked' }, number = of('number')
+/* The stubbed writers answer with other starters. The chart's speaker notes carry their figures, the maker's own, so
+   they pass the alternatives' figures check (FR-013). */
+const figures = (v: unknown) => [...new Set((JSON.stringify(v).match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, '')))].join(' ')
+const chart = { ...of('chart'), title: 'Revenue doubled in two years', talk: figures([table, number]) }
 const meta = (id: string, axis: string, label: string, why: string) => ({ id, axis, label, why, by: 'Occam', trigger: 'asked', at: 1, warnings: [] })
 const plain = (id: string, slide: S) => ({ id, slide, status: 'ok', errors: [], warnings: [], checks: [] })
 const deck = { id: 'alt_ed', style: 'consulting', theme: 'ink', accent: null, current: 1, updated: 2000, history: [], working: [], messages: [],
@@ -38,7 +42,7 @@ const box = async (page: Page, sel: string) => (await page.locator(sel).first().
 
 test('step through alternatives in place, dismiss one and keep another; the strip keeps its numbering and nothing shifts', async ({ page }) => {
   await open(page)
-  const bar = page.getByRole('group', { name: 'Versions of slide 2' })
+  const bar = page.getByRole('group', { name: 'Alternatives to slide 2' })
   await expect(bar).toContainText('1 of 3')
   await expect(bar).toContainText('Chart')
   await expect(page.locator('[data-alt-chip]')).toHaveText('1/3')
@@ -89,10 +93,10 @@ test('step through alternatives in place, dismiss one and keep another; the stri
   await panel.getByRole('button', { name: /Dismissed: Table/ }).click()
   await page.getByRole('button', { name: 'Restore this version' }).click()
   await expect.poll(() => page.evaluate(() => window.__journey?.items[1]?.alts?.others.length)).toBe(1)
-  await expect(page.getByRole('group', { name: 'Versions of slide 2' })).toContainText('of 2')
+  await expect(page.getByRole('group', { name: 'Alternatives to slide 2' })).toContainText('of 2')
 })
 
-/* The Other ways button runs a turn: Jev and the model are stubbed here (the test server has no keys). */
+/* The Alternatives button runs a turn: Jev and the model are stubbed here (the test server has no keys). */
 async function models(page: Page, write: (prompt: string) => unknown) {
   await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, live: true } }))
   await page.route('**/api/jev', (r) => {
@@ -112,7 +116,7 @@ async function models(page: Page, write: (prompt: string) => unknown) {
 }
 const tool = (args: unknown) => ({ role: 'assistant', content: '', tool_calls: [{ id: `c_${Math.random()}`, type: 'function', function: { name: 'write_alternative', arguments: JSON.stringify(args) } }] })
 
-test('Other ways adds checked alternatives to the open slide; cover-like slides have no button', async ({ page }) => {
+test('Alternatives adds checked alternatives to the open slide; cover-like slides have no button', async ({ page }) => {
   const one = { ...deck, current: 1, items: deck.items.map((it) => ({ ...it, alts: undefined })) }
   await page.addInitScript((d) => {
     if (sessionStorage.getItem('seeded')) return
@@ -124,18 +128,25 @@ test('Other ways adds checked alternatives to the open slide; cover-like slides 
   await page.goto('/d/alt_ed')
   await expect.poll(() => page.evaluate(() => window.__journey?.items.length)).toBe(3)
   await page.locator('[data-strip-thumb]').nth(0).click()
-  await expect(page.getByRole('button', { name: 'Other ways' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Alternatives' })).toHaveCount(0)
   await page.locator('[data-strip-thumb]').nth(1).click()
-  await page.getByRole('button', { name: 'Other ways' }).click()
-  const bar = page.getByRole('group', { name: 'Versions of slide 2' })
+  // An icon in the bar's panel group, before Comments: no word, never pressed, its key in the tooltip (contracts/ui.md).
+  const button = page.getByRole('banner').getByRole('button', { name: 'Alternatives', exact: true })
+  await expect(button).toHaveText('')
+  await expect(button).not.toHaveAttribute('aria-pressed')
+  await expect(button).toHaveAttribute('title', 'Alternatives (A)')
+  const order = await page.getByRole('banner').getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? ''))
+  expect(order.indexOf('Alternatives')).toBe(order.indexOf('Comments') - 1)
+  await button.click()
+  const bar = page.getByRole('group', { name: 'Alternatives to slide 2' })
   await expect(bar).toContainText('1 of', { timeout: 20_000 })
   await expect(bar).toContainText('1 of 3')
   expect(await page.evaluate(() => window.__journey?.items[1]?.alts?.others.map((o) => o.meta.label))).toEqual(['Table', 'Number'])
   expect(await title(page)).toBe('Revenue doubled in two years')
-  await expect(page.getByRole('complementary', { name: 'Chat' })).toContainText('Slide 2 now has 3 ways to show it')
+  await expect(page.getByRole('complementary', { name: 'Chat' })).toContainText('Slide 2 now has 3 alternatives')
 })
 
-test('Other ways with nothing that passes says so and adds no marker', async ({ page }) => {
+test('the A key with nothing that passes says so and adds no marker', async ({ page }) => {
   const one = { ...deck, current: 1, items: deck.items.map((it) => ({ ...it, alts: undefined })) }
   await page.addInitScript((d) => {
     if (sessionStorage.getItem('seeded')) return
@@ -145,8 +156,8 @@ test('Other ways with nothing that passes says so and adds no marker', async ({ 
   await models(page, () => ({ role: 'assistant', content: 'no' }))
   await page.goto('/d/alt_ed')
   await expect.poll(() => page.evaluate(() => window.__journey?.items.length)).toBe(3)
-  await page.getByRole('button', { name: 'Other ways' }).click()
-  await expect(page.getByText('No other way fits this slide.').first()).toBeVisible({ timeout: 20_000 })
+  await page.keyboard.press('a')
+  await expect(page.getByText('No alternative fits this slide.').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('[data-alt-chip]')).toHaveCount(0)
-  await expect(page.getByRole('group', { name: 'Versions of slide 2' })).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Alternatives to slide 2' })).toHaveCount(0)
 })

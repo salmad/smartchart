@@ -36,7 +36,7 @@ async function run(c) {
     await page.evaluate(() => window.__journey.send("Show me other ways to show this slide."));
     return await page.evaluate((ms) => {
       const s = window.__journey, t = s.turns.at(-1) || {}, item = s.items[0];
-      const step = (t.trace || []).find((x) => x.step === "Other ways");
+      const step = (t.trace || []).find((x) => x.step === "Alternatives");
       return { ms, reply: t.reply ?? null, error: t.error || null, intent: t.pre?.intent ?? null, detail: step?.detail ?? null,
         original: item.alts ? null : item.slide, shown: item.alts?.shown ?? null, slide: item.slide,
         others: (item.alts?.others || []).map((o) => ({ meta: o.meta, slide: o.slide })) };
@@ -55,7 +55,7 @@ await Promise.all(Array.from({ length: WORKERS }, async () => {
 }));
 await browser.close();
 
-/* Scoring. Generated = added + dropped, read from the Other ways step's trace line. */
+/* Scoring. Generated = added + dropped, read from the Alternatives step's trace line. */
 const values = (v) => (typeof v === "string" ? [v] : typeof v === "number" ? [String(v)] : Array.isArray(v) ? v.flatMap(values) : v && typeof v === "object" ? Object.values(v).flatMap(values) : []);
 const nums = (s) => (s.match(/\d[\d.,]*\d|\d/g) || []).map((n) => n.replace(/,/g, ""));
 const names = (s) => s.match(/\b[A-Z][a-zA-Z&]{2,}(?:\s+[A-Z][a-zA-Z&]+)*/g) || [];
@@ -64,7 +64,7 @@ let generated = 0, added = 0, forms = 0, formsDiffer = 0, errors = 0;
 const invented = [], perCase = [];
 for (const c of cases) {
   const r = results[c.id];
-  if (!r || r.error || r.intent !== "other_ways") { errors++; perCase.push(`| ${c.id} | ${c.style} | ${r?.error || `intent ${r?.intent}`} | | |`); continue; }
+  if (!r || r.error || r.intent !== "alternatives") { errors++; perCase.push(`| ${c.id} | ${c.style} | ${r?.error || `intent ${r?.intent}`} | | |`); continue; }
   const m = /^(\d+) added/.exec(r.detail || ""), d = /(\d+) dropped/.exec(r.detail || "");
   const a = m ? Number(m[1]) : 0, dr = d ? Number(d[1]) : 0;
   generated += a + dr; added += a;

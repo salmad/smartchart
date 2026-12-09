@@ -7,7 +7,7 @@ const STYLES = () => [...document.querySelectorAll('link[rel="stylesheet"]')]
   .map((el) => `<link rel="stylesheet" href="${esc((el as HTMLLinkElement).href)}">`)
   .join('\n')
 
-/** The doc file as saved (front matter and occam blocks), with only the shown way of each group of other ways. */
+/** The doc file as saved (front matter and occam blocks), with only the shown alternative of each group of alternatives. */
 export function exportDocMarkdown(displayName: string, source: string) {
   downloadText(`${fileName(displayName)}.md`, selectShown(source), 'text/markdown;charset=utf-8')
 }

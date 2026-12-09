@@ -32,7 +32,7 @@ function syncSelection(view: EditorView) {
   // A cursor inside a figure belongs to the figure's own editor, not to this one.
   const at = s.anchorNode instanceof Element ? s.anchorNode : s.anchorNode.parentElement
   if (at?.closest('.doc-fig')) return
-  // A group of other ways the editor selected whole (for ↑ ↓) is not the DOM's to turn into a cursor: the DOM's
+  // A group of alternatives the editor selected whole (for ↑ ↓) is not the DOM's to turn into a cursor: the DOM's
   // selection then spans the group's words.
   const sel = view.state.selection
   if (sel instanceof NodeSelection && sel.node.type.name === 'alternatives') return
@@ -101,7 +101,7 @@ export const Behaviour = Extension.create<BehaviourOptions>({
         if (type === 'docSubtitle') return focusAfter(ed(), 'docSubtitle')
         // A heading, or a quote: the part after the cursor is a new paragraph under it.
         const inQuote = type === 'paragraph' && $from.node(-1)?.type.name === 'blockquote'
-        // Inside a group of other ways the flat list sees the group as one block: ProseMirror splits the quote there.
+        // Inside a group of alternatives the flat list sees the group as one block: ProseMirror splits the quote there.
         if (type !== 'sectionHead' && (!inQuote || $from.node(-2)?.type.name === 'alternatives')) return false
         // A selection is typed over: it goes first, then the split is where it started.
         if (!empty) ed().commands.deleteSelection()

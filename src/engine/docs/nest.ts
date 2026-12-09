@@ -6,7 +6,7 @@ import type { Block, ListBlock } from './types.js'
 export const flatBlocks = (blocks: Block[]): Block[] => blocks.flatMap((b) => (b.type === 'alternatives' ? b.blocks : [b]))
 
 /** The blocks with `fn` applied to every block outside a group and to every shown block inside one; a group keeps
-    its other ways. Objects `fn` leaves alone stay the same objects. */
+    its alternatives. Objects `fn` leaves alone stay the same objects. */
 export const mapBlocks = (blocks: Block[], fn: (b: Block) => Block): Block[] => blocks.map((b) => {
   if (b.type !== 'alternatives') return fn(b)
   const inner = b.blocks.map(fn)

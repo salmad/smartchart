@@ -1,6 +1,6 @@
 /* The doc as the editor's document (ProseMirror's JSON, written here without the library so it is tested in node):
    `doc: title subtitle block* section*`, a section being `sectionHead` and a `sectionBody` of blocks, as the read view
-   draws them. Text is marks over characters (markup.ts). A figure, code or raw block is one atom holding its Block; a group of other ways
+   draws them. Text is marks over characters (markup.ts). A figure, code or raw block is one atom holding its Block; a group of alternatives
    holds its shown blocks as nodes and its others in its attributes.
    fromProse is toProse's inverse; a block the editor did not change comes back as the very Block it started from, so
    opening a doc and saving it writes the same file. */
@@ -74,7 +74,7 @@ export function toNode(b: Block, key: () => string): ProseNode {
     case 'quote': return { type: 'blockquote', content: [para(b.text)] }
     case 'divider': return { type: 'horizontalRule' }
     case 'code': case 'figure': case 'raw': return { type: 'figure', attrs: { block: b, key: key() } }
-    // A group of other ways holds the shown way's blocks; the others ride in its attributes (spec 003).
+    // A group of alternatives holds the shown alternative's blocks; the others ride in its attributes (spec 003).
     case 'alternatives': return { type: 'alternatives', attrs: { id: b.id, shown: b.shown, others: b.others }, content: b.blocks.map((x) => toNode(x, key)) }
   }
 }

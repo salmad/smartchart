@@ -1,4 +1,4 @@
-# Feature Specification: Versions of a slide or doc block
+# Feature Specification: Alternatives to a slide or doc block
 
 **Feature Branch**: `003-alternatives`
 
@@ -47,7 +47,7 @@ temporary strip.
   date, and it says what it dropped.
 - Q: Should "Ask Occam to fix" in the doc checks give versions? → A: No. It fixes directly, with Undo. It gives
   versions only when the fix would rewrite the maker's own words.
-- Q: What is the action called? → A: **Other ways** (other ways to show it). The history panel keeps the word
+- Q: What is the action called? → A: **Alternatives**, everywhere: the app, the agents' tools and the code (owner, 2026-12-09, replacing "Alternatives"). The history panel keeps the word
   "Versions". The marker reads "1 of 3".
 - Q: Which way do versions run? → A: Vertically. ↑ ↓ (and the up and down arrows on the marker) step through a slide's
   or block's versions; ← → still move between slides. The deck strip shows a slide with versions as a small stack.
@@ -58,6 +58,10 @@ temporary strip.
   them. Every reader that is not the editor sees only the selected version.
 - Q: Where do a doc block's versions live? → A: In the doc's own text, as a marked section holding the versions, so
   history and live updates include them. Share links and the Markdown export show only the selected version.
+
+### Session 2026-12-09 (design review, owner)
+- Q: How does a maker ask for alternatives on a slide? → A: An icon button with the agent and Comments in the deck
+  bar, key A, not a labelled button beside Edit (contracts/ui.md, Entry points).
 
 ### Session 2026-12-09 (Phase 5, owner)
 - Q: Which model makes the before and after slides? → A: Claude Code on Sonnet, on the owner's subscription, through
@@ -80,7 +84,7 @@ temporary strip.
   allowed, but not in the data.
 - Q: What colour is the marker? → A: Quiet grey, not gold. The deck should look finished even while a choice is open.
 - Q: What are they called in code and tools? → A: **Alternatives** (round 4). "Versions" stays the word for page
-  history; the app shows Other ways and "k of N".
+  history; the app shows Alternatives and "k of N".
 - Q: Can the maker type into a doc block that has alternatives? → A: Yes, as on a slide: the shown alternative is
   ordinary blocks, and an edit changes only it (round 4). Storage holds the shown blocks as normal blocks inside a
   container that carries the others.
@@ -96,7 +100,7 @@ Slides are spare by design, so a single answer rarely surprises anyone. The surp
 made in different ways: the same figures as a chart, as one big number, or as a ranked table, and the same slide spare
 or fully dressed. The deck holds that choice in plain sight. Scrolling through as the maker, slide 2 says "1 of 3", and
 the maker switches between them in place, keeps one, or dismisses the ones that don't work. Occam still gives one
-strong default. Versions appear when the maker asks for other ways, or when Occam itself could not decide.
+strong default. Versions appear when the maker asks for alternatives, or when Occam itself could not decide.
 
 The goal is the wow in the room (owner, 2026-12-09). Versions are only a means. What counts is that the deck presented
 is better than what one try would have given, so success is measured on the deck as presented, not on how many
@@ -104,9 +108,9 @@ versions were made.
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Other ways to show a slide (Priority: P1)
+### User Story 1 - Alternatives to show a slide (Priority: P1)
 
-A founder's revenue slide is a line chart. They press **Other ways** on it. A few seconds later slide 2 shows a
+A founder's revenue slide is a line chart. They press **Alternatives** on it. A few seconds later slide 2 shows a
 "1 of 4" marker; the deck is still 1, 2, 3. Stepping through the marker shows the original, then the same figures as
 one big number with its trend, then as a ranked table, then the line chart with its growth marked and notes beside it.
 Each shows in place, at full size. They dismiss the table and keep the big number. The marker disappears and the deck
@@ -114,13 +118,13 @@ history shows one new version.
 
 **Why this priority**: This is the wow moment the feature exists for, and the deck is where the maker feels it.
 
-**Independent Test**: On any content slide, press Other ways, step through the versions in place, dismiss one, keep
+**Independent Test**: On any content slide, press Alternatives, step through the versions in place, dismiss one, keep
 another. Confirm the deck's slide count never changed, the kept version is the slide, and one history version was
 recorded.
 
 **Acceptance Scenarios**:
 
-1. **Given** a content slide in the editor, **When** the maker presses Other ways, **Then** within 30 seconds the slide
+1. **Given** a content slide in the editor, **When** the maker presses Alternatives, **Then** within 30 seconds the slide
    gains a "1 of N" marker. The current slide is version 1 and up to 3 new versions follow it, each labelled by what
    differs ("Big number", "Table", "Chart · fuller", "Spare").
 2. **Given** a slide with versions, **When** the maker steps up or down through them (the marker's arrows, or ↑ ↓), **Then**
@@ -130,7 +134,7 @@ recorded.
    go, the marker disappears, and history records one version labelled "Kept: <label>".
 4. **Given** a version shown, **When** the maker presses **Dismiss**, **Then** that version goes and the marker counts
    one fewer. When one version is left, the marker disappears and that version is the slide.
-5. **Given** a slide with versions, **When** the maker presses Other ways again, **Then** new versions join it, up to 4
+5. **Given** a slide with versions, **When** the maker presses Alternatives again, **Then** new versions join it, up to 4
    in all. Each one differs in form or depth from every version already there.
 6. **Given** a slide, **When** the maker types "show me other ways to show this" in the chat, **Then** the selected
    slide gains versions as above, and the chat reply is a single sentence.
@@ -139,9 +143,9 @@ recorded.
 
 ---
 
-### User Story 2 - Other ways to show a doc block (Priority: P1)
+### User Story 2 - Alternatives to show a doc block (Priority: P1)
 
-A maker's doc has a paragraph listing five vendors with prices. They choose **Other ways** from the block's handle.
+A maker's doc has a paragraph listing five vendors with prices. They choose **Alternatives** from the block's handle.
 The block gains a "1 of 4" marker in the margin. Stepping through shows the paragraph, the same facts as a table, as
 value cards, and as a tighter paragraph, each in place. They keep the table.
 
@@ -153,7 +157,7 @@ one. Confirm the rest of the page never moved except the block itself, and that 
 
 **Acceptance Scenarios**:
 
-1. **Given** a block in edit mode, **When** the maker picks Other ways from its handle, **Then** the block gains a
+1. **Given** a block in edit mode, **When** the maker picks Alternatives from its handle, **Then** the block gains a
    "1 of N" marker. Stepping through draws each version in the block's place.
 2. **Given** a version that changes form (for example a paragraph into a table), **Then** it keeps every word of the
    original, or names what it drops.
@@ -207,7 +211,7 @@ about 10–15% of new slides. Confirm the selected version is the top pick, and 
 
 ### User Story 5 - An agent adds versions over MCP (Priority: P2)
 
-Someone working in Claude Code asks their agent for a couple of other ways to show slide 4. The agent writes two
+Someone working in Claude Code asks their agent for a couple of alternatives to slide 4. The agent writes two
 versions and adds them. Occam checks each one. The maker, who has the deck open, sees slide 4 gain "1 of 3" live, and
 steps through them as in User Story 1. A doc block works the same way.
 
@@ -260,7 +264,7 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 - **Another request when 4 versions already exist.** It is refused with a reason (dismiss one first).
 - **A slide with versions is deleted, moved or duplicated.** All its versions go with it. A duplicate keeps only the
   selected version.
-- **Cover, section and agenda slides.** No Other ways on them, and versions never turn a content slide into one of
+- **Cover, section and agenda slides.** No Alternatives on them, and versions never turn a content slide into one of
   them.
 - **Undo after Keep or Dismiss.** It brings the versions back as they were.
 - **Version history.** Restoring an older page version restores the versions the page had then.
@@ -290,8 +294,8 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 - **FR-007**: Undo and page history MUST include versions: undoing Keep or Dismiss restores them, and restoring an old
   page version restores its versions.
 
-**Getting other ways**
-- **FR-008**: A maker who can edit MUST be able to ask for **Other ways** on any content slide (its toolbar or menu),
+**Getting alternatives**
+- **FR-008**: A maker who can edit MUST be able to ask for **Alternatives** on any content slide (its toolbar or menu),
   any doc block (its handle), or the selected slide or block (the chat, in their own words).
 - **FR-009**: An agent connected over MCP MUST be able to add 1 to 3 versions to one slide, or to one run of adjacent
   doc blocks, in one call. Agents reading a page MUST see each slide's or block's versions and which one is selected.
@@ -353,7 +357,7 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 
 ### Measurable Outcomes
 
-- **SC-001**: A maker gets other ways to show a slide or block in one action, and they appear within 30 seconds.
+- **SC-001**: A maker gets alternatives to a slide or block in one action, and they appear within 30 seconds.
 - **SC-002**: Scrolling the deck, the maker can tell which slides hold a choice without opening anything, and the deck
   keeps its slide count.
 - **SC-003**: At least 80% of the versions Occam generates pass their checks and are added. At least 90% of form
@@ -369,13 +373,13 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 - **SC-009**: Where a request's content calls for an option, agent-made slides use it in at least half of the runs that
   land on its template (the gallery uses an option wherever it fits). Slides failing their checks do not increase.
 - **SC-010**: Every proposal stored before the change is still reviewable as a version after it.
-- **SC-011** (the wow in the room): When makers ask for other ways, they keep a version other than the original on at
+- **SC-011** (the wow in the room): When makers ask for alternatives, they keep a version other than the original on at
   least 40% of those slides. In a blind side-by-side review of presented decks, decks whose makers used versions are
   preferred over the same decks made with one try.
 
 ## Assumptions
 
-- A request for other ways makes about three model calls plus one routing call. This cost is acceptable on demand, and
+- A request for alternatives makes about three model calls plus one routing call. This cost is acceptable on demand, and
   on close calls only.
 - Versions are a choice between whole slides or blocks. Mixing parts of two versions is out of scope.
 - Docs get versions on demand only in this release. There is no close-call routing for doc figures yet.

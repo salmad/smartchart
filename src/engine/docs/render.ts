@@ -66,7 +66,7 @@ export function docHTML(doc: Doc): string {
   const theme = doc.theme ?? DEFAULT_THEME, tree = outlineTree(doc)
   const list = tocList(tree)
   let body = '', open = false
-  // A group of other ways draws its shown blocks in place, each with the id it would have outside the group.
+  // A group of alternatives draws its shown blocks in place, each with the id it would have outside the group.
   for (const { id, block: b } of identify({ ...doc, blocks: flatBlocks(doc.blocks) })) {
     if (b.type === 'heading' && b.level === 2) { body += `${open ? '</div></section>' : ''}${sectionOpen(b.id, b.text)}`; open = true; continue }
     body += blockHTML(b, theme, id)

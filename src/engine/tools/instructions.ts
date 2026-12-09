@@ -9,4 +9,4 @@ Start from list_decks, list_docs or list_tables (or create_deck, create_doc, cre
 
 Always: pass the user's own words as request on every write. Use the ids from the last result, never positions. If the request is unclear, ask before writing. Remove or replace anything only when the user asked. Pages nest: parent on create, move_page to move. Text is Markdown; every tool that takes it says the exact rules.
 
-Changed: propose_block is gone; use add_alternatives to offer other ways to show a block.`;
+Changed: propose_block is gone; use add_alternatives to offer alternatives to a block.`;

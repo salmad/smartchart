@@ -1,6 +1,6 @@
-/* Alternatives: other ways to show one slide (spec 003). A slide holds 1 to 4; the selected one is the slide itself
+/* Alternatives: other forms or depths of one slide (spec 003). A slide holds 1 to 4; the selected one is the slide itself
    (`holder.slide`), so every reader that is not the editor sees only it. `alts` carries the selected one's label and
-   the others. The app says "Other ways" and "k of N"; "versions" stays the word for page history.
+   the others. The app and the tools say "alternatives" and "k of N"; "versions" stays the word for page history.
    Pure and framework-free: the editor, the in-app agent and the MCP tools all go through these ops. */
 import { close, numbersIn } from "./agent/checks.js";
 import { flatBlocks } from "./docs/nest.js";
@@ -59,7 +59,7 @@ export function add(h: Holder, candidates: Candidate[], who: Who): { holder: Hol
   const refused: { candidate: Candidate; reason: string }[] = [];
   if (!canHaveAlts(h.slide)) {
     const name = TEMPLATE_NAME[h.slide.template].toLowerCase();
-    return { holder: h, added: [], refused: candidates.map((candidate) => ({ candidate, reason: `a ${name} slide has no other ways` })) };
+    return { holder: h, added: [], refused: candidates.map((candidate) => ({ candidate, reason: `a ${name} slide has no alternatives` })) };
   }
   const original: Meta = h.alts?.shown ?? { id: "a_1", axis: "original", label: labelFor("original", h.slide.template), why: "the slide as it was", by: "You", trigger: who.trigger, at: who.at, warnings: [] };
   const others = [...(h.alts?.others ?? [])];
@@ -70,7 +70,7 @@ export function add(h: Holder, candidates: Candidate[], who: Who): { holder: Hol
     const at = slideHash(c.slide);
     if (!canHaveAlts(c.slide)) refused.push({ candidate: c, reason: `an alternative is never a ${TEMPLATE_NAME[c.slide.template].toLowerCase()} slide` });
     else if (seen.has(at)) refused.push({ candidate: c, reason: "same as one already there" });
-    else if (others.length + 1 >= MAX_ALTS) refused.push({ candidate: c, reason: `already ${MAX_ALTS} ways to show this slide; dismiss one first` });
+    else if (others.length + 1 >= MAX_ALTS) refused.push({ candidate: c, reason: `already ${MAX_ALTS} alternatives for this slide; dismiss one first` });
     else {
       const meta: Meta = { id: `a_${next++}`, axis: c.axis, label: labelFor(c.axis, c.slide.template, c.depth), why: cut(c.why.trim(), WHY_MAX), by: who.by, trigger: who.trigger, at: who.at, warnings: c.warnings ?? [] };
       others.push({ meta, slide: c.slide });
@@ -115,7 +115,7 @@ export function dismiss<H extends Holder>(h: H, altId: string): H {
   return dismiss(moved, altId);
 }
 
-/* Docs: a group's shown way is ordinary blocks in the doc; the others are Markdown, as the file writes them
+/* Docs: a group's shown alternative is ordinary blocks in the doc; the others are Markdown, as the file writes them
    (contracts/doc-format.md). Each op is one edit of the doc, so Undo reverses it. */
 
 /** Blocks as the doc file writes them, without the front matter. */
@@ -131,7 +131,7 @@ function atGroup(doc: Doc, groupId: string, f: (g: AlternativesBlock, doc: Doc) 
   return next ? { ...doc, blocks: [...doc.blocks.slice(0, i), ...next, ...doc.blocks.slice(i + 1)] } : doc;
 }
 
-/** The group showing that way: the shown blocks join the others as Markdown, the chosen Markdown becomes blocks (a
+/** The group showing that alternative: the shown blocks join the others as Markdown, the chosen Markdown becomes blocks (a
     figure keeps its id; a missing one is given against the doc). */
 function showIn(g: AlternativesBlock, doc: Doc, altId: string): AlternativesBlock | null {
   const i = g.others.findIndex((o) => o.meta.id === altId);
@@ -151,15 +151,15 @@ function giveIdsAgainst(rest: Block[], fresh: Block[]): Block[] {
   return giveIds([...rest, ...cleared]).slice(rest.length);
 }
 
-/** Every way's meta in the order they were made, as on slides. */
+/** Every alternative's meta in the order they were made, as on slides. */
 const docList = (g: AlternativesBlock): Meta[] => [g.shown, ...g.others.map((o) => o.meta)].sort((a, b) => num(a.id) - num(b.id));
 
 export const docShow = (doc: Doc, groupId: string, altId: string): Doc => atGroup(doc, groupId, (g, d) => { const n = showIn(g, d, altId); return n && [n]; });
 
-/** The shown blocks stay where they are; the markers and the other ways go. */
+/** The shown blocks stay where they are; the markers and the alternatives go. */
 export const docKeep = (doc: Doc, groupId: string): Doc => atGroup(doc, groupId, (g) => g.blocks);
 
-/** Removes that way. The shown one: the next is shown first (the previous at the end). One left: the group goes. */
+/** Removes that alternative. The shown one: the next is shown first (the previous at the end). One left: the group goes. */
 export const docDismiss = (doc: Doc, groupId: string, altId: string): Doc => atGroup(doc, groupId, (g, d) => {
   let at: AlternativesBlock = g;
   if (g.shown.id === altId) {
@@ -198,8 +198,8 @@ const WORD = /\b[a-z0-9']+\b/gi, QUOTE = /"([^"]+)"/g, NAME = /\b[A-Z][a-z]{2,}\
 const wordsOf = (text: string) => plain(text).toLowerCase().match(WORD)?.filter((w) => !STOP.has(w)) ?? [];
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** What a doc way keeps of the original's words: all of them, every fact (numbers, names, quoted words) with some
-    words cut, or the facts it drops. `next` is the way's Markdown (a figure's JSON counts as its words). */
+/** What a doc alternative keeps of the original's words: all of them, every fact (numbers, names, quoted words) with some
+    words cut, or the facts it drops. `next` is the alternative's Markdown (a figure's JSON counts as its words). */
 export function keepCheck(original: string, next: string): Keeps {
   const origWords = wordsOf(original), nextWords = new Set(wordsOf(next));
   const cut = [...new Set(origWords.filter((w) => !nextWords.has(w)))];
@@ -233,25 +233,25 @@ function figuresOf(v: unknown, path = ""): Found[] {
   return [];
 }
 
-/** FR-013: figures and links a slide way shows that the original does not, as "path: figure". In words, a whole number
+/** FR-013: figures and links a slide alternative shows that the original does not, as "path: figure". In words, a whole number
     up to 10 is a count or an ordinal ("Step 2", "8 tools" for "eight") and is let through; in the data it is a claim.
     A total or share that code recomputes from the original's figures in the same table or chart passes
     (derived-figures.ts). */
-export function newFigures(original: Slide, way: Slide): string[] {
-  // The original's speaker notes are the maker's own figures; a way's are not shown, so they are not read.
-  const was = figuresOf(original), { talk: _talk, ...shown } = way;
+export function newFigures(original: Slide, alt: Slide): string[] {
+  // The original's speaker notes are the maker's own figures; an alternative's are not shown, so they are not read.
+  const was = figuresOf(original), { talk: _talk, ...shown } = alt;
   const nums = was.flatMap((f) => (f.n === undefined ? [] : [Math.abs(f.n)])), links = new Set(was.flatMap((f) => (f.link ? [f.link] : [])));
-  const on = (n: number) => nums.some((h) => close(h, n)), worked = recomputed(way, on);
+  const on = (n: number) => nums.some((h) => close(h, n)), worked = recomputed(alt, on);
   return figuresOf(shown).filter((f) => (f.link !== undefined ? !links.has(f.link)
     : f.n !== undefined && !(f.words && Number.isInteger(f.n) && f.n >= 0 && f.n <= 10) && !on(Math.abs(f.n)) && !worked.has(f.path)))
     .map((f) => `${f.path}: ${f.link ?? f.n}`);
 }
 
-/* Making doc ways (spec 003, research R5): a way's form is text or a figure kind; its label is set here. */
+/* Making doc alternatives (spec 003, research R5): an alternative's form is text or a figure kind; its label is set here. */
 
 /** Text (paragraphs, lists, quotes) or one figure kind. */
 export type DocForm = "prose" | FigureKind;
-/** A new doc way before it is added: its Markdown as the file writes it, and what it keeps of the original's words. */
+/** A new doc alternative before it is added: its Markdown as the file writes it, and what it keeps of the original's words. */
 export interface DocCandidate { axis: "form" | "depth"; depth?: "spare"; form: DocForm; why: string; markdown: string; keeps: Keeps; warnings?: string[] }
 
 const PROSE_NAME: Partial<Record<Block["type"], string>> = { paragraph: "Paragraph", bullets: "List", numbered: "Numbered list", quote: "Quote" };
@@ -260,7 +260,7 @@ const KIND_NAME = (k: FigureKind) => (k === "callout" ? "Callout" : TEMPLATE_NAM
 /** The form a run of blocks is: one figure's kind, else text. */
 export const formOf = (blocks: readonly Block[]): DocForm => (blocks.length === 1 && blocks[0].type === "figure" ? blocks[0].kind : "prose");
 
-/** A doc way's label: the figure kind's name, or what its text is ("Paragraph", "List"); "Spare" for a spare way. */
+/** A doc alternative's label: the figure kind's name, or what its text is ("Paragraph", "List"); "Spare" for a spare alternative. */
 function docLabel(blocks: readonly Block[], axis: Axis = "form", depth?: "spare"): string {
   if (axis === "depth" && depth === "spare") return "Spare";
   const first = blocks[0];
@@ -273,8 +273,8 @@ export function factText(blocks: readonly Block[]): string {
   return blocks.map((b) => (b.type === "figure" ? values(b.body).join(" ") : b.type === "bullets" || b.type === "numbered" ? b.items.join("\n") : "text" in b ? b.text : "")).join("\n\n");
 }
 
-/** Adds doc ways to a run of top-level blocks (`from`..`to`, inclusive), making the group on first use, or to the
-    group at `from`. Refuses a repeat of a way already there and any past 4 in all. `groupId` names a new group. */
+/** Adds doc alternatives to a run of top-level blocks (`from`..`to`, inclusive), making the group on first use, or to the
+    group at `from`. Refuses a repeat of an alternative already there and any past 4 in all. `groupId` names a new group. */
 export function docAdd(doc: Doc, at: { from: number; to: number; groupId: string }, candidates: DocCandidate[], who: Who):
   { doc: Doc; groupId: string; added: Meta[]; refused: { candidate: DocCandidate; reason: string }[] } {
   const first = doc.blocks[at.from], existing = first?.type === "alternatives" ? first : null;
@@ -286,7 +286,7 @@ export function docAdd(doc: Doc, at: { from: number; to: number; groupId: string
   const added: Meta[] = [], refused: { candidate: DocCandidate; reason: string }[] = [];
   for (const c of candidates) {
     if (seen.has(c.markdown)) refused.push({ candidate: c, reason: "same as one already there" });
-    else if (others.length + 1 >= MAX_ALTS) refused.push({ candidate: c, reason: `already ${MAX_ALTS} ways to show this; dismiss one first` });
+    else if (others.length + 1 >= MAX_ALTS) refused.push({ candidate: c, reason: `already ${MAX_ALTS} alternatives here; dismiss one first` });
     else {
       const meta: Meta = { id: `a_${next++}`, axis: c.axis, label: docLabel(parseBody(c.markdown).doc.blocks, c.axis, c.depth), why: cut(c.why.trim(), WHY_MAX),
         by: who.by, trigger: who.trigger, at: who.at, keeps: c.keeps, warnings: c.warnings ?? [] };

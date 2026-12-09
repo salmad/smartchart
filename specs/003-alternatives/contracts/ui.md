@@ -10,15 +10,15 @@ The look is in the mock (https://claude.ai/artifact/GUr9tz5oSF3DgqtcyQmNV8). It 
   - "k of N" in mono
   - a divider
   - the label (ink) and the why line (ink-2)
-  - the keys hint "↑↓ versions · ←→ slides" (ink-3)
+  - the keys hint "↑↓ alternatives · ←→ slides" (ink-3)
   - **Dismiss** (ghost) and **Keep** (primary)
 - **Placement:** on decks it sits under the stage, in space that is already reserved, so nothing shifts. On docs it
   floats at the bottom centre of the viewport.
 - **Visibility:** editors only, and only while the selected slide or focused block has alternatives.
 - **States:**
   - buttons follow shadcn hover, pressed, focus-visible and disabled
-  - while Other ways is generating, Keep and Dismiss are disabled and the label reads "Finding other ways…"
-- **Accessibility:** `role="group"`, aria-label "Versions of slide N", icon buttons labelled.
+  - while Alternatives is generating, Keep and Dismiss are disabled and the label reads "Finding alternatives…"
+- **Accessibility:** `role="group"`, aria-label "Alternatives to slide N", icon buttons labelled.
 
 ## The marker
 
@@ -35,13 +35,17 @@ The look is in the mock (https://claude.ai/artifact/GUr9tz5oSF3DgqtcyQmNV8). It 
 - ← → stay for slides.
 - They are not active while typing in an editable field.
 
-## Other ways (entry points)
+## Alternatives (entry points)
 
-- **Slides:** the stage toolbar, beside Edit (E) and Comment (C). It is hidden on cover, section and agenda slides, and
-  disabled while a turn runs.
+- **Slides:** an icon button in the deck bar's panel group, after the agent and before Comments: the same `Toggle`
+  part as Comments (32px, ghost, ink-3, hover panel), but an action, so never pressed. Its icon is a stack of cards
+  (lucide `GalleryVerticalEnd`), echoing the strip tile's stack. Label and tooltip "Alternatives (A)"; the A key runs
+  it on the open slide. It is hidden on cover, section and agenda slides and while editing, and disabled while a turn
+  runs or the models are offline. (Owner, 2026-12-09: the earlier outlined, labelled button beside Edit was the
+  heaviest control in the bar for the least-used action.)
 - **Docs:** the block handle menu.
-- **Chat:** the intent `other_ways` from the maker's own words. The reply is one sentence.
-- **Failure:** if no candidate passes, a toast reads "No other way fits this slide." No marker appears.
+- **Chat:** the intent `alternatives` from the maker's own words. The reply is one sentence.
+- **Failure:** if no candidate passes, a toast reads "No alternative fits this slide." No marker appears.
 
 ## Readers
 

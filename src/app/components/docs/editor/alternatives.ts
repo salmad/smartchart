@@ -1,7 +1,7 @@
-/* A group of other ways in the doc editor (spec 003, contracts/doc-format.md): a container whose content is the shown
-   way's blocks, ordinary and editable, and whose attributes are the shown meta and the others. Switching, Keep and
+/* A group of alternatives in the doc editor (spec 003, contracts/doc-format.md): a container whose content is the shown
+   alternative's blocks, ordinary and editable, and whose attributes are the shown meta and the others. Switching, Keep and
    Dismiss run the engine's pure doc ops and replace the group in one transaction, so Undo reverses each. A group whose
-   shown words were all deleted counts as Dismiss: the next way is shown. */
+   shown words were all deleted counts as Dismiss: the next alternative is shown. */
 import { Extension, Node, type Editor } from '@tiptap/core'
 import { Fragment, Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, type EditorState, type Transaction } from '@tiptap/pm/state'
@@ -15,21 +15,21 @@ import { entries } from './structure'
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     alternatives: {
-      /** Shows that way in the group's place. */
+      /** Shows that alternative in the group's place. */
       showAlternative: (groupId: string, altId: string) => ReturnType
-      /** The previous (-1) or next (1) way, in the order they were made; stays put at either end. */
+      /** The previous (-1) or next (1) alternative, in the order they were made; stays put at either end. */
       stepAlternative: (groupId: string, dir: -1 | 1) => ReturnType
-      /** The shown blocks stay; the other ways go. */
+      /** The shown blocks stay; the alternatives go. */
       keepAlternatives: (groupId: string) => ReturnType
-      /** Removes that way; the shown one is replaced by the next. One left: the group goes. */
+      /** Removes that alternative; the shown one is replaced by the next. One left: the group goes. */
       dismissAlternative: (groupId: string, altId: string) => ReturnType
     }
   }
 }
 
 const num = (id: string) => Number(id.slice(2)) || 0
-/** Every way's meta in the order they were made, as "k of N" counts them. */
-const waysOf = (shown: Meta, others: readonly DocAlt[]): Meta[] => [shown, ...others.map((o) => o.meta)].sort((a, b) => num(a.id) - num(b.id))
+/** Every alternative's meta in the order they were made, as "k of N" counts them. */
+const alternativesOf = (shown: Meta, others: readonly DocAlt[]): Meta[] => [shown, ...others.map((o) => o.meta)].sort((a, b) => num(a.id) - num(b.id))
 
 /** The group with this id, and where it is. */
 function findGroup(doc: PMNode, groupId: string): { pos: number; node: PMNode } | null {
@@ -63,7 +63,7 @@ const emptied = (n: PMNode) => n.childCount === 1 && n.firstChild?.type.name ===
 
 export const Alternatives = Node.create({
   name: 'alternatives', group: 'block', defining: true, isolating: true,
-  // The shown way: any block but a section heading or another group (groups do not nest).
+  // The shown alternative: any block but a section heading or another group (groups do not nest).
   content: '(paragraph | heading | bulletList | orderedList | blockquote | horizontalRule | figure)+',
 
   addAttributes: () => ({
@@ -84,13 +84,13 @@ export const Alternatives = Node.create({
       content.className = 'doc-alts-body'
       dom.append(chip, content)
       const draw = (n: PMNode) => {
-        const ways = waysOf(n.attrs.shown as Meta, n.attrs.others as DocAlt[]), k = ways.findIndex((m) => m.id === (n.attrs.shown as Meta).id) + 1
-        chip.textContent = `${k}/${ways.length}`
-        chip.setAttribute('aria-label', `Way ${k} of ${ways.length}: ${(n.attrs.shown as Meta).label}. Select to switch with the arrow keys.`)
+        const alts = alternativesOf(n.attrs.shown as Meta, n.attrs.others as DocAlt[]), k = alts.findIndex((m) => m.id === (n.attrs.shown as Meta).id) + 1
+        chip.textContent = `${k}/${alts.length}`
+        chip.setAttribute('aria-label', `Alternative ${k} of ${alts.length}: ${(n.attrs.shown as Meta).label}. Select to switch with the arrow keys.`)
         dom.dataset.alts = String(n.attrs.id)
       }
       draw(node)
-      // The chip selects the whole group: ↑ ↓ then switch ways, as on a slide.
+      // The chip selects the whole group: ↑ ↓ then switch alternatives, as on a slide.
       chip.addEventListener('mousedown', (e) => {
         e.preventDefault()
         const pos = typeof getPos === 'function' ? getPos() : undefined
@@ -113,10 +113,10 @@ export const Alternatives = Node.create({
       stepAlternative: (groupId, dir) => ({ state, tr, dispatch }) => {
         const at = findGroup(state.doc, groupId)
         if (!at) return false
-        const ways = waysOf(at.node.attrs.shown as Meta, at.node.attrs.others as DocAlt[]), k = ways.findIndex((m) => m.id === (at.node.attrs.shown as Meta).id) + dir
-        if (k < 0 || k >= ways.length) return false
+        const alts = alternativesOf(at.node.attrs.shown as Meta, at.node.attrs.others as DocAlt[]), k = alts.findIndex((m) => m.id === (at.node.attrs.shown as Meta).id) + dir
+        if (k < 0 || k >= alts.length) return false
         if (!dispatch) return true
-        return replaceGroup(state, tr, groupId, showOp(groupId, ways[k].id))
+        return replaceGroup(state, tr, groupId, showOp(groupId, alts[k].id))
       },
       keepAlternatives: (groupId) => ({ state, tr, dispatch }) => {
         const at = findGroup(state.doc, groupId)
@@ -130,7 +130,7 @@ export const Alternatives = Node.create({
 
   addProseMirrorPlugins() {
     return [new Plugin({
-      // Deleting every shown word counts as Dismiss of the shown way, in the same Undo step as the delete.
+      // Deleting every shown word counts as Dismiss of the shown alternative, in the same Undo step as the delete.
       appendTransaction: (trs, _old, state) => {
         if (!trs.some((t) => t.docChanged)) return null
         const groups: string[] = []
@@ -147,7 +147,7 @@ export const Alternatives = Node.create({
   },
 })
 
-/** ↑ ↓ on a selected group switch its ways. Its own extension, ahead of the gap cursor, which would otherwise take ↓
+/** ↑ ↓ on a selected group switch its alternatives. Its own extension, ahead of the gap cursor, which would otherwise take ↓
     past a group that ends its section; the node keeps its default place in the schema. */
 export const AlternativeKeys = Extension.create({
   name: 'alternativeKeys', priority: 1000,
@@ -162,24 +162,24 @@ export const AlternativeKeys = Extension.create({
   },
 })
 
-/** The group the selection is in or on, for the bar: its id, ways, the shown one, and whether the group itself is
+/** The group the selection is in or on, for the bar: its id, alts, the shown one, and whether the group itself is
     selected (↑ ↓ switch then). Null outside every group. */
-export function groupAt(editor: Editor): { id: string; ways: Meta[]; shown: Meta; selected: boolean } | null {
+export function groupAt(editor: Editor): { id: string; alts: Meta[]; shown: Meta; selected: boolean } | null {
   const s = editor.state.selection
   const selected = s instanceof NodeSelection && s.node.type.name === 'alternatives'
   const node = selected ? s.node
     : (() => { const $f = s.$from; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'alternatives') return $f.node(d); return null })()
   if (!node) return null
   const shown = node.attrs.shown as Meta
-  return { id: String(node.attrs.id), ways: waysOf(shown, node.attrs.others as DocAlt[]), shown, selected }
+  return { id: String(node.attrs.id), alts: alternativesOf(shown, node.attrs.others as DocAlt[]), shown, selected }
 }
 
-/* Other ways from the block handle (spec 003, T049a): what the block is, for otherDocWays, and the ways it made, put in
+/* Alternatives from the block handle (spec 003, T049a): what the block is, for makeDocAlternatives, and the alternatives it made, put in
    as a group around that block (or added to its group) in one transaction, so Undo takes them back. */
 
-/** The block at that entry as Other ways reads it: its blocks as shown, the forms already among its ways, whether a
-    spare way is there. Null where there are none to make: a heading, a divider, text the file keeps as written. */
-export function waysSource(editor: Editor, index: number): { node: PMNode; blocks: Block[]; have: DocForm[]; spare: boolean } | null {
+/** The block at that entry as Alternatives reads it: its blocks as shown, the forms already among its alternatives, whether a
+    spare alternative is there. Null where there are none to make: a heading, a divider, text the file keeps as written. */
+export function alternativesSource(editor: Editor, index: number): { node: PMNode; blocks: Block[]; have: DocForm[]; spare: boolean } | null {
   const list = entries(editor.state.doc), e = list[index]
   if (!e || e.head) return null
   const blocks = fromProse(editor.state.doc.toJSON() as ProseNode).blocks
@@ -193,16 +193,16 @@ export function waysSource(editor: Editor, index: number): { node: PMNode; block
   return { node: e.node, blocks: [b], have: [formOf([b])], spare: false }
 }
 
-/** Puts the ways beside the block that was `node`, selected so the bar shows them. 'gone' when that block changed
-    meanwhile, 'none' when every way was refused; null when added. */
-export function addWaysAt(editor: Editor, node: PMNode, candidates: DocCandidate[]): 'gone' | 'none' | null {
+/** Puts the alternatives beside the block that was `node`, selected so the bar shows them. 'gone' when that block changed
+    meanwhile, 'none' when every alternative was refused; null when added. */
+export function addAlternativesAt(editor: Editor, node: PMNode, candidates: DocCandidate[]): 'gone' | 'none' | null {
   const { state } = editor, list = entries(state.doc), index = list.findIndex((e) => e.node === node)
   if (index < 0) return 'gone'
   const blocks = fromProse(state.doc.toJSON() as ProseNode).blocks
   if (blocks.length !== list.length) return 'gone'
   const taken = new Set([...blocks, ...flatBlocks(blocks)].flatMap((b) => (b.type === 'alternatives' || b.type === 'heading' || b.type === 'figure' ? [b.id] : [])))
-  let groupId = 'ways'
-  for (let n = 2; taken.has(groupId); n++) groupId = `ways-${n}`
+  let groupId = 'alts'
+  for (let n = 2; taken.has(groupId); n++) groupId = `alts-${n}`
   const r = docAdd(asDoc(blocks), { from: index, to: index, groupId }, candidates, { by: 'Occam', trigger: 'asked', at: Date.now() })
   if (!r.added.length) return 'none'
   const at = list[index].pos, made = PMNode.fromJSON(state.schema, toNode(r.doc.blocks[index], () => `alt-${++fresh}`))

@@ -16,7 +16,7 @@ import { shorten, targets } from "./shorten.js";
 import { softChecks } from "./soft.js";
 import type { Series, Slide, Style, TemplateId, Theme } from "../types.js";
 import { add, countOf, labelFor, listOf, MAX_ALTS, type Alts, type Candidate } from "../alternatives.js";
-import { otherWays } from "./alternatives.js";
+import { makeAlternatives } from "./alternatives.js";
 
 /** `alts`: the slide's other alternatives (src/engine/alternatives.ts); a write changes the shown one only. */
 export interface AgentSlide { id: string; slide: Slide | null; pending?: boolean; issues: string[]; warnings: string[]; checks?: Check[]; alts?: Alts }
@@ -29,8 +29,8 @@ export interface TurnResult { reply: string; pre: Pre; written: string[]; modelC
 /** A close call on the turn's one new slide (spec 003, US4): the caller runs `run` after the reply and adds what it
     returns beside the slide, as `trigger: "close_call"`, if the slide is still as written. */
 export interface CloseCall { slideId: string; template: TemplateId; p: number; run: () => Promise<Candidate[]> }
-/** The reply when Other ways finds nothing that passes (spec 003); the app shows it as a toast too. */
-export const NO_OTHER_WAY = "No other way fits this slide.";
+/** The reply when Alternatives finds nothing that passes (spec 003); the app shows it as a toast too. */
+export const NO_ALTERNATIVE = "No alternative fits this slide.";
 
 export interface TurnArgs {
   text: string; deck: AgentDeck; history: ChatMessage[]; working: Set<string>; selection: Selection
@@ -42,8 +42,8 @@ export interface TurnArgs {
   ask?: string; brief?: string
   /** Slides the user saved by hand since the last turn; the deck state names them. */
   edited?: string[]
-  /** What the turn is, when the maker said it with a button rather than in words (Other ways on the toolbar). */
-  intent?: "other_ways"
+  /** What the turn is, when the maker said it with a button rather than in words (Alternatives on the toolbar). */
+  intent?: "alternatives"
 }
 
 /* Tool arguments come from the model's JSON; each tool reads the fields it needs. */
@@ -132,24 +132,24 @@ export async function runTurn({ text, deck, history, working, selection, edited 
     return { ...next, shortened: [...Object.keys(cut.set), ...(next.shortened || [])] };
   }
 
-  /** Other ways for one slide: generated, checked and added beside it; the reply is one sentence. */
+  /** Alternatives for one slide: generated, checked and added beside it; the reply is one sentence. */
   async function alternativesFor(item: AgentSlide & { slide: Slide }): Promise<string> {
     const n = visible().indexOf(item) + 1;
-    if (countOf(item) >= MAX_ALTS) return `Slide ${n} already has ${MAX_ALTS} ways to show it; dismiss one to make room.`;
+    if (countOf(item) >= MAX_ALTS) return `Slide ${n} already has ${MAX_ALTS} alternatives; dismiss one to make room.`;
     const t0 = performance.now(), titles = visible().map((s, i) => `${i + 1}. [${s.slide.template}] ${headline(s.slide)}`).join("\n");
     const have = [item.slide, ...(item.alts?.others.map((o) => o.slide) ?? [])];
     const depths = [item.alts?.shown, ...(item.alts?.others.map((o) => o.meta) ?? [])].filter((m) => m?.axis === "depth").map((m) => (m?.label === "Spare" ? "spare" : "fuller") as "spare" | "fuller");
-    const r = await otherWays({ slide: item.slide, style, have, depths, titles, jev, agentStep,
+    const r = await makeAlternatives({ slide: item.slide, style, have, depths, titles, jev, agentStep,
       measure: measuredAt(item) });
     trail.modelCalls += r.modelCalls;
-    log({ step: "Other ways", model: "GLM Flash", ms: Math.round(performance.now() - t0), detail: `${r.candidates.length} added · odds ${Object.entries(r.probabilities ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, p]) => `${t} ${p.toFixed(2)}`).join(", ")}${r.dropped.length ? ` · ${r.dropped.length} dropped: ${r.dropped.map((d) => d.why).join("; ")}` : ""}` });
+    log({ step: "Alternatives", model: "GLM Flash", ms: Math.round(performance.now() - t0), detail: `${r.candidates.length} added · odds ${Object.entries(r.probabilities ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, p]) => `${t} ${p.toFixed(2)}`).join(", ")}${r.dropped.length ? ` · ${r.dropped.length} dropped: ${r.dropped.map((d) => d.why).join("; ")}` : ""}` });
     const out = add(item, r.candidates, { by: "Occam", trigger: "asked", at: Date.now() });
-    if (!out.added.length) return NO_OTHER_WAY;
+    if (!out.added.length) return NO_ALTERNATIVE;
     item.alts = out.holder.alts;
     written.add(item.id);
     onChange?.(deck, item.id);
     const names = out.added.map((m) => m.label).join(", ");
-    return `Slide ${n} now has ${countOf(item)} ways to show it (${listOf(item)[0]?.label ?? labelFor("original", item.slide.template)}, ${names}): step through them with ↑ ↓ and keep the one that works.`;
+    return `Slide ${n} now has ${countOf(item)} alternatives (${listOf(item)[0]?.label ?? labelFor("original", item.slide.template)}, ${names}): step through them with ↑ ↓ and keep the one that works.`;
   }
 
   const tools: Record<string, (args: ToolArgs, pre?: Pre) => Promise<ToolOut>> = {
@@ -263,9 +263,9 @@ export async function runTurn({ text, deck, history, working, selection, edited 
   const routed = await preStep({ text: brief, deck, selection, jev });
   const pre: Pre = intent ? { ...routed, intent, p: 1 } : routed;
   turnPre = pre;
-  // Other ways (spec 003): code makes the alternatives for the selected slide; the reply is one sentence.
+  // Alternatives (spec 003): code makes the alternatives for the selected slide; the reply is one sentence.
   const chosen = visible().find((s) => s.id === selection?.slideId);
-  if (pre.intent === "other_ways" && isSure(pre, deck) && chosen) {
+  if (pre.intent === "alternatives" && isSure(pre, deck) && chosen) {
     log({ step: "Pre", model: "Jev", ms: pre.ms, detail: `${pre.intent} · p ${pre.p.toFixed(2)}` });
     const reply = await alternativesFor(chosen);
     history.push({ role: "assistant", content: reply });
@@ -313,7 +313,7 @@ export async function runTurn({ text, deck, history, working, selection, edited 
     const [id, near] = fresh.length === 1 && pre.intent !== "several_slides" ? fresh[0] : [];
     const item = find(id), slide = item?.slide;
     if (!id || !near || !item || !slide) return {};
-    return { closeCall: { slideId: id, ...near, run: async () => (await otherWays({ slide, style, have: [slide], forms: [near.template], jev, agentStep,
+    return { closeCall: { slideId: id, ...near, run: async () => (await makeAlternatives({ slide, style, have: [slide], forms: [near.template], jev, agentStep,
       measure: measuredAt(item) })).candidates } };
   }
 }

@@ -1,7 +1,7 @@
 /* The doc tools: list, create, read, change and check a doc. Blocks are addressed by blockId (see docs/ops.ts); every write
    returns the doc's blocks again, because a text block's id changes when its words do. Edits are pure functions of the doc:
    the service saves what they return. */
-import { waysLine } from "./doc-alternatives.js";
+import { alternativesLine } from "./doc-alternatives.js";
 import { checkDoc, figureSuggestions } from "../docs/checks.js";
 import { readabilityChecks } from "../docs/readability.js";
 import type { LinkedBody } from "../linked.js";
@@ -50,8 +50,8 @@ function docView(ctx: ToolContext, file: DocFile, rev: number): Record<string, u
   return { docId: file.id, title: doc.title, ...(doc.subtitle !== undefined ? { subtitle: doc.subtitle } : {}), theme, ...(accent ? { accent } : {}), rev,
     links: { edit: ctx.links?.edit ?? "" }, ...(editing ? { presence: { editing } } : {}),
     outline: outlineOf(doc),
-    // A group of other ways reads as its shown blocks, after a line naming its ways; the others stay out (spec 003).
-    blocks: blocksOf(doc), markdown: serializeDoc({ ...doc, blocks: doc.blocks.flatMap((b) => (b.type === "alternatives" ? [{ type: "raw" as const, text: waysLine(b) }, ...b.blocks] : [b])) }) };
+    // A group of alternatives reads as its shown blocks, after a line naming its alternatives; the others stay out (spec 003).
+    blocks: blocksOf(doc), markdown: serializeDoc({ ...doc, blocks: doc.blocks.flatMap((b) => (b.type === "alternatives" ? [{ type: "raw" as const, text: alternativesLine(b) }, ...b.blocks] : [b])) }) };
 }
 
 const fileOf = (ctx: ToolContext): DocFile => { if (!ctx.file) throw new ToolError("bad_input", "No doc.", "Pass docId."); return ctx.file; };

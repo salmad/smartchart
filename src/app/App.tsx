@@ -44,7 +44,7 @@ import { keptDeck, openDeckFromServer, openKeptDeck } from './open-kept-deck'
 import { findDeck } from './remote'
 import { recheckInIdle, recheckShown } from './recheck'
 import { canHaveAlts, listOf, positionOf } from '@/engine/alternatives'
-import { NO_OTHER_WAY } from '@/engine/agent/agent'
+import { NO_ALTERNATIVE } from '@/engine/agent/agent'
 import { toast } from 'sonner'
 import { useWorkspace } from './components/sidebar/useWorkspace'
 import { useRowActions } from './components/sidebar/useRowActions'
@@ -348,7 +348,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
 
   // A close call's runner-up that arrived while another turn ran: added once that turn ends, into its save.
   const parked = useRef<(() => boolean) | null>(null)
-  const send = useCallback(async (text: string, files: Attached[] = [], intent?: 'other_ways') => {
+  const send = useCallback(async (text: string, files: Attached[] = [], intent?: 'alternatives') => {
     const r = await sendTurn(text, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }, files, intent)
     // The save after the turn is the agent's: its version carries the turn and the request in the user's words.
     const meta: SaveMeta | null = r.turn ? { by: 'agent', turn: r.turn, label: text.trim().slice(0, 300) || 'Files' } : null
@@ -387,11 +387,11 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const bar = {
     onStyle: (style: Style) => { if (!locked(app.getState())) setStyle(style) },
     onPresent: present,
-    // Other ways (spec 003): a turn like any other, so it locks the deck and shows its progress in the chat.
-    onOtherWays: () => {
+    // Alternatives (spec 003): a turn like any other, so it locks the deck and shows its progress in the chat.
+    onAlternatives: () => {
       const st = app.getState(), it = st.items[st.current]
       if (locked(st) || !st.live || !it || !canHaveAlts(it.slide)) return
-      void send(`Other ways to show slide ${st.current + 1}`, [], 'other_ways').then((r) => { if (r.reply === NO_OTHER_WAY) toast(NO_OTHER_WAY) })
+      void send(`Alternatives to slide ${st.current + 1}`, [], 'alternatives').then((r) => { if (r.reply === NO_ALTERNATIVE) toast(NO_ALTERNATIVE) })
     },
     onAdd: () => { if (!locked(app.getState()) && app.getState().items.length) app.dispatch({ type: 'set', patch: { view: 'add' } }) },
     decksOpen, onToggleDecks: toggleDecks, chatOpen, onToggleChat: toggleChat,

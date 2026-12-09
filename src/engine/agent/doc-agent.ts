@@ -17,7 +17,7 @@ const MAX = 12
 
 export interface DocTurnArgs {
   text: string; docId: string; history: ChatMessage[]; runTool(name: string, input: Record<string, unknown>): Promise<Record<string, unknown>>
-  /** 'fix': a fix asked for from the Checks panel, written directly (other ways for the writer's own words). */
+  /** 'fix': a fix asked for from the Checks panel, written directly (alternatives for the writer's own words). */
   mode?: 'edit' | 'fix'
 }
 export interface DocTurnResult { reply: string; modelCalls: number; toolCalls: number; ms: number }

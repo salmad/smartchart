@@ -22,8 +22,8 @@ export type Block =
   | { type: 'figure'; kind: FigureKind; id: string; body: FigureBody }
   /** A component block that did not parse: kept verbatim, so a typo never loses content. */
   | { type: 'raw'; text: string }
-  /** Other ways to show a run of blocks (spec 003): `blocks` is the shown way, ordinary and editable; `others` are the
-      other ways as Markdown, as the file writes them. Groups do not nest. */
+  /** Alternatives to show a run of blocks (spec 003): `blocks` is the shown alternative, ordinary and editable; `others` are the
+      alternatives as Markdown, as the file writes them. Groups do not nest. */
   | { type: 'alternatives'; id: string; shown: Meta; blocks: Block[]; others: DocAlt[] }
 export type FigureBlock = Extract<Block, { type: 'figure' }>
 export interface DocAlt { meta: Meta; markdown: string }

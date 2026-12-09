@@ -20,7 +20,7 @@ test('the open doc id goes only to tools that take a docId', async () => {
   ])
 })
 
-test('a fix turn (from the Checks panel) writes directly with the normal tools, and may add other ways (FR-020)', async () => {
+test('a fix turn (from the Checks panel) writes directly with the normal tools, and may add alternatives (FR-020)', async () => {
   const llm = await import('../../src/engine/agent/llm')
   steps.push(
     { role: 'assistant', content: '', tool_calls: [

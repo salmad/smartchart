@@ -1,8 +1,8 @@
 ---
-description: "Tasks for Versions of a slide or doc block (Other ways)"
+description: "Tasks for Alternatives to a slide or doc block"
 ---
 
-# Tasks: Versions of a slide or doc block ("Other ways")
+# Tasks: Alternatives to a slide or doc block
 
 **Input**: `specs/003-alternatives/` — [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),
 [data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md)
@@ -18,17 +18,17 @@ blocks, US3 the room sees one slide, US4 close calls, US5 MCP, US6 richer defaul
 **Format**: `- [ ] T### [P?] [US?] Description with file path`. [P] = different files and no dependency on an
 unfinished task.
 
-**Naming**: the app says **Other ways** and "k of N"; code and tools say **alternatives** (`alts`). "Versions" stays page
+**Naming**: the app, the tools and the code all say **alternatives** (`alts` in code) and "k of N". "Versions" stays page
 history.
 
 ---
 
 ## Phase 1: Engine and slides on demand (US1, US3) — MVP
 
-**Goal**: a maker presses Other ways on a content slide, steps through up to 4 alternatives in place with ↑ ↓, keeps or
+**Goal**: a maker presses Alternatives on a content slide, steps through up to 4 alternatives in place with ↑ ↓, keeps or
 dismisses them; present, share and PDF show only the selected one.
 
-**Independent test**: quickstart §1 and §2. On any content slide: Other ways → marker "1 of N" → ↓ ↑ → Dismiss → Keep →
+**Independent test**: quickstart §1 and §2. On any content slide: Alternatives → marker "1 of N" → ↓ ↑ → Dismiss → Keep →
 one "Kept: <label>" version; deck count unchanged; present and share link show the selected alternative with no `alts`
 in the response.
 
@@ -86,35 +86,35 @@ in the response.
   the alternatives back (FR-007)
 - [X] T015 [US1] Create src/app/components/AlternativesBar.tsx per contracts/ui.md: shadcn `Button`s, raise colour pill
   with line-2 ring (same parts as the strip's Undo toast, no copied class strings), `role="group"`, aria-labels,
-  generating state "Finding other ways…" with Keep and Dismiss disabled. No inline styles
+  generating state "Finding alternatives…" with Keep and Dismiss disabled. No inline styles
 - [X] T016 [US1] Add the grey chip and stacked edges to src/app/components/Strip.tsx (Tile.tsx is the gallery's starter tile) (chip click steps
   down), and the decorative dot rail to src/app/components/Stage.tsx, in already-reserved space
 - [X] T017 [US1] Wire state in src/app/components/Editor.tsx (and src/app/useAppState.ts if state lives there): ↑ ↓
   call `show`; Keep / Dismiss call `keep` / `dismiss` and save with history label "Kept: <label>"; `show` folds into
   the next autosave. Make T013 and T014 pass
 
-### 1d. Generating other ways: toolbar and chat (US1)
+### 1d. Generating alternatives: toolbar and chat (US1)
 
-- [X] T018 [P] [US1] Write failing tests in tests/unit/agent-alternatives.test.ts for `otherWays()` with stubbed Jev,
+- [X] T018 [P] [US1] Write failing tests in tests/unit/agent-alternatives.test.ts for `makeAlternatives()` with stubbed Jev,
   `agentStep` and `measure`: form candidates come from runner-up templates with p ≥ 0.15, excluding templates already
   present and cover / section / agenda, at most 2; one depth candidate (fuller, or spare when already full); every
   candidate runs `checkWrite` strict plus at most 2 shorten rounds; failures and hash duplicates are dropped with
   reasons; labels come from `labelFor`, the model writes only `why` (data-model.md `Meta.label`, `Meta.why`); model
   calls run in parallel, measuring one at a time; all fail → empty result with reasons
-- [X] T019 [US1] Implement `otherWays()` in src/engine/agent/alternatives.ts (research.md R5), reusing template cards,
+- [X] T019 [US1] Implement `makeAlternatives()` in src/engine/agent/alternatives.ts (research.md R5), reusing template cards,
   `exampleFor`, `CAPABILITIES` (src/engine/slides/capabilities.ts), `checkWrite` (src/engine/agent/write.ts) and the
   shorten loop. Prompt: same message, every figure kept, nothing invented (FR-013). Make T018 pass
-- [X] T020 [P] [US1] Write failing tests in tests/unit/pre.test.ts and tests/unit/agent.test.ts: intent `other_ways` is
-  classified from "show me other ways to show this"; the turn calls `otherWays` on the selected slide, adds results via
+- [X] T020 [P] [US1] Write failing tests in tests/unit/pre.test.ts and tests/unit/agent.test.ts: intent `alternatives` is
+  classified from "show me other ways to show this"; the turn calls `makeAlternatives` on the selected slide, adds results via
   `add` with `trigger: 'asked'`, and the reply is one sentence; no candidate → reply says no other way fits and no
   `alts` are added
-- [X] T021 [US1] Add intent `other_ways` to src/engine/agent/pre.ts and handle it in src/engine/agent/agent.ts. Make
+- [X] T021 [US1] Add intent `alternatives` to src/engine/agent/pre.ts and handle it in src/engine/agent/agent.ts. Make
   T020 pass
-- [X] T022 [US1] Add the **Other ways** button to the stage toolbar beside Edit and Comment (src/app/components/Stage.tsx
+- [X] T022 [US1] Add the **Alternatives** button to the stage toolbar beside Edit and Comment (src/app/components/Stage.tsx
   or its toolbar part): hidden on cover / section / agenda, disabled while a turn runs, shows the generating state,
   toast "No other way fits this slide." on empty result. Extend tests/browser/alternatives.spec.ts with a stubbed
   model route to cover it (test first)
-- [X] T023 (Build, unit 2324 passed, browser 355 passed; 3 roadmap-gantt/settings-menu failures also fail without this work. Lint: 12 problems, all in files this phase did not touch, same count before. Real-model check run on 2026-12-09 signed in on localhost: it found that Jev is near one-hot on the slide's own template, so form runner-ups now come from asking Jev over the templates not already there; drafts that fail checks go back to their writer once; each depth is made once; Other ways skips the re-check and nudge. Routing: 'as a table' stays change_template 0.99, open asks go to other_ways 0.94-0.97.) [US1] Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser`; then quickstart §1–§2 by hand
+- [X] T023 (Build, unit 2324 passed, browser 355 passed; 3 roadmap-gantt/settings-menu failures also fail without this work. Lint: 12 problems, all in files this phase did not touch, same count before. Real-model check run on 2026-12-09 signed in on localhost: it found that Jev is near one-hot on the slide's own template, so form runner-ups now come from asking Jev over the templates not already there; drafts that fail checks go back to their writer once; each depth is made once; Alternatives skips the re-check and nudge. Routing: 'as a table' stays change_template 0.99, open asks go to alternatives 0.94-0.97.) [US1] Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser`; then quickstart §1–§2 by hand
   with real models, and render each alternative type (big number, table, fuller chart, spare) at full size in both
   styles and both themes (`/src/dev/review.html?only=<i>&full=1`); log findings in docs/temp/apple-bar-review.md.
   **Stop for review.**
@@ -140,7 +140,7 @@ when asked, choose alternatives.
   `dropped` with the check's message; label set by code; the selected slide never changes; refusals as `ToolError`
   with a fix for >4 in all, cover / section / agenda, a missing target, all dropped; result shape per
   contracts/mcp-tools.md
-- [X] T027 (Scope `page` with the contract's full input; doc targets are refused until Phase 3. Adds an optional `depth: fuller | spare` so a spare one is labelled "Spare". Issues drop a candidate, failed rule checks travel as warnings, as in `otherWays()`. Candidates go through `guardedWrite`, now shared with create_slide and change_template.) [US5] Implement `add_alternatives` (deck part) in src/engine/tools/alternatives.ts, `trigger: 'agent'`,
+- [X] T027 (Scope `page` with the contract's full input; doc targets are refused until Phase 3. Adds an optional `depth: fuller | spare` so a spare one is labelled "Spare". Issues drop a candidate, failed rule checks travel as warnings, as in `makeAlternatives()`. Candidates go through `guardedWrite`, now shared with create_slide and change_template.) [US5] Implement `add_alternatives` (deck part) in src/engine/tools/alternatives.ts, `trigger: 'agent'`,
   `by` = client name (data-model.md `Meta.by`, `Meta.trigger`). Register it in src/engine/tools/index.ts. Make T026
   pass
 - [X] T028 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `choose_alternative` on decks:
@@ -205,12 +205,12 @@ suggestions are gone, with stored proposals carried over.
   inside change only the shown blocks; switching is one Undo step
 - [X] T045 (Registered in editor/index.ts; the node is in the `block` group, so the schema needs no edit. Its content names every block but another group, so groups cannot nest. A group whose shown words are all deleted is dismissed in the same Undo step (appendTransaction). behaviour.ts: Enter in a quote inside a group is ProseMirror's, and syncSelection leaves a selected group alone.) [US2] Create src/app/components/docs/editor/alternatives.ts and register it in editor/index.ts and
   editor/schema.ts. Make T044 pass
-- [X] T046 (Share link and Markdown export are covered by the unit tests of T042; "Other ways from the block handle" moves to T049, which makes doc alternatives.) [P] [US2] Write failing Playwright tests in tests/browser/doc-alternatives.spec.ts (seeded doc, stubbed
+- [X] T046 (Share link and Markdown export are covered by the unit tests of T042; "Alternatives from the block handle" moves to T049, which makes doc alternatives.) [P] [US2] Write failing Playwright tests in tests/browser/doc-alternatives.spec.ts (seeded doc, stubbed
   model): grey "k/N" margin chip and hairline ring; the same `AlternativesBar` floats bottom centre; ↑ ↓ swap in place
-  with the rest of the page not moving; Keep and Dismiss as on slides; Other ways from the block handle; Download →
+  with the rest of the page not moving; Keep and Dismiss as on slides; Alternatives from the block handle; Download →
   Markdown and share link show only the shown blocks
 - [X] T047 (Decided: while typing, ↑ ↓ move the cursor; a press on the chip selects the group, and ↑ ↓ then switch ways, as on a slide. The bar floats at the window's foot, centred over the page. The chip is in the right margin from 1180px; below, the margin can be 32px, so it sits inside the group's top right.) [US2] Show the chip and ring, reuse `AlternativesBar` unchanged, wire ↑ ↓ for the focused block and add
-  Other ways to src/app/components/docs/BlockHandle.tsx, in src/app/components/docs/DocEditing.tsx and DocScreen.tsx.
+  Alternatives to src/app/components/docs/BlockHandle.tsx, in src/app/components/docs/DocEditing.tsx and DocScreen.tsx.
   Make T046 pass
 
 ### 3c. Generating doc alternatives and "Ask Occam to fix"
@@ -218,13 +218,13 @@ suggestions are gone, with stored proposals carried over.
 - [X] T048 [P] [US2] Extend tests/unit/agent-alternatives.test.ts with doc mode: form switches prose ↔ figure kinds;
   spare keeps every figure, name and date and lists what it drops (FR-014); candidates validated with the doc checks
   and `keepCheck`
-  (otherDocWays tests: forms over the kinds not there, the router asked over those alone, text as a form from a figure, a way that drops a figure sent back once then dropped, doc-check failures dropped with the reason.)
-- [X] T049 [US2] Add doc mode to `otherWays()` in src/engine/agent/alternatives.ts. Make T048 pass
-  (`otherDocWays()` beside `otherWays()`: Jev picks forms (≥0.15, ≤2), plus one spare way; the model writes markdown or a figure body (its card from src/engine/docs/card.ts, moved out of the tools); code checks it with the doc parser and validateDoc, and `keepCheck` over `factText` (figures' values, never their field names). `docAdd`, `docLabel`, `formOf` and `factText` in src/engine/alternatives.ts.)
-- [X] T049a [US2] Add **Other ways** to src/app/components/docs/BlockHandle.tsx (moved from T047), running doc-mode
-  `otherWays()` on the block and adding the group; a Playwright test in tests/browser/doc-alternatives.spec.ts with a
+  (makeDocAlternatives tests: forms over the kinds not there, the router asked over those alone, text as a form from a figure, a way that drops a figure sent back once then dropped, doc-check failures dropped with the reason.)
+- [X] T049 [US2] Add doc mode to `makeAlternatives()` in src/engine/agent/alternatives.ts. Make T048 pass
+  (`makeDocAlternatives()` beside `makeAlternatives()`: Jev picks forms (≥0.15, ≤2), plus one spare way; the model writes markdown or a figure body (its card from src/engine/docs/card.ts, moved out of the tools); code checks it with the doc parser and validateDoc, and `keepCheck` over `factText` (figures' values, never their field names). `docAdd`, `docLabel`, `formOf` and `factText` in src/engine/alternatives.ts.)
+- [X] T049a [US2] Add **Alternatives** to src/app/components/docs/BlockHandle.tsx (moved from T047), running doc-mode
+  `makeAlternatives()` on the block and adding the group; a Playwright test in tests/browser/doc-alternatives.spec.ts with a
   stubbed model
-  (Other ways in the block handle's menu (not on headings or dividers), via useOtherWays: otherDocWays, then `addWaysAt` wraps the block (or adds to its group) in one transaction, selected. The bar shows 'Finding other ways…' meanwhile. ↑ ↓ moved into a high-priority AlternativeKeys extension: the gap cursor took ↓ past a group that ends its section.)
+  (Alternatives in the block handle's menu (not on headings or dividers), via useDocAlternatives: makeDocAlternatives, then `addAlternativesAt` wraps the block (or adds to its group) in one transaction, selected. The bar shows 'Finding alternatives…' meanwhile. ↑ ↓ moved into a high-priority AlternativeKeys extension: the gap cursor took ↓ past a group that ends its section.)
 - [X] T049b [US2] A doc viewer reads only the shown way, as a deck viewer does: `selectShown` on the docs API's text and
   version blobs for the viewer role in api/_lib/docs.ts, with a test in tests/unit/api-workspaces.test.ts
   (The doc's text through `selectShown`, and groups' others emptied in version blobs, when the caller's role is viewer.)
@@ -234,7 +234,7 @@ suggestions are gone, with stored proposals carried over.
   (Doc targets in tools-alternatives.test.ts; group ops pinned in docs-ops.test.ts.)
 - [X] T051 [US5] Implement the doc parts in src/engine/tools/alternatives.ts and the `get_doc` line in
   src/engine/tools/docs.ts. Make T050 pass
-  (Doc parts in src/engine/tools/doc-alternatives.ts. `identify()` and the block ops now see a group's shown blocks: after a block in a group lands inside it, after the group's id after it; move and delete take a group's id; the only shown block moves only with its group. Deep maps (links, recalculate) and the checks read shown blocks. get_doc's markdown leaves the other ways out and marks a group `<!-- {#id} N ways: … -->` (the id added on purpose, contract updated); its block rows carry `group`.)
+  (Doc parts in src/engine/tools/doc-alternatives.ts. `identify()` and the block ops now see a group's shown blocks: after a block in a group lands inside it, after the group's id after it; move and delete take a group's id; the only shown block moves only with its group. Deep maps (links, recalculate) and the checks read shown blocks. get_doc's markdown leaves the alternatives out and marks a group `<!-- {#id} N ways: … -->` (the id added on purpose, contract updated); its block rows carry `group`.)
 - [X] T052 [P] [US2] Write failing tests in tests/unit/doc-agent.test.ts: mode `fix` gets the normal write tools plus
   `add_alternatives`; the prompt says to write directly and use alternatives only when the fix rewrites the maker's own
   words (FR-020); `PROPOSE_ONLY` / `PROPOSE_TOOLS` are gone
@@ -261,7 +261,7 @@ suggestions are gone, with stored proposals carried over.
   doc-suggestions-flag.spec.ts) and tests/agent-harness/doc-suggestions.ts
   (Also gone: src/app/features.ts and its test (the flag was its only content), the env example line, the checks panel's Suggestions list, and the harness README section. The checks-only state (`badgeFor`, `countText`, running checkDoc) moved into useDocChecks.ts.)
 - [X] T057 [US5] Remove `propose_block`: update tests/unit/tools-registry.test.ts snapshot on purpose; replace the line
-  in src/engine/tools/guide-text.ts with "propose_block is gone; use add_alternatives to offer other ways to show a
+  in src/engine/tools/guide-text.ts with "propose_block is gone; use add_alternatives to offer alternatives to a
   block" and add the same to the change notes the guide carries (FR-021)
   (The exact sentence is in the MCP server instructions as "Changed: …", which every client sees; the doc guide's alternatives line says "(propose_block is gone)", since the whole sentence put the guide over its 1,250-token budget.)
 - [X] T058 Run all automated checks; quickstart §3 and §6 (script on a copy of the database). Leave the `proposals`
@@ -284,7 +284,7 @@ the reply.
   and saved as an ordinary save; not when the maker named the template, one template clearly wins, or the turn made
   several slides; at most once per turn; Undo still undoes the turn's slide
 - [x] T060 [US4] Add `CLOSE_DELTA` beside `P_ACT` in src/engine/agent/pre.ts and the background runner-up in
-  src/engine/agent/agent.ts (via `otherWays` with the given probabilities). Replace line 54 of
+  src/engine/agent/agent.ts (via `makeAlternatives` with the given probabilities). Replace line 54 of
   src/engine/agent/agent-prompt.ts. Make T059 pass
 - [x] T061 [P] [US4] Write failing tests in tests/unit/tools-core.test.ts (or the `suggest_template` test) that the
   result carries `close: {template, p}` within Δ; add the deck guide line in src/engine/tools/guide-text.ts; implement
@@ -372,7 +372,7 @@ the reply.
   shortening and repair; why the shortening fails is not yet known. Form ways in another template 37/37. SC-008 not met on 2 of 66: summary → Chart took a
   margin series from the chart template's example; cards-value → Chart drew 30–40% as 35. Two more derive figures
   (totals, ✗/✓ counts) for the owner to rule on. SC-001 met: p90 13 s, none over 30 s. Doc ways not measured.
-  Follow-up: `newFigures` in src/engine/alternatives.ts now checks slide ways in otherWays and in MCP
+  Follow-up: `newFigures` in src/engine/alternatives.ts now checks slide ways in makeAlternatives and in MCP
   add_alternatives. Tests are in tests/unit/alternatives.test.ts, agent-alternatives.test.ts and
   tools-alternatives.test.ts. Replayed on this run, it catches both inventions and the chart-mix totals, and flags
   nothing else. Shortening fixed in shorten.ts: the text is marked as data, and the model aims a tenth under the
@@ -384,9 +384,15 @@ the reply.
   (2026-12-09. Analyze: no critical findings; every FR and SC maps to a task; T069 lacked its precondition, now added.
   Architecture: no high or medium findings. Fixed: `settleGroups` deleted with its test, since the editor turns an
   emptied group into Dismiss itself; nine exports used only in their own file un-exported. Left as written: the
-  duplicate `editLink` and `state`/`docState` helpers, the two `OtherWays` type names, and the shared repair loop in
+  duplicate `editLink` and `state`/`docState` helpers, the two `MadeAlternatives` type names, and the shared repair loop in
   agent/alternatives.ts (all cosmetic). `runOf` and `freeGroupId` stay exported while scripts/carry-proposals.ts exists;
   un-export them when it goes.)
+- [X] T070 [US1] Make the slide's Alternatives entry an icon button in the deck bar's panel group (contracts/ui.md,
+  Entry points): `Toggle` without a pressed state in src/app/components/Toggle.tsx, used in
+  src/app/components/Bar.tsx; the A key in src/app/components/Editor.tsx. Test first in
+  tests/browser/alternatives.spec.ts.
+  (2026-12-09. Test written first and failing; now passes, with the A key covered by the nothing-passes test. Measured
+  in the app at 1440×900: 32×32, after the agent and before Comments, no pressed state, tooltip "Alternatives (A)".)
 - [ ] T069 Drop the `docs.proposals` column in the deploy after Phase 3 is live (migration in api/_lib/db.ts)
   Precondition: `npm run db:carry-proposals` has run against production. Then replace the `add column proposals`
   line with `drop column if exists proposals`, and delete scripts/carry-proposals.ts with its test. (Open: the branch
@@ -400,7 +406,7 @@ the reply.
 - **1b (US3)** and **1c (US1 UI)** can run side by side after 1a; **1d** needs 1c's state wiring (T017) for the button.
 - **Phase 2** needs Phase 1. **Phase 3** needs Phase 1 (engine ops, `AlternativesBar`) and Phase 2 for the MCP doc
   parts (T050–T051, T057).
-- **Phase 4** needs `otherWays()` (T019). **Phase 5** is independent of 2–4 but runs last so its harness run sees the
+- **Phase 4** needs `makeAlternatives()` (T019). **Phase 5** is independent of 2–4 but runs last so its harness run sees the
   final prompt.
 - Inside each pair, the test task comes first and must fail before its implementation starts.
 

@@ -73,7 +73,7 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
       const m = ID.test(id) ? await db.getDocMeta(user.id, id) : null
       if (!m) return NO_DOC()
       const blobs = await db.docBlobs(user.id, id, hashes)
-      // A viewer reads a version's groups as they were shown, never the other ways beside them (spec 003).
+      // A viewer reads a version's groups as they were shown, never the alternatives beside them (spec 003).
       return Response.json(m.role === 'viewer' ? blobs.map((x) => (x.block.type === 'alternatives' ? { ...x, block: { ...x.block, others: [] } } : x)) : blobs)
     }
     if (request.method === 'GET' && id && q.get('comments') !== null) {
@@ -115,7 +115,7 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
     if (request.method === 'GET') {
       const d = id && ID.test(id) ? await db.getDoc(user.id, id) : null
       if (!d) return NO_DOC()
-      // A viewer gets each group's shown way only; the choice is the editors' (spec 003).
+      // A viewer gets each group's shown alternative only; the choice is the editors' (spec 003).
       const viewer = d.text.includes('occam:alternatives') && (await db.getDocMeta(user.id, d.id))?.role === 'viewer'
       return Response.json(viewer ? { ...d, text: selectShown(d.text) } : d)
     }

@@ -1,4 +1,4 @@
-# Implementation Plan: Versions of a slide or doc block ("Other ways")
+# Implementation Plan: Alternatives to a slide or doc block
 
 **Branch**: `003-alternatives` | **Date**: 2026-12-09 | **Spec**: [spec.md](./spec.md)
 
@@ -21,7 +21,7 @@ only the selected one. In the editor:
 - **Both:** they ride on the existing saves, history, Undo and merge. Decks start checking for changes every 12 seconds,
   so an agent's edits show live, alternatives included.
 
-**How they are made:** **Other ways** comes from the slide toolbar, the block handle, the chat and the new MCP tool
+**How they are made:** **Alternatives** comes from the slide toolbar, the block handle, the chat and the new MCP tool
 `add_alternatives`. The in-app generator makes form candidates (runner-up templates) and a depth candidate (fuller or
 spare). It checks each like a written slide and drops failures. A close call in the chat adds the runner-up after the
 reply.
@@ -57,7 +57,7 @@ Decisions: [research.md](./research.md).
 **Project Type**: A web application in one repo (`src/engine` framework-free, `src/app` React, `api/` functions).
 
 **Performance Goals**:
-- Other ways shows its alternatives within 30 seconds (SC-001): the model calls run in parallel, and the measuring runs
+- Alternatives shows its alternatives within 30 seconds (SC-001): the model calls run in parallel, and the measuring runs
   one at a time.
 - ↑ ↓ swaps in under one frame, with no network call. The selection is saved with the next autosave.
 - The live poll costs one `rev` read per open deck every 12 seconds.
@@ -106,8 +106,8 @@ specs/003-alternatives/
 src/engine/
 ├── alternatives.ts              NEW  types, labels, swap / keep / dismiss / add, keepCheck (moved), selectShown for docs
 ├── versions.ts                  blobs carry {slide, alts}; slidesOf reads both shapes
-├── agent/alternatives.ts        NEW  otherWays(): form + depth candidates, validated
-├── agent/agent.ts, pre.ts       close-call trigger, Δ, intent "other_ways"; agent-prompt.ts line 54 replaced
+├── agent/alternatives.ts        NEW  makeAlternatives(): form + depth candidates, validated
+├── agent/agent.ts, pre.ts       close-call trigger, Δ, intent "alternatives"; agent-prompt.ts line 54 replaced
 ├── agent/doc-agent.ts           mode "fix" (writes + add_alternatives) replaces "propose"
 ├── docs/{types,parse,serialize,render,ops,versions}.ts   the alternatives block
 ├── tools/alternatives.ts        NEW  add_alternatives, choose_alternative
@@ -116,7 +116,7 @@ src/engine/
 src/app/
 ├── state.ts, store.ts (Item.alts, same() includes alts), versions.ts (itemsOf reads alts), live.ts (12 s poll)
 ├── components/AlternativesBar.tsx   NEW  shared pill: ↑ ↓, k of N, label, why, Dismiss, Keep
-├── components/{Editor,Strip,Tile,Stage}.tsx   marker, stacked tile, ↑ ↓ keys, Other ways button
+├── components/{Editor,Strip,Tile,Stage}.tsx   marker, stacked tile, ↑ ↓ keys, Alternatives button
 ├── components/docs/editor/alternatives.ts   NEW  Tiptap container node (content block+) (replaces editor/proposal.ts)
 ├── components/docs/{DocEditing,DocScreen,DocChecks,CheckList,BlockHandle,useDocChecks}.tsx
 └── DELETED: ProposalBar.tsx, proposal-preview.ts, useDocProposals.ts, occamCache.ts, suggestionMarks.ts, the flag
@@ -132,13 +132,13 @@ tests/unit, tests/browser, tests/agent-harness   see quickstart
 1. **Engine and slides on demand (US1, US3).**
    - `alternatives.ts`, `Item.alts`, the merge, the tree, the MCP projection.
    - `AlternativesBar`, the marker, the stacked tile, ↑ ↓.
-   - Other ways from the toolbar and the chat, with the `otherWays()` generator.
+   - Alternatives from the toolbar and the chat, with the `makeAlternatives()` generator.
    - Present, share and PDF show the selected alternative (tests prove it).
 2. **Live decks and MCP (US5).** The 12-second deck poll, `add_alternatives`, `choose_alternative`, the reads, the
    guide and change notes, and the eval cases.
 3. **Docs (US2) and removing proposals.**
    - The `alternatives` block format and its Tiptap node.
-   - Other ways from the block handle.
+   - Alternatives from the block handle.
    - `selectShown` for share and Markdown.
    - The doc-agent `fix` mode.
    - Carry stored proposals over, then delete the proposal code and Occam's suggestions.

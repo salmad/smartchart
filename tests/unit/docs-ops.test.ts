@@ -137,8 +137,8 @@ describe('hardSaveRefusal', () => {
   })
 })
 
-/* A group of other ways (spec 003) reads as its shown blocks: the normal ops reach them by their own ids. */
-describe('ops on a group of other ways', () => {
+/* A group of alternatives (spec 003) reads as its shown blocks: the normal ops reach them by their own ids. */
+describe('ops on a group of alternatives', () => {
   const meta = (id: string) => ({ id, axis: 'form', label: 'L', why: 'w', by: 'You', trigger: 'asked', at: 1, warnings: [] })
   const opener = JSON.stringify({ shown: meta('a_1'), others: [{ meta: meta('a_2'), markdown: 'Another way.' }] })
   const G = ['---', 'title: Memo', '---', '', 'Before.', '', '```occam:alternatives {#g}', opener, '```', '', 'In one.', '', 'In two.', '', '```occam:end {#g}', '```', '', 'After.', ''].join('\n')
@@ -148,7 +148,7 @@ describe('ops on a group of other ways', () => {
   it('identify lists the shown blocks in place, not the group', () => {
     expect(identify(gdoc()).map((x) => x.block.type === 'paragraph' && x.block.text)).toEqual(['Before.', 'In one.', 'In two.', 'After.'])
   })
-  it('rewrites a shown block inside its group, keeping the other ways', () => {
+  it('rewrites a shown block inside its group, keeping the alternatives', () => {
     const e = ok(writeText(gdoc(), idOf(gdoc(), 'In two.'), 'In two, rewritten.\n\nAnd more.'))
     expect(shape(e.doc)).toEqual(['Before.', ['In one.', 'In two, rewritten.', 'And more.'], 'After.'])
     expect(e.doc.blocks[1].type === 'alternatives' && e.doc.blocks[1].others).toHaveLength(1)
@@ -166,7 +166,7 @@ describe('ops on a group of other ways', () => {
     expect(shape(ok(moveBlock(gdoc(), 'g', 'end')).doc)).toEqual(['Before.', 'After.', ['In one.', 'In two.']])
     expect(moveBlock(gdoc(), 'g', idOf(gdoc(), 'In one.'))).toMatch(/cannot go inside another|after itself|No block/)
   })
-  it('the only shown block of a group moves only with the group; deleting it drops the group and its ways', () => {
+  it('the only shown block of a group moves only with the group; deleting it drops the group and its alternatives', () => {
     const one = ok(deleteBlock(gdoc(), idOf(gdoc(), 'In one.'))).doc
     expect(moveBlock(one, idOf(one, 'In two.'), 'end')).toMatch(/Move the group with blockId g/)
     const gone = ok(deleteBlock(one, idOf(one, 'In two.'))).doc
@@ -174,6 +174,6 @@ describe('ops on a group of other ways', () => {
     expect(shape(ok(deleteBlock(gdoc(), 'g')).doc)).toEqual(['Before.', 'After.'])
   })
   it('refuses to write text over a whole group', () => {
-    expect(writeText(gdoc(), 'g', 'x')).toMatch(/group of other ways/)
+    expect(writeText(gdoc(), 'g', 'x')).toMatch(/group of alternatives/)
   })
 })

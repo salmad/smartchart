@@ -18,7 +18,7 @@ export type Edit = { doc: Doc; ids: string[] } | string
     numbered `-2`, `-3` when two blocks are equal. */
 export function identify(doc: Doc): { id: string; block: Block }[] {
   const seen = new Map<string, number>()
-  // A group of other ways reads as its shown blocks, in place; each is addressed like any other block.
+  // A group of alternatives reads as its shown blocks, in place; each is addressed like any other block.
   return flatBlocks(doc.blocks).map((block) => {
     if (block.type === 'heading' || block.type === 'figure') return { id: block.id, block }
     const base = `t_${hash(JSON.stringify(block))}`, n = (seen.get(base) ?? 0) + 1
@@ -27,7 +27,7 @@ export function identify(doc: Doc): { id: string; block: Block }[] {
   })
 }
 
-const WHOLE = (id: string) => `${id} is a group of other ways. Edit the blocks it shows by their own ids (get_doc lists them).`
+const WHOLE = (id: string) => `${id} is a group of alternatives. Edit the blocks it shows by their own ids (get_doc lists them).`
 const GONE = (id: string) => `No block ${id} in this doc. Read the doc again (get_doc): a text block's id changes when its words do.`
 
 /** The blocks a Markdown fragment is, or why it is not text (an occam: fence). New headings get their ids; a pipe table
@@ -67,7 +67,7 @@ function slot(doc: Doc, after: string): Place | string {
   return { group: p.group, index: p.index + 1, flat: p.flat + span }
 }
 /** The doc with the list at `group` (the top level when null) changed by `fn`. A group left with no blocks goes,
-    with its other ways, as the editor drops an emptied one. */
+    with its alternatives, as the editor drops an emptied one. */
 function within(doc: Doc, group: number | null, fn: (blocks: Block[]) => Block[]): Doc {
   if (group === null) return { ...doc, blocks: giveIds(fn(doc.blocks)) }
   const g = doc.blocks[group] as AlternativesBlock, inner = fn(g.blocks)
@@ -212,11 +212,11 @@ export function moveBlock(doc: Doc, blockId: string, after: string): Edit {
   if (after === blockId) return 'after: a block cannot go after itself.'
   const moved = p.whole ? [doc.blocks[p.index]] : [identify(doc)[p.flat].block]
   if (p.group !== null && (doc.blocks[p.group] as AlternativesBlock).blocks.length === 1)
-    return `${blockId} is all a group of other ways shows. Move the group with blockId ${(doc.blocks[p.group] as AlternativesBlock).id}.`
+    return `${blockId} is all a group of alternatives shows. Move the group with blockId ${(doc.blocks[p.group] as AlternativesBlock).id}.`
   const rest = within(doc, p.group, splice(p.index, 1, []))
   const at = slot(rest, after)
   if (typeof at === 'string') return at
-  if (p.whole && at.group !== null) return 'after: a group of other ways cannot go inside another; give a block outside a group, or the group\'s id.'
+  if (p.whole && at.group !== null) return 'after: a group of alternatives cannot go inside another; give a block outside a group, or the group\'s id.'
   const span = p.whole ? (moved[0] as AlternativesBlock).blocks.length : 1
   return accept(doc, within(rest, at.group, splice(at.index, 0, moved)), idsAt(at.flat, span))
 }

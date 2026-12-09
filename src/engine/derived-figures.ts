@@ -1,4 +1,4 @@
-/* Figures a slide way may work out from the original's (spec 003 FR-013, owner 2026-12-09): a total, or a part's share
+/* Figures a slide alternative may work out from the original's (spec 003 FR-013, owner 2026-12-09): a total, or a part's share
    of that total, within one table or one chart, which code recomputes to the rounding shown. The parts are the original's
    own figures above it in its column, left of it in its row, or in the series before it. Nothing else is worked out: an
    average, a ratio between forms or a count of marks stays a figure the original does not show. */
@@ -32,10 +32,10 @@ function gridsOf(s: Slide): Grid[] {
   return out;
 }
 
-/** Paths of the figures in a way that are a total or a share of the original's figures, recomputed. */
-export function recomputed(way: Slide, onOriginal: (n: number) => boolean): Set<string> {
+/** Paths of the figures in an alternative that are a total or a share of the original's figures, recomputed. */
+export function recomputed(alt: Slide, onOriginal: (n: number) => boolean): Set<string> {
   const ok = new Set<string>();
-  for (const { at, path } of gridsOf(way)) {
+  for (const { at, path } of gridsOf(alt)) {
     const base = (r: number, c: number) => { const v = at[r]?.[c]; return v !== null && v !== undefined && onOriginal(Math.abs(v)) ? v : null; };
     at.forEach((row, r) => row.forEach((v, c) => {
       if (v === null || base(r, c) !== null) return;

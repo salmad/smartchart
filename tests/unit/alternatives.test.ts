@@ -167,7 +167,7 @@ describe('docAdd', () => {
   const cand = (markdown: string, axis: 'form' | 'depth' = 'form'): DocCandidate => ({ axis, form: 'prose', why: 'w', markdown, keeps: { keeps: 'all', dropped: [] }, ...(axis === 'depth' ? { depth: 'spare' as const } : {}) })
   const doc: Doc = { title: 'T', blocks: [{ type: 'paragraph', text: 'A.' }, { type: 'paragraph', text: 'B one.' }, { type: 'paragraph', text: 'B two.' }, { type: 'paragraph', text: 'C.' }] }
 
-  it('wraps a run of blocks in a group: the original shown, the new ways labelled by code', () => {
+  it('wraps a run of blocks in a group: the original shown, the new alternatives labelled by code', () => {
     const r = docAdd(doc, { from: 1, to: 2, groupId: 'g' }, [cand('- B one\n- B two'), cand('B one, two.', 'depth')], who)
     expect(r.doc.blocks.map((b) => b.type)).toEqual(['paragraph', 'alternatives', 'paragraph'])
     const g = r.doc.blocks[1]
@@ -182,7 +182,7 @@ describe('docAdd', () => {
     const r = docAdd(one, { from: 1, to: 1, groupId: 'other' }, [cand('x.'), cand('z.'), cand('w.')], who)
     expect(r.groupId).toBe('g')
     expect(r.added.map((m) => m.id)).toEqual(['a_4'])
-    expect(r.refused.map((x) => x.reason)).toEqual([expect.stringMatching(/same as/), expect.stringMatching(/4 ways/)])
+    expect(r.refused.map((x) => x.reason)).toEqual([expect.stringMatching(/same as/), expect.stringMatching(/4 alternatives/)])
   })
 
   it('changes nothing when every way is refused', () => {

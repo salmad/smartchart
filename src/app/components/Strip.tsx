@@ -108,7 +108,7 @@ export function Strip({ items, current, deck, busy, onSelect, onAdd, onMove, onR
                 {it.status === 'draft' && <i className="not-italic text-warn">draft</i>}
                 {it.alts && onNextAlt && (
                   // A pointer shortcut for ↓; the pill under the stage and the keys are the way in for everyone.
-                  <i data-alt-chip aria-label={`Way ${positionOf(it)} of ${countOf(it)}`} title="Other ways: click for the next"
+                  <i data-alt-chip aria-label={`Alternative ${positionOf(it)} of ${countOf(it)}`} title="Alternatives: click for the next"
                     onClick={(e) => { e.stopPropagation(); onSelect(i); if (!busy) onNextAlt(it.id) }}
                     className="flex items-center gap-0.5 rounded-[3px] bg-panel px-1 not-italic tabular-nums text-ink-2 shadow-[0_0_0_1px_theme(colors.line-2)] hover:text-ink">
                     <Layers aria-hidden className="size-2.5" strokeWidth={2} />{positionOf(it)}/{countOf(it)}

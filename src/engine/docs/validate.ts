@@ -32,9 +32,9 @@ export function validateDoc(doc: Doc, opts?: { /** Default true (agents). False:
   }
   for (const b of doc.blocks) {
     if (b.type !== 'alternatives') continue
-    if (!b.blocks.length) out.errors.push(`#${b.id}: the shown way has no blocks. Remove the group, or dismiss this way.`)
-    if (b.others.length < 1 || b.others.length > 3) out.errors.push(`#${b.id}: ${b.others.length} other ways; a group holds 1 to 3 besides the shown one.`)
-    for (const x of b.blocks) if (x.type === 'alternatives') out.errors.push(`#${x.id}: a group of other ways is inside another; they do not nest.`)
+    if (!b.blocks.length) out.errors.push(`#${b.id}: the shown alternative has no blocks. Remove the group, or dismiss this alternative.`)
+    if (b.others.length < 1 || b.others.length > 3) out.errors.push(`#${b.id}: ${b.others.length} other alternatives; a group holds 1 to 3 besides the shown one.`)
+    for (const x of b.blocks) if (x.type === 'alternatives') out.errors.push(`#${x.id}: a group of alternatives is inside another; they do not nest.`)
   }
   const blocks = flatBlocks(doc.blocks)
   const ids = blocks.flatMap((b) => (b.type === 'heading' || b.type === 'figure' ? [b.id] : []))

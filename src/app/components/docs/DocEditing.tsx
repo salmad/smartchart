@@ -14,7 +14,7 @@ import { DISCARD_CHANGES, useConfirm } from '../ConfirmDialog'
 import { serializeDoc } from '@/engine/docs/serialize'
 import { parseDoc } from '@/engine/docs/parse'
 import { SourceEditor } from '../SourceEditor'
-import { useOtherWays } from './useOtherWays'
+import { useDocAlternatives } from './useDocAlternatives'
 
 interface Props {
   doc: Doc
@@ -29,7 +29,7 @@ interface Props {
   checks?: { open: boolean; count: number; pass: boolean; label?: string; onToggle: () => void }
   /** The doc's workspace and its tables, for linked figures; absent where there are none to read. */
   tables?: PageTables
-  /** Occam's models are reachable: Other ways from a block's handle can run. */
+  /** Occam's models are reachable: Alternatives from a block's handle can run. */
   models?: boolean
   /** Set while editing: dismisses a linked figure's report in the draft, by block id (false when there is none). */
   reports?: MutableRefObject<((blockId: string) => boolean) | null>
@@ -94,9 +94,9 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
     return () => { document.removeEventListener('keydown', key); window.removeEventListener('beforeunload', leave) }
   }, [edit, saveNow])
 
-  // The group of other ways the cursor is in, or that is selected: its bar floats bottom centre while it is.
+  // The group of alternatives the cursor is in, or that is selected: its bar floats bottom centre while it is.
   const group = edit.editor && !source ? groupAt(edit.editor) : null
-  const ways = useOtherWays(edit, models)
+  const alts = useDocAlternatives(edit, models)
   // The bar floats at the foot of the window, centred over the page (not the window: the chat sits beside the page).
   const pageEl = useRef<HTMLDivElement>(null), barEl = useRef<HTMLDivElement>(null), hasGroup = !!group
   useEffect(() => {
@@ -125,12 +125,12 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
             </div>
           )}
           {/* Kept while the file is open: the editor holds the draft and its undo. */}
-          <div ref={pageEl} hidden={!!source}><DocEditor edit={edit} theme={look.theme} accent={look.accent} docId={docId} linked={linked} otherWays={ways} /></div>
-          {(group || ways.busy) && (
+          <div ref={pageEl} hidden={!!source}><DocEditor edit={edit} theme={look.theme} accent={look.accent} docId={docId} linked={linked} alternatives={alts} /></div>
+          {(group || alts.busy) && (
             <div ref={barEl} className="pointer-events-none fixed bottom-6 left-[var(--l,0px)] z-30 flex w-[var(--w,100%)] justify-center px-4" data-print-hide>
               <AlternativesBar className="pointer-events-auto max-w-[min(100%,640px)] shadow-[0_0_0_1px_theme(colors.line-2),0_8px_24px_-12px_rgb(0_0_0/0.25)]"
-                at={group ? group.ways.findIndex((m) => m.id === group.shown.id) + 1 : 1} count={group?.ways.length ?? 1} label={group?.shown.label ?? ''} why={group?.shown.why ?? ''}
-                name="Other ways for this block" keys={group?.selected ? '↑↓ ways' : undefined} disabled={edit.saving || ways.busy} finding={ways.busy}
+                at={group ? group.alts.findIndex((m) => m.id === group.shown.id) + 1 : 1} count={group?.alts.length ?? 1} label={group?.shown.label ?? ''} why={group?.shown.why ?? ''}
+                name="Alternatives to this block" keys={group?.selected ? '↑↓ alternatives' : undefined} disabled={edit.saving || alts.busy} finding={alts.busy}
                 onStep={(dir) => run((e, id) => e.commands.stepAlternative(id, dir))}
                 onKeep={() => run((e, id) => e.commands.keepAlternatives(id))}
                 onDismiss={() => run((e, id) => { const shown = groupAt(e)?.shown.id; return !!shown && e.commands.dismissAlternative(id, shown) })} />

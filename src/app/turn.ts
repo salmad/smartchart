@@ -31,7 +31,7 @@ function readable(msg: string): string {
 }
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] = [], intent?: 'other_ways'): Promise<TurnRecord> {
+export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] = [], intent?: 'alternatives'): Promise<TurnRecord> {
   const { measurer, dispatch, getState, models, judge = judgmentChecks } = deps
   // Attached files go to the agent in full; the chat shows them as chips, and routing reads only their start.
   const ask = input.trim(), text = withFiles(ask, files), brief = briefOf(ask, files)
@@ -68,9 +68,9 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
     const r = await runTurn({ text, ask, brief, deck: adeck, history, working, selection: cur ? { slideId: cur.id } : null, edited: start.edited, measure, log, onChange: sync, models, intent })
     sync(adeck, r.written.at(-1) || getState().items[getState().current]?.id)
     dispatch({ type: 'items', items: recheckRules(getState(), measurer) })
-    // Checks before the reply: what failed on the slides just written becomes a nudge in the reply. Other ways
+    // Checks before the reply: what failed on the slides just written becomes a nudge in the reply. Alternatives
     // leaves the shown slide as it was, so it has nothing new to check.
-    const checked = r.pre?.intent === 'other_ways' ? [] : r.written
+    const checked = r.pre?.intent === 'alternatives' ? [] : r.written
     const tc = performance.now(), checks = (await Promise.all(checked.map((id) => runChecks(id, deps, judge)))).flat()
     if (checked.length) log({ step: 'Checks', model: 'Jev', ms: Math.round(performance.now() - tc), detail: `${checks.filter((c) => !c.ok).length} to look at` })
     const reply = withNudge(r.reply, nudge(checks))
@@ -82,7 +82,7 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
     setBot({ kind: 'bot', text: reply, sub: `${plural(r.modelCalls, 'model call')} · ${plural(r.toolCalls, 'tool call')} · ${secs}s`, trace, ...(turn ? { turn } : {}) })
     dispatch({ type: 'set', patch: { busy: false, history, working } })
     const close = r.closeCall, made = close && getState().items.find((it) => it.id === close.slideId)?.slide
-    const runnerUp = close && made ? close.run().then((ways) => (ways.length ? () => addRunnerUp(close.slideId, made, ways, deps) : null), () => null) : undefined
+    const runnerUp = close && made ? close.run().then((found) => (found.length ? () => addRunnerUp(close.slideId, made, found, deps) : null), () => null) : undefined
     return { turn, request: text, reply, trace, modelCalls: r.modelCalls, toolCalls: r.toolCalls, ms: replyMs,
       pre: { intent: r.pre.intent, p: r.pre.p }, written: r.written, items: structuredClone(getState().items), ...(runnerUp ? { runnerUp } : {}) }
   } catch (e) {
@@ -95,10 +95,10 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
 }
 
 /** Adds a close call's runner-up beside the slide it was made for, unless the slide has changed since. */
-function addRunnerUp(id: string, made: Slide, ways: Candidate[], { dispatch, getState }: Pick<TurnDeps, 'dispatch' | 'getState'>): boolean {
+function addRunnerUp(id: string, made: Slide, found: Candidate[], { dispatch, getState }: Pick<TurnDeps, 'dispatch' | 'getState'>): boolean {
   const it = getState().items.find((x) => x.id === id)
   if (!it || it.alts || JSON.stringify(it.slide) !== JSON.stringify(made)) return false
-  const out = add(it, ways, { by: 'Occam', trigger: 'close_call', at: Date.now() })
+  const out = add(it, found, { by: 'Occam', trigger: 'close_call', at: Date.now() })
   if (!out.added.length || !out.holder.alts) return false
   const alts = out.holder.alts
   dispatch({ type: 'items', items: getState().items.map((x) => (x.id === id ? { ...x, alts } : x)) })

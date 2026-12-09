@@ -3,7 +3,7 @@
 Decisions behind [plan.md](./plan.md). The owner settled the clarifications in rounds 1–3 ([spec.md](./spec.md)). The
 code facts below come from reading the repo on 2026-12-09.
 
-Naming: the app shows **Other ways** and "k of N". In code they are **alternatives**: `alts` and `Alternatives`. Code and
+Naming: the app, the tools and the code all say **alternatives** (`alts` and `Alternatives` in code) and "k of N". Code and
 tools use that name because "versions" already means page history (`versions.ts`, `list_versions`, the Versions panel).
 
 ## R1. Where a slide's alternatives live
@@ -80,7 +80,7 @@ tools use that name because "versions" already means page history (`versions.ts`
 ## R5. Generating alternatives in the app
 
 - **Decision:** `src/engine/agent/alternatives.ts`:
-  `otherWays({ slide, style, titles, have, want, probabilities?, jev, agentStep, measure })`.
+  `makeAlternatives({ slide, style, titles, have, want, probabilities?, jev, agentStep, measure })`.
 - **Form:**
   - Runner-up templates come from the given probabilities, or from one Jev call as `suggest_template` makes
     (tools/choice.ts). Keep those with p ≥ 0.15.

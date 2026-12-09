@@ -96,7 +96,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 function readOpener(json: string): { shown: Meta; others: DocAlt[] } | string {
   let v: unknown
   try { v = JSON.parse(json || '{}') } catch (e) { return `the JSON does not parse (${e instanceof Error ? e.message : String(e)})` }
-  if (!isObject(v) || !isObject(v.shown) || typeof v.shown.id !== 'string') return 'the JSON needs "shown", the shown way\'s label.'
+  if (!isObject(v) || !isObject(v.shown) || typeof v.shown.id !== 'string') return 'the JSON needs "shown", the shown alternative\'s label.'
   if (!Array.isArray(v.others) || !v.others.every((o) => isObject(o) && isObject(o.meta) && typeof o.markdown === 'string')) return 'the JSON needs "others", each { meta, markdown }.'
   return { shown: v.shown as unknown as Meta, others: v.others as DocAlt[] }
 }

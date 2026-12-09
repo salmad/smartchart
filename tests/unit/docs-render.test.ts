@@ -133,7 +133,7 @@ const grouped: Doc = { title: 'T', blocks: [
     others: [{ meta: meta('a_1', 'Paragraph'), markdown: 'Hidden other way' }] },
 ] }
 
-test('a group of other ways draws only its shown blocks, and nothing for its markers', () => {
+test('a group of alternatives draws only its shown blocks, and nothing for its markers', () => {
   const html = docHTML(grouped)
   expect(html).toContain('Shown words')
   expect(html).toContain('data-block="rev"')

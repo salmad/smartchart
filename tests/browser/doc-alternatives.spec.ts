@@ -1,4 +1,4 @@
-/* Other ways in a doc (spec 003, US2): a group of other ways in the editor shows a grey k/N chip in the margin and a
+/* Alternatives in a doc (spec 003, US2): a group of alternatives in the editor shows a grey k/N chip in the margin and a
    hairline ring; the deck's AlternativesBar floats bottom centre; ↑ ↓ switch in place once the group is selected; Keep
    and Dismiss as on slides; the saved page and file show only the shown way. */
 import { test, expect, type Page } from '@playwright/test'
@@ -23,7 +23,7 @@ async function seed(page: Page) {
 }
 const saved = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('smartchart.docs.v1') ?? '{}') as Record<string, { text: string }>).doc_t.text)
 const edit = async (page: Page) => { await page.getByRole('button', { name: 'Edit', exact: true }).click(); await expect(page.locator('.doc-editing')).toBeVisible() }
-const bar = (page: Page) => page.getByRole('group', { name: 'Other ways for this block' })
+const bar = (page: Page) => page.getByRole('group', { name: 'Alternatives to this block' })
 const chip = (page: Page) => page.locator('.doc-editing .doc-alts-chip')
 const mod = process.platform === 'darwin' ? 'Meta' : 'Control'
 
@@ -66,7 +66,7 @@ test('↑ ↓ switch in place once the chip selects the group; the page above do
   const y = (await before.boundingBox())?.y
   const scroll = await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)
   await chip(page).click()
-  await expect(bar(page)).toContainText('↑↓ ways')
+  await expect(bar(page)).toContainText('↑↓ alternatives')
   await page.keyboard.press('ArrowDown')
   await expect(chip(page)).toHaveText('2/3')
   await expect(page.locator('.doc-editing .doc-alts li')).toHaveText(['Northbeam: £38k a year', 'Support: weekdays'])
@@ -80,7 +80,7 @@ test('↑ ↓ switch in place once the chip selects the group; the page above do
   expect((await before.boundingBox())?.y).toBe(y)
   expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(scroll)
   // The bar's own arrows do the same.
-  await bar(page).getByRole('button', { name: 'Next way' }).click()
+  await bar(page).getByRole('button', { name: 'Next alternative' }).click()
   await expect(chip(page)).toHaveText('2/3')
   // One switch is one Undo.
   await page.keyboard.press(`${mod}+z`)
@@ -131,7 +131,7 @@ test('typing inside edits the shown way and keeps the others', async ({ page }) 
   expect(text).toContain('Support: weekdays')
 })
 
-test('Other ways from the block handle: Occam writes them, they go beside the block, and the bar steps through them', async ({ page }) => {
+test('Alternatives from the block handle: Occam writes them, they go beside the block, and the bar steps through them', async ({ page }) => {
   // Stubbed models: the router picks a table; the writer answers each ask (a table, or the spare text).
   await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, live: true } }))
   await page.route('**/api/jev', (r) => r.fulfill({ json: { answers: { form: { choice: 'table', probabilities: { table: 0.8, chart: 0.1, prose: 0.1 } } } } }))
@@ -150,7 +150,7 @@ test('Other ways from the block handle: Occam writes them, they go beside the bl
   await edit(page)
   await page.getByText('After the group.').hover()
   await page.getByRole('button', { name: 'Block menu' }).click()
-  await page.getByRole('menuitem', { name: 'Other ways' }).click()
+  await page.getByRole('menuitem', { name: 'Alternatives' }).click()
   // A group forms around the block, selected: the bar shows its ways.
   await expect(bar(page)).toContainText('1 of 3')
   await expect(bar(page)).toContainText('Paragraph')
@@ -164,9 +164,9 @@ test('Other ways from the block handle: Occam writes them, they go beside the bl
   await page.keyboard.press('ArrowDown')
   await expect(bar(page)).toContainText('Spare')
   await expect(page.locator('.doc-editing')).toContainText('After: the group.')
-  // A heading has no other ways.
+  // A heading has no alternatives.
   await page.getByRole('heading', { name: 'Choice' }).hover()
   await page.getByRole('button', { name: 'Block menu' }).click()
   await expect(page.getByRole('menuitem', { name: 'Move down' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Other ways' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: 'Alternatives' })).toHaveCount(0)
 })

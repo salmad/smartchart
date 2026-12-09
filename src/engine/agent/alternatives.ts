@@ -1,4 +1,4 @@
-/* Other ways to show a slide (spec 003, research R5): form alternatives on the runner-up templates and one depth
+/* Alternatives to a slide (spec 003, research R5): form alternatives on the runner-up templates and one depth
    alternative (fuller, or spare when the slide is already full). The router is near one-hot on a slide's own
    template, so the runner-ups come from asking it to choose among the templates not already there. The model writes each one through the template's
    card; code validates, measures and shortens it like any written slide, and drops what still fails. Labels come
@@ -23,7 +23,7 @@ const P_FORM = 0.15;
 /** At most this many form alternatives per request; one depth alternative joins them. */
 const MAX_FORMS = 2;
 
-export interface OtherWaysArgs {
+export interface MakeAlternativesArgs {
   /** The slide as shown now. */
   slide: Slide
   style: Style
@@ -42,19 +42,19 @@ export interface OtherWaysArgs {
   /** The forms to write, already chosen (a close call's runner-up): no routing call and no depth alternative. */
   forms?: TemplateId[]
 }
-export interface OtherWays { candidates: Candidate[]; dropped: { axis: Candidate["axis"]; why: string }[]; modelCalls: number; probabilities?: Record<string, number> }
+export interface MadeAlternatives { candidates: Candidate[]; dropped: { axis: Candidate["axis"]; why: string }[]; modelCalls: number; probabilities?: Record<string, number> }
 
-const SYSTEM = (style: Style) => `You write one other way to show a slide that already exists. ${styleBlock(style)}
+const SYSTEM = (style: Style) => `You write one alternative to a slide that already exists: another way to show it. ${styleBlock(style)}
 Rules:
 - Make the same point to the same reader. Change the form or the depth, never only the wording.
 - Keep every figure, name and date on the original slide, exactly as written. Invent nothing: no figure, source, link, logo, person or company that is not on the original. The one figure you may work out is a total of a table column, row or chart series, or a part's share of it, exact to the rounding you show (code recomputes it). No other: no averages, ratios, or ✗/✓ as numbers.
 - Fill the template's fields as its card says. Leave out what does not fit rather than padding.
-Call write_alternative once with the whole slide and one line on why this way shows the point well (under 100 characters, no filler).`;
+Call write_alternative once with the whole slide and one line on why this alternative shows the point well (under 100 characters, no filler).`;
 
-const TOOL = { type: "function", function: { name: "write_alternative", description: "The other way to show the slide: the whole slide, and one line on why.",
+const TOOL = { type: "function", function: { name: "write_alternative", description: "The alternative: the whole slide, and one line on why.",
   parameters: { type: "object", required: ["slide", "why"], properties: {
     slide: { type: "object", description: "The whole slide: { template, ...fields }.", additionalProperties: true },
-    why: { type: "string", description: "One line, under 100 characters: what this way shows best." },
+    why: { type: "string", description: "One line, under 100 characters: what this alternative shows best." },
     depth: { type: "string", enum: ["fuller", "spare"], description: "Depth alternatives only: fuller (uses more of the template's options) or spare (less)." } } } } };
 
 type Depth = "fuller" | "spare";
@@ -82,8 +82,8 @@ const toolArgs = (m: ChatMessage): { slide?: unknown; why?: unknown; depth?: unk
   try { return JSON.parse(call.function.arguments || "{}") as { slide?: unknown; why?: unknown; depth?: unknown }; } catch { return null; }
 };
 
-export async function otherWays({ slide, style, have, depths = [], titles = "", jev, agentStep, measure, shortenRounds = 2, repairs = 1, forms: given }: OtherWaysArgs): Promise<OtherWays> {
-  if (!canHaveAlts(slide)) return { candidates: [], dropped: [{ axis: "form", why: `a ${slide.template} slide has no other ways` }], modelCalls: 0 };
+export async function makeAlternatives({ slide, style, have, depths = [], titles = "", jev, agentStep, measure, shortenRounds = 2, repairs = 1, forms: given }: MakeAlternativesArgs): Promise<MadeAlternatives> {
+  if (!canHaveAlts(slide)) return { candidates: [], dropped: [{ axis: "form", why: `a ${slide.template} slide has no alternatives` }], modelCalls: 0 };
   let modelCalls = 0;
   const choices = open([...have, slide]);
   let probabilities: Record<string, number> = {};
@@ -139,44 +139,44 @@ export async function otherWays({ slide, style, have, depths = [], titles = "", 
     }
   }
   const candidates = jobs.flatMap((j) => (j.done ? [j.done] : []));
-  const dropped: OtherWays["dropped"] = jobs.filter((j) => !j.done).map((j) => ({ axis: j.a.axis, why: j.failed ?? j.why }));
+  const dropped: MadeAlternatives["dropped"] = jobs.filter((j) => !j.done).map((j) => ({ axis: j.a.axis, why: j.failed ?? j.why }));
   return { candidates, dropped, modelCalls, probabilities };
 }
 
-/* Doc mode: other ways to show a run of doc blocks. Form moves between text and the figure kinds not there yet (the
+/* Doc mode: alternatives to a run of doc blocks. Form moves between text and the figure kinds not there yet (the
    router asked over them alone, as for slides); depth is spare, once per group. The model writes each one; code
-   checks it as the doc checks a block, and keepCheck says what it keeps of the original's words. A way that loses a
+   checks it as the doc checks a block, and keepCheck says what it keeps of the original's words. An alternative that loses a
    figure, name or date goes back to its writer with what it lost, then is dropped (FR-013, FR-014). */
 
-/** Kinds a way may become. Pictures, people and logos cannot come from words, so they are never offered. */
+/** Kinds an alternative may become. Pictures, people and logos cannot come from words, so they are never offered. */
 const DOC_FORMS: DocForm[] = ["prose", ...FIGURE_KINDS.filter((k) => !["image", "team", "logos"].includes(k))];
 const FORM_OPTIONS: Record<DocForm, string> = Object.fromEntries(DOC_FORMS.map((f) => [f,
   f === "prose" ? "Text: paragraphs or a list, for a point read in order." : f === "callout" ? "A callout: a boxed note a reader must not miss." : MENU_OPTIONS[f as TemplateId]])) as Record<DocForm, string>;
 
-export interface OtherDocWaysArgs {
+export interface MakeDocAlternativesArgs {
   /** The blocks as shown now. */
   blocks: Block[]
-  /** The forms already among the ways, the shown one included: none is offered again. */
+  /** The forms already among the alternatives, the shown one included: none is offered again. */
   have: DocForm[]
-  /** A spare way is already there. */
+  /** A spare alternative is already there. */
   spare?: boolean
   jev: JevFn; agentStep: AgentStepFn
   repairs?: number
 }
-export interface OtherDocWays { candidates: DocCandidate[]; dropped: { axis: DocCandidate["axis"]; why: string }[]; modelCalls: number }
+export interface MadeDocAlternatives { candidates: DocCandidate[]; dropped: { axis: DocCandidate["axis"]; why: string }[]; modelCalls: number }
 
-const DOC_SYSTEM = `You write one other way to show a passage of a doc that already exists.
+const DOC_SYSTEM = `You write one alternative to a passage of a doc that already exists: another way to show it.
 Rules:
 - Make the same point to the same reader. Change the form or the depth, never only the wording.
 - Keep every figure, name and date in the passage, exactly as written. Invent nothing: no figure, source, person or company that is not in the passage.
 - A figure has no title: its caption says what it shows. Fill its fields as its card says; leave out what does not fit rather than padding.
-Call write_alternative once: markdown for text, or figure for a figure, and one line on why this way shows the point well (under 100 characters, no filler).`;
+Call write_alternative once: markdown for text, or figure for a figure, and one line on why this alternative shows the point well (under 100 characters, no filler).`;
 
-const DOC_TOOL = { type: "function", function: { name: "write_alternative", description: "The other way to show the passage, and one line on why.",
+const DOC_TOOL = { type: "function", function: { name: "write_alternative", description: "The alternative: the passage shown another way, and one line on why.",
   parameters: { type: "object", required: ["why"], properties: {
     markdown: { type: "string", description: "Text: Markdown paragraphs, lists or a quote. No headings, no figures." },
     figure: { type: "object", description: "A figure: its body, the fields of its kind's card.", additionalProperties: true },
-    why: { type: "string", description: "One line, under 100 characters: what this way shows best." } } } } };
+    why: { type: "string", description: "One line, under 100 characters: what this alternative shows best." } } } } };
 
 interface DocAsk { axis: DocCandidate["axis"]; form: DocForm }
 
@@ -195,7 +195,7 @@ const docArgs = (m: ChatMessage): { markdown?: unknown; figure?: unknown; why?: 
   try { return JSON.parse(call.function.arguments || "{}") as { markdown?: unknown; figure?: unknown; why?: unknown }; } catch { return null; }
 };
 
-/** The blocks a writer's answer is, or why it is not a way of that form. */
+/** The blocks a writer's answer is, or why it is not an alternative of that form. */
 function docDraft(a: DocAsk, args: { markdown?: unknown; figure?: unknown }): { blocks: Block[]; warnings: string[] } | string {
   if (a.form === "prose") {
     if (typeof args.markdown !== "string") return "markdown: write the text.";
@@ -210,7 +210,7 @@ function docDraft(a: DocAsk, args: { markdown?: unknown; figure?: unknown }): { 
   return v.errors.length ? v.errors.join(" ") : { blocks, warnings: v.warnings };
 }
 
-export async function otherDocWays({ blocks, have, spare = false, jev, agentStep, repairs = 1 }: OtherDocWaysArgs): Promise<OtherDocWays> {
+export async function makeDocAlternatives({ blocks, have, spare = false, jev, agentStep, repairs = 1 }: MakeDocAlternativesArgs): Promise<MadeDocAlternatives> {
   let modelCalls = 0;
   const original = markdownOf(blocks), shownForm = formOf(blocks), facts = factText(blocks);
   const choices = DOC_FORMS.filter((f) => !have.includes(f) && f !== shownForm);
@@ -235,13 +235,13 @@ export async function otherDocWays({ blocks, have, spare = false, jev, agentStep
       const message = answers[i], args = docArgs(message), call = message.tool_calls?.[0];
       j.messages.push(message);
       const back = (issue: string) => { j.failed = issue; if (call) j.messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ applied: false, issues: [issue] }) }); else j.messages.push({ role: "user", content: `Call write_alternative. ${issue}` }); };
-      if (!args) { back("the model did not write the way"); continue; }
+      if (!args) { back("the model did not write the alternative"); continue; }
       const draft = docDraft(j.a, args);
       if (typeof draft === "string") { back(draft); continue; }
       const keeps = keepCheck(facts, factText(draft.blocks));
       if (keeps.keeps === "drops") { back(`it drops ${keeps.dropped.join(", ")}: keep every figure, name and date.`); continue; }
       const markdown = markdownOf(draft.blocks);
-      // A repeat is not repaired: the writer made a real way, just one that is already there.
+      // A repeat is not repaired: the writer made a real alternative, just one that is already there.
       if (seen.has(markdown)) { j.failed = undefined; j.why = "same as one already there"; continue; }
       seen.add(markdown);
       const why = typeof args.why === "string" && args.why.trim() ? args.why.trim() : j.a.axis === "depth" ? "spare" : `as ${j.a.form === "prose" ? "text" : `a ${j.a.form}`}`;
