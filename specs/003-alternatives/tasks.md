@@ -130,38 +130,38 @@ when asked, choose alternatives.
 
 **Independent test**: quickstart §4.
 
-- [ ] T024 [P] [US5] Write failing tests in tests/unit/live-deck.test.ts: `useLiveDeck` polls `repo.rev(id)` every 12 s
+- [X] T024 [P] [US5] Write failing tests in tests/unit/live-deck.test.ts: `useLiveDeck` polls `repo.rev(id)` every 12 s
   while visible and open, calls `syncLiveDeck` on a new rev, pauses when hidden, skips while `locked`, and keeps the
   maker's selected alternative when the merged item gained others
-- [ ] T025 [US5] Implement the 12-second poll in src/app/live.ts (and mount it in src/app/components/Editor.tsx).
+- [X] T025 (Mounted in src/app/App.tsx beside the existing `useLiveDeck`, as `useDeckPoll`, only while the deck is the screen showing; `startPoll` is a plain function so it is tested with fake timers. The maker's selection is kept by `mergeDecks` in src/app/store.ts, which adds the server's new alternatives to an item changed here; a Keep here wins.) [US5] Implement the 12-second poll in src/app/live.ts (and mount it in src/app/components/Editor.tsx).
   Make T024 pass
-- [ ] T026 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `add_alternatives` (deck target):
+- [X] T026 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `add_alternatives` (deck target):
   input validation (exactly one target, 1–3 items, `slide` on decks); each candidate through `writeSlide`; failures in
   `dropped` with the check's message; label set by code; the selected slide never changes; refusals as `ToolError`
   with a fix for >4 in all, cover / section / agenda, a missing target, all dropped; result shape per
   contracts/mcp-tools.md
-- [ ] T027 [US5] Implement `add_alternatives` (deck part) in src/engine/tools/alternatives.ts, `trigger: 'agent'`,
+- [X] T027 (Scope `page` with the contract's full input; doc targets are refused until Phase 3. Adds an optional `depth: fuller | spare` so a spare one is labelled "Spare". Issues drop a candidate, failed rule checks travel as warnings, as in `otherWays()`. Candidates go through `guardedWrite`, now shared with create_slide and change_template.) [US5] Implement `add_alternatives` (deck part) in src/engine/tools/alternatives.ts, `trigger: 'agent'`,
   `by` = client name (data-model.md `Meta.by`, `Meta.trigger`). Register it in src/engine/tools/index.ts. Make T026
   pass
-- [ ] T028 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `choose_alternative` on decks:
+- [X] T028 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `choose_alternative` on decks:
   show / keep / dismiss run the same pure ops; `altId` required for show and dismiss; keep records "Kept: <label>";
   result `{ alternatives: {count, shown} | null, links.edit }`
-- [ ] T029 [US5] Implement `choose_alternative` (deck part) in src/engine/tools/alternatives.ts with the description
+- [X] T029 [US5] Implement `choose_alternative` (deck part) in src/engine/tools/alternatives.ts with the description
   "only when the user asked". Make T028 pass
-- [ ] T030 [P] [US5] Write failing tests in tests/unit/tools-decks.test.ts and tests/unit/tools-slides.test.ts:
+- [X] T030 [P] [US5] Write failing tests in tests/unit/tools-decks.test.ts and tests/unit/tools-slides.test.ts:
   `get_deck` rows carry `alternatives: {count, shown, labels}`; `read_slide` lists each alternative with id, label,
   axis, why, by, slide; `update_slide` / `change_template` on a slide with alternatives say in `next` that only the
   shown one changed; `restore_version` reads both blob shapes
-- [ ] T031 [US5] Implement the reads and `next` text in src/engine/tools/decks.ts, src/engine/tools/slides.ts and
+- [X] T031 (`restore_version` already read both shapes; the test confirms it. `change_template` also relabels the shown way for its new template.) [US5] Implement the reads and `next` text in src/engine/tools/decks.ts, src/engine/tools/slides.ts and
   src/engine/tools/versions.ts. Make T030 pass
-- [ ] T032 [US5] Update the registry snapshot on purpose in tests/unit/tools-registry.test.ts for the two new tools;
+- [X] T032 (The deck guide was at 2259 of 2260 tokens; the budget in tests/unit/budgets.test.ts goes to 2305 with a dated note.) [US5] Update the registry snapshot on purpose in tests/unit/tools-registry.test.ts for the two new tools;
   update the deck guide in src/engine/tools/guide-text.ts: "another version of slide X" → `add_alternatives`, never
   change the template directly (US5 scenario 4)
-- [ ] T033 [P] [US5] Add MCP eval cases "another version of slide X" to tests/mcp-eval/cases.json with a check in
+- [X] T033 (Group `alternatives`, cases v01 and v02; checks V1 and V2. Run with `--group=alternatives`.) [P] [US5] Add MCP eval cases "another version of slide X" to tests/mcp-eval/cases.json with a check in
   tests/mcp-eval/checks.ts that `add_alternatives` was called and the slide was not overwritten (SC-007)
-- [ ] T034 [US5] Write a failing Playwright test in tests/browser/live.spec.ts: with the deck open, a server-side
+- [X] T034 [US5] Write a failing Playwright test in tests/browser/live-deck.spec.ts (live.spec.ts is the agent-keys test): with the deck open, a server-side
   `add_alternatives` call makes the marker appear within 15 s and the selected slide is unchanged; then make it pass
-- [ ] T035 [US5] Run all automated checks and `npm run eval:mcp -- --only=alternatives`; quickstart §4 by hand.
+- [X] T035 (9 December: unit 2356 pass; build passes; lint and 4 Playwright tests (print table, two Gantt, settings menu) fail the same way on a clean HEAD; live-deck.spec passes. `--group=alternatives --n=1`: V1 and V2 2/2, magic 2/2. A lone invalid candidate is refused with the check's reason and the deck is untouched.) [US5] Run all automated checks and `npm run eval:mcp -- --only=alternatives`; quickstart §4 by hand.
   **Stop for review.**
 
 **Checkpoint**: Phase 2 shippable. Every agent edit, not only alternatives, now shows live in open decks.

@@ -5,7 +5,7 @@ import type { Slide, Style } from "../types.js";
 import type { Check } from "../agent/checks.js";
 import { commentsOf } from "../comments.js";
 import { DEFAULT_USER_LOOK, type UserLook } from "../look.js";
-import type { Alts } from "../alternatives.js";
+import { countOf, listOf, type Alts } from "../alternatives.js";
 import { ToolError, type DeckDoc, type DocSlide } from "./types.js";
 
 interface SavedItem { id: string; slide: Slide; status?: string; errors?: string[]; warnings?: string[]; checks?: Check[]; alts?: Alts }
@@ -29,8 +29,11 @@ export function dataFromDoc(doc: DeckDoc, previous: unknown): Record<string, unk
     items: doc.slides.map((s) => ({ id: s.id, slide: s.slide, status: "ok", errors: s.issues, warnings: s.warnings, checks: s.checks, ...(s.alts ? { alts: s.alts } : {}) })) };
 }
 
+/** A slide's other ways as a row shows them; left out when it has none. */
+export const altsRow = (s: DocSlide) => (s.alts ? { alternatives: { count: countOf(s), shown: s.alts.shown.label, labels: listOf(s).map((m) => m.label) } } : {});
+
 export const storylineRows = (doc: DeckDoc) =>
-  doc.slides.map((s, i) => ({ slideId: s.id, n: i + 1, template: s.slide.template, title: headline(s.slide), issues: s.issues.length }));
+  doc.slides.map((s, i) => ({ slideId: s.id, n: i + 1, template: s.slide.template, title: headline(s.slide), issues: s.issues.length, ...altsRow(s) }));
 
 export function slideAt(doc: DeckDoc, slideId: string): { item: DocSlide; index: number } {
   const index = doc.slides.findIndex((s) => s.id === slideId);

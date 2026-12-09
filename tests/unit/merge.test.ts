@@ -54,3 +54,31 @@ describe('mergeDecks with alternatives', () => {
     expect(mergeDecks(local, base, base).deck.items[0].alts?.others[0].slide.title).toBe('mine')
   })
 })
+
+describe('mergeDecks: alternatives added on the server while the maker chose here', () => {
+  const m = (id: string, label: string) => ({ id, axis: id === 'a_1' ? 'original' as const : 'form' as const, label, why: 'w', by: 'Claude Code', trigger: 'agent' as const, at: 1, warnings: [] })
+  const sec = (title: string) => ({ template: 'section' as const, title })
+  const two = { shown: m('a_1', 'Chapter divider'), others: [{ meta: m('a_2', 'Table'), slide: sec('A2') }] }
+  const base = deck([{ ...item('a', 'A'), alts: two }])
+  it('keeps the local selection and adds the server\'s new alternatives', () => {
+    const local = deck([{ ...item('a', 'A2'), alts: { shown: m('a_2', 'Table'), others: [{ meta: m('a_1', 'Chapter divider'), slide: sec('A') }] } }])
+    const server = deck([{ ...item('a', 'A'), alts: { ...two, others: [...two.others, { meta: m('a_3', 'Big number'), slide: sec('A3') }] } }])
+    const out = mergeDecks(local, server, base)
+    expect(out.deck.items[0].slide.title).toBe('A2')
+    expect(out.deck.items[0].alts?.shown.id).toBe('a_2')
+    expect(out.deck.items[0].alts?.others.map((o) => o.meta.id)).toEqual(['a_1', 'a_3'])
+    expect(out.changed).toEqual(['a'])
+  })
+  it('a slide edited here gains the server\'s first alternatives', () => {
+    const local = deck([item('a', 'A mine')]), plain = deck([item('a', 'A')])
+    const server = deck([{ ...item('a', 'A'), alts: two }])
+    const out = mergeDecks(local, server, plain)
+    expect(out.deck.items[0].slide.title).toBe('A mine')
+    expect(out.deck.items[0].alts?.others.map((o) => o.meta.id)).toEqual(['a_2'])
+  })
+  it('a Keep here wins over alternatives the server added meanwhile', () => {
+    const local = deck([item('a', 'A')])
+    const server = deck([{ ...item('a', 'A'), alts: { ...two, others: [...two.others, { meta: m('a_3', 'Big number'), slide: sec('A3') }] } }])
+    expect(mergeDecks(local, server, base).deck.items[0].alts).toBeUndefined()
+  })
+})

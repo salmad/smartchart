@@ -8,7 +8,7 @@ import type { TraceStep } from '@/engine/agent/agent'
 import { record, type SlideBlob, type Version, type VersionMeta } from '@/engine/versions'
 import { mergeComments, type DeckComment } from '@/engine/comments'
 import { DEFAULT_USER_LOOK } from '@/engine/look'
-import type { Alts } from '@/engine/alternatives'
+import { MAX_ALTS, type Alts } from '@/engine/alternatives'
 import type { PageRef } from '@/engine/pages/tree'
 import { DECK_VERSIONS_KEY, DECKS_KEY, placeNew, removeBranch } from './local-pages'
 import type { Role } from './workspaces'
@@ -171,13 +171,30 @@ export function deckName(d: { name?: string | null; items?: Item[] }): string {
 /** Server-changed slides are taken; slides changed here since `base` are kept; order follows the server, with local-only slides after their previous neighbour. Chat (history, messages, working) stays local. */
 const same = (a: Item | undefined, b: Item | undefined) => !!a && !!b && JSON.stringify([a.slide, a.alts ?? null]) === JSON.stringify([b.slide, b.alts ?? null])
 
+const altIds = (it: Item | undefined) => (it?.alts ? [it.alts.shown.id, ...it.alts.others.map((o) => o.meta.id)] : [])
+/** An item changed here keeps what the maker sees, the selected alternative among it, and gains the alternatives the
+    server added since `base` (an agent's add_alternatives). A Keep here wins: settled, it takes none. */
+function withNewAlts(local: Item, server: Item, base: Item | undefined): Item {
+  if (!server.alts || (!local.alts && base?.alts)) return local
+  const known = new Set([...altIds(local), ...altIds(base)])
+  const room = MAX_ALTS - 1 - (local.alts?.others.length ?? 0)
+  const fresh = server.alts.others.filter((o) => !known.has(o.meta.id)).slice(0, Math.max(0, room))
+  if (!fresh.length) return local
+  return { ...local, alts: { shown: local.alts?.shown ?? server.alts.shown, others: [...(local.alts?.others ?? []), ...fresh] } }
+}
+
 export function mergeDecks(local: SavedDeck, server: SavedDeck, base: SavedDeck | null): { deck: SavedDeck; changed: string[] } {
   const byId = (d: SavedDeck | null) => new Map((d?.items ?? []).map((it) => [it.id, it]))
   const L = byId(local), S = byId(server), B = byId(base)
   const mine = (id: string) => L.has(id) && !same(L.get(id), B.get(id))           // changed or added here
   const items: Item[] = [], changed: string[] = []
   for (const s of server.items) {
-    if (mine(s.id)) { items.push(L.get(s.id) as Item); continue }
+    if (mine(s.id)) {
+      const kept = withNewAlts(L.get(s.id) as Item, s, B.get(s.id))
+      items.push(kept)
+      if (kept !== L.get(s.id)) changed.push(s.id)
+      continue
+    }
     // Deleted here and untouched on the server: it stays deleted.
     if (base && B.has(s.id) && !L.has(s.id) && same(s, B.get(s.id))) continue
     items.push(s)

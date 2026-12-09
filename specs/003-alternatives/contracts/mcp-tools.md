@@ -25,6 +25,9 @@ reword only. Keep every figure; invent none. Nothing the maker sees as selected 
 - Pass exactly one target: `deckId` with `slideId`, or `docId` with `blockIds`.
 - `alternatives` holds 1 to 3 items.
 - On a deck, each alternative is a `slide`. On a doc, each is `markdown` or a `figure`.
+- A depth alternative may say `depth: "fuller" | "spare"` (default fuller), so code labels it "<Template> · fuller" or
+  "Spare" (added in Phase 2).
+- Until Phase 3, a doc target is refused with a fix that says to pass `deckId` and `slideId`.
 
 **Result:**
 

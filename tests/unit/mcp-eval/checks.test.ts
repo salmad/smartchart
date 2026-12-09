@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import starters from '@/engine/starters/starters.json'
 import type { Slide } from '@/engine/types'
-import { choiceChecks, contentSlide, factChecks, figures, renderChecks, slideText, wiringChecks } from '../../mcp-eval/checks'
+import { alternativeChecks, choiceChecks, contentSlide, factChecks, figures, renderChecks, slideText, wiringChecks } from '../../mcp-eval/checks'
 import type { Case, Deck, ToolCall, Transcript } from '../../mcp-eval/types'
 
 const key = (s: string) => figures(s).map((f) => f.key)
@@ -109,5 +109,22 @@ describe('wiring', () => {
     const bad = [call('create_deck', { style: 'consulting', theme: 'paper' }), call('create_slide', { deckId: 'd1', slide: { ...scoring, footer: 'x' } }, '{"applied":true,"issues":["title: too long"]}')]
     const r = wiringChecks(kase(), transcript(bad, `${'word '.repeat(130)} {"slide":1}`, ['Bash']), deckOf([scoring]))
     expect(r.filter((c) => !c.ok).map((c) => c.id)).toEqual(['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7'])
+  })
+})
+
+describe('alternativeChecks (SC-007)', () => {
+  const alt = kase({ group: 'alternatives' })
+  const added = call('add_alternatives', { deckId: 'd1', slideId: 's1', alternatives: [] }, '{"added":[{"id":"a_2"}]}')
+  it('passes when add_alternatives ran and the slide was left as written', () => {
+    expect(alternativeChecks(alt, transcript([...good, added])).every((k) => k.ok)).toBe(true)
+  })
+  it('fails without add_alternatives, or when the slide was rewritten for the other way', () => {
+    expect(alternativeChecks(alt, transcript(good)).find((k) => k.id === 'V1')?.ok).toBe(false)
+    const swapped = alternativeChecks(alt, transcript([...good, call('change_template', { deckId: 'd1', slideId: 's1', slide: scoring })]))
+    expect(swapped.find((k) => k.id === 'V2')).toMatchObject({ ok: false, msg: expect.stringMatching(/change_template/) })
+    expect(alternativeChecks(alt, transcript([...good, added, call('update_slide', { deckId: 'd1', slideId: 's1', set: {} })])).find((k) => k.id === 'V2')?.ok).toBe(false)
+  })
+  it('is empty for other groups', () => {
+    expect(alternativeChecks(kase(), transcript(good))).toEqual([])
   })
 })

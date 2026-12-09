@@ -32,7 +32,7 @@ import { recheckRules, sendTurn, type TurnRecord } from './turn'
 import { useAppState } from './useAppState'
 import { go, parsePending, takePendingPrompt, type Route } from './route'
 import type { Account } from './auth'
-import { useLiveDeck } from './live'
+import { useDeckPoll, useLiveDeck } from './live'
 import { usePersist } from './usePersist'
 import type { Attached } from './files'
 import { Sidebar } from './components/sidebar/Sidebar'
@@ -271,6 +271,8 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const roadmapOnScreen = route.name === 'roadmap' ? route.id : null
   const docOnScreen = route.name === 'doc' ? route.id : switching ? lastDoc : null
   if (docOnScreen !== lastDoc) setLastDoc(docOnScreen)
+  // Agent edits (MCP, another tab) reach the open deck within 12 s, only while the deck is the screen showing.
+  useDeckPoll(syncNow, loaded && !!s.deckId && !docOnScreen && !roadmapOnScreen)
 
   // Save 250 ms after the last change, never mid-turn.
   useEffect(() => {

@@ -3,11 +3,12 @@ import { NAMED_MARK, matchNewSeries, prefixed, touches } from "../agent/agent.js
 import { CAPABILITIES } from "../slides/capabilities.js";
 import { getAt, listOps } from "../slides/edit.js";
 import type { Slide } from "../types.js";
+import { labelFor, listOf } from "../alternatives.js";
 import { insertIndex, newSlideId, slideAt, storylineRows } from "./doc.js";
 import { commentsView } from "./decks.js";
 import { linkViewer } from "./linked-view.js";
 import { writeResult, writeSlide, type Written } from "./write.js";
-import { DESTRUCTIVE, IDEMPOTENT, READ, ToolError, WRITE, tool, type DeckDoc, type ToolContext } from "./types.js";
+import { DESTRUCTIVE, IDEMPOTENT, READ, ToolError, WRITE, tool, type DeckDoc, type DocSlide, type ToolContext } from "./types.js";
 
 const DECK = { type: "string", description: "The deck id." } as const;
 const SLIDE_ID = { type: "string", description: "A slide id from get_deck, e.g. s_a1b2." } as const;
@@ -46,16 +47,29 @@ function withLinks(w: Written, doc: DeckDoc): Written {
 }
 const parsed = (v: unknown) => { if (typeof v === "string" && /^\s*[[{]/.test(v)) { try { return JSON.parse(v) as unknown; } catch { /* keep */ } } return v; };
 const docOf = (ctx: ToolContext) => structuredClone(ctx.deck as DeckDoc);
+/** read_slide's list: every way, in order; the shown one's slide is the slide itself. */
+const altsView = (item: DocSlide) => (item.alts ? { alternatives: listOf(item).map((m) => {
+  const other = item.alts?.others.find((o) => o.meta.id === m.id);
+  return { id: m.id, label: m.label, axis: m.axis, why: m.why, by: m.by, ...(other ? { slide: other.slide } : { shown: true }) };
+}) } : {});
+/** A write to a slide with other ways changes the shown one only; the result says so. */
+const onlyShown = (result: Record<string, unknown>, item: DocSlide): Record<string, unknown> => (item.alts
+  ? { ...result, next: `${String(result.next ?? "")} This slide has ${item.alts.others.length + 1} ways to show it; only the shown one (${item.alts.shown.label}) changed.`.trim() } : result);
+/** A whole slide written as create_slide writes it: the guards on code's choices, the checks, links named. */
+export async function guardedWrite(ctx: ToolContext, doc: DeckDoc, slide: unknown, request: string): Promise<Written> {
+  const choices = choicesToCode(parsed(slide), request);
+  return withLinks(withNotes(await writeSlide(ctx, choices.input, request), choices), doc);
+}
 
 export const slideTools = [
   tool<{ deckId: string; slide: unknown; after?: string; request?: string; slideId?: string }>({ name: "create_slide", title: "Create a slide", group: "slides", scope: "deck", annotations: WRITE,
     description: "Add a slide: the whole slide JSON for its template (get_template first). Code autofixes, validates, resolves \"auto\" choices and checks fit, then returns the stored slide, its position, issues to fix, warnings and failed rule checks. slideId only to restore a slide you deleted.",
     input: { type: "object", additionalProperties: false, required: ["deckId", "slide"], properties: { deckId: DECK, slide: SLIDE, after: AFTER, request: REQUEST, slideId: SLIDE_ID } },
     run: async (ctx, { slide, after, request = "", slideId }) => {
-      const doc = docOf(ctx), choices = choicesToCode(parsed(slide), request), input = choices.input;
+      const doc = docOf(ctx);
       if (slideId && (!/^s_[\w-]{1,32}$/.test(slideId) || doc.slides.some((s) => s.id === slideId)))
         throw new ToolError("bad_input", `slideId: ${slideId} is taken or malformed.`, "Leave slideId out; it is only for restoring a deleted slide.");
-      const at = insertIndex(doc, after), w = withLinks(withNotes(await writeSlide(ctx, input, request), choices), doc), id = slideId ?? newSlideId(doc);
+      const at = insertIndex(doc, after), w = await guardedWrite(ctx, doc, slide, request), id = slideId ?? newSlideId(doc);
       doc.slides.splice(at, 0, { id, slide: w.slide, issues: w.issues, warnings: w.warnings, checks: [] });
       return { result: writeResult(ctx, doc, id, w, {}, true), deck: doc, events: [{ slideId: id, what: "created", paths: [] }] };
     } }),
@@ -68,7 +82,7 @@ export const slideTools = [
       const lists = listOps(item.slide, doc.style).map((o) => ({ path: o.path, min: o.min, max: o.max, length: o.length }));
       const capabilities = (CAPABILITIES[item.slide.template] ?? []).filter((c) => !c.styles || c.styles.includes(doc.style)).map((c) => c.name);
       const from = item.slide.from ? { from: await linkViewer(ctx)(item.slide.from) } : {};
-      if (!path) return { result: { slideId, template: item.slide.template, slide: item.slide, ...from, lists, ...(capabilities.length ? { capabilities } : {}), ...commentsView(doc, slideId) } };
+      if (!path) return { result: { slideId, template: item.slide.template, slide: item.slide, ...from, lists, ...(capabilities.length ? { capabilities } : {}), ...altsView(item), ...commentsView(doc, slideId) } };
       const value = getAt(item.slide, path);
       if (value === undefined) throw new ToolError("bad_input", `path: nothing at ${path}.`, `Top-level fields: ${Object.keys(item.slide).join(", ")}.`);
       return { result: { slideId, template: item.slide.template, path, value, ...from, lists: lists.filter((l) => l.path.startsWith(path.split("[")[0])) } };
@@ -86,7 +100,7 @@ export const slideTools = [
       const w = withLinks(await writeSlide(ctx, p.slide, request), doc);
       doc.slides[index] = { ...item, slide: w.slide, issues: w.issues, warnings: w.warnings };
       const mine = w.issues.filter((i) => touches(i, p.changed)), elsewhere = w.issues.filter((i) => !touches(i, p.changed));
-      return { result: writeResult(ctx, doc, slideId, { ...w, issues: mine }, { changed: p.changed, ...(elsewhere.length ? { elsewhere } : {}) }),
+      return { result: onlyShown(writeResult(ctx, doc, slideId, { ...w, issues: mine }, { changed: p.changed, ...(elsewhere.length ? { elsewhere } : {}) }), item),
         deck: doc, events: [{ slideId, what: "updated", paths: p.changed }] };
     } }),
 
@@ -94,10 +108,12 @@ export const slideTools = [
     description: "Rewrite a slide in another template, keeping its id and position (\"show this as a table\"). Write the whole slide JSON for the new template, keeping the message and every figure. Only when the user asked for another kind of slide.",
     input: { type: "object", additionalProperties: false, required: ["deckId", "slideId", "slide"], properties: { deckId: DECK, slideId: SLIDE_ID, slide: SLIDE, request: REQUEST } },
     run: async (ctx, { slideId, slide, request = "" }) => {
-      const doc = docOf(ctx), { item, index } = slideAt(doc, slideId), choices = choicesToCode(parsed(slide), request);
-      const w = withLinks(withNotes(await writeSlide(ctx, choices.input, request), choices), doc);
-      doc.slides[index] = { ...item, slide: w.slide, issues: w.issues, warnings: w.warnings, checks: [] };
-      return { result: writeResult(ctx, doc, slideId, w), deck: doc, events: [{ slideId, what: "template", paths: [] }] };
+      const doc = docOf(ctx), { item, index } = slideAt(doc, slideId), w = await guardedWrite(ctx, doc, slide, request);
+      // The shown way's label names its template, so it follows the new one.
+      const alts = item.alts && { ...item.alts, shown: { ...item.alts.shown, label: labelFor(item.alts.shown.axis, w.slide.template, item.alts.shown.label === "Spare" ? "spare" : "fuller") } };
+      const next = { ...item, slide: w.slide, issues: w.issues, warnings: w.warnings, checks: [], ...(alts ? { alts } : {}) };
+      doc.slides[index] = next;
+      return { result: onlyShown(writeResult(ctx, doc, slideId, w), next), deck: doc, events: [{ slideId, what: "template", paths: [] }] };
     } }),
 
   tool<{ deckId: string; slideId: string; after: string }>({ name: "move_slide", title: "Move a slide", group: "slides", scope: "deck", annotations: IDEMPOTENT,

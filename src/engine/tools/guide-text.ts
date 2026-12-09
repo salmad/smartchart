@@ -25,6 +25,7 @@ const SLIDE_STEPS = `- Start: list_decks, or create_deck if the user has none. g
 - Loop: choose a template (list_templates yourself, or suggest_template) → create_slide with the whole slide → fix every issue it returns with the smallest edit → check_slide when the slide is done → check_storyline when the deck is.
 - Diagrams (how parts connect): get_template diagram first; its rules say how to draw.
 - Write "auto" where the card allows it; code decides. Never set style, layout, colours, page numbers or the footer. Change a slide's template only when the user asked.
+- "Another version of slide X": add_alternatives (another template, or fuller or spare), never change_template; the maker picks. choose_alternative only when asked.
 - Only when asked: fix the slide, then resolve_comment; undo with list_versions and restore_version.`;
 
 export function guideText(style: Style): string {

@@ -7,7 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
 import { emptyAccount, readOnlyDeck, type Account } from './account'
-import { choiceChecks, contentSlide, factChecks, renderChecks, requestText, wiringChecks } from './checks'
+import { alternativeChecks, choiceChecks, contentSlide, factChecks, renderChecks, requestText, wiringChecks } from './checks'
 import { agentArgs, guardInit, isLimited, judgeArgs, parseStream, runClaude } from './claude'
 import { genericQuestions, judgePrompt, judgeSchema } from './judge'
 import { openMeasurer, type Measurer } from './measure'
@@ -46,7 +46,7 @@ async function runCase(c: Case, i: number, account: Account, measurer: Measurer)
     if (deck) for (const s of deck.slides) measured.push(await measurer.measure(s.id, s.slide, deck.style, path.join(OUT, 'shots', `${c.id}-${i}-${s.id}.png`)))
     const slide = contentSlide(deck)?.slide, facts = slide ? factChecks(c, slide, requestText(c, FILES)) : { checks: [], unknown: [] }
     return { ...run, status: 'done', transcript: t, deck, measured, unknownFigures: facts.unknown,
-      checks: [...choiceChecks(c, t, deck), ...facts.checks, ...renderChecks(deck, measured), ...wiringChecks(c, t, deck)] }
+      checks: [...choiceChecks(c, t, deck), ...facts.checks, ...renderChecks(deck, measured), ...wiringChecks(c, t, deck), ...alternativeChecks(c, t)] }
   } catch (e) {
     if (e instanceof Stop) throw e
     return { ...run, error: e instanceof Error ? e.message : String(e) }

@@ -17,8 +17,9 @@ describe('context budgets (tokens ≈ chars / 4)', () => {
   // 1097 on 2026-12-08 (T058, T059): the Linked figures section (recalculate, L1–L3, unlink) lives here by FR-033; the guide is
   // read on demand, so it adds nothing to a session's starting context (FR-034).
   it('get_guide table ≤ 1100', () => expect(tokens(tableGuideText())).toBeLessThanOrEqual(1100))
-  // 2000, plus about 260 for the slide steps that moved here from the instructions.
-  it.each(['consulting', 'pitch'] as const)('get_guide %s ≤ 2260', (s) => expect(tokens(guideText(s))).toBeLessThanOrEqual(2260))
+  // 2000, plus about 260 for the slide steps that moved here from the instructions, plus about 45 on 2026-12-09 (spec 003,
+  // T032) for the add_alternatives line: "another version of slide X" must never become change_template.
+  it.each(['consulting', 'pitch'] as const)('get_guide %s ≤ 2305', (s) => expect(tokens(guideText(s))).toBeLessThanOrEqual(2305))
   // 660 for fifteen templates (450 for ten, 400 for seven): about 44 tokens each.
   it('list_templates ≤ 660', () => expect(tokens(list)).toBeLessThanOrEqual(660))
   for (const s of ['consulting', 'pitch'] as const) for (const t of OFFERED) {
