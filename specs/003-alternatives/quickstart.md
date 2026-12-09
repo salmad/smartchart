@@ -65,6 +65,10 @@ Paper (`/src/dev/review.html?only=<i>&full=1`). Look for gaps, overflow and coll
 
 ## 8. Richer default (US6, SC-009)
 
-- `node docs/temp/capability-use.mjs` writes a table of use per template: harness slides against the gallery, before
-  and after.
-- **Expect:** each fitting capability at ≥ 50% of the gallery's rate, with harness check failures not rising.
+- With `npm run dev` up: `npm run eval:mcp -- --occam --no-judge --n=2 --only=<the 23 non-routing cases> --label=<label>`
+  (Claude Code on Sonnet, the subscription), before and after the change.
+- `node docs/temp/capability-use.mjs --label=<label> --out=before|after` writes the fit table and the per-template
+  rates against the gallery.
+- **Expect:** each option used in ≥ 50% of the runs whose content calls for it, with failed checks not rising. On a
+  clean write of a table scored in marks on 6 criteria or fewer with no icons, `suggestions` names S6; `check_slide` on a
+  consulting table asks J3 about its criteria.

@@ -157,10 +157,16 @@ tools use that name because "versions" already means page history (`versions.ts`
 ## R9. The richer default (Part 2)
 
 - **Measure:** a script in `docs/temp/` counts how often each capability is used per template: notes, marks and
-  annotations, logos, icons, a side diagram, cell notes, status labels. It runs on the agent-harness result slides and on
-  `starters.json`, and writes both rates into a table.
+  annotations, logos, icons, a side diagram, cell notes, status labels. It runs on the MCP eval's slides (Claude Code on
+  Sonnet with `--occam`; the agent harness's September results predate the capability cards and another model) and on
+  `starters.json`. It writes two tables: use where the request's content calls for the option (a fit map written from
+  the requests before any run is read), and the per-template rate against the gallery. Source and footnote are not
+  counted: raising them would mean inventing sources.
 - **Fix:** close the biggest gaps in the `CAPABILITIES` use/avoid text, the template section of `agentSystem`, the
   `exampleFor` picks and the MCP deck guide.
 - **Check:** re-run the harness and confirm the check failures (J2/J7, soft checks) don't rise. Review the changed slides
   at full size on the review page, in both styles and both themes.
 - **Engine changes:** only where a capability renders wrong, each with a fixture (Fix at the Engine).
+- **Code nudges (FR-024):** where code can tell for certain that a fitting option is missing, the write suggests it
+  (S6: an icon on each criterion of a table scored in marks, at most 6 criteria); where it is a judgement, a judgment
+  check asks (J3: are a table's criteria MECE). Advice only, as every soft check and judgment check is.

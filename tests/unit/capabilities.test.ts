@@ -49,3 +49,18 @@ test('diagram samples draw clean: no warnings in either style', () => {
     expect(validate({ ...frame('diagram', style), ...cap.sample } as Slide, style).warnings.filter((w) => w.startsWith('diagram')), `${cap.name} / ${style}`).toEqual([])
   }
 })
+
+test('options against criteria: an icon on each criterion, whichever way the table runs (spec 003, T064)', () => {
+  const shape = describe('table', 'consulting').shapes?.find((s) => s.content === 'Options against criteria')?.shape ?? ''
+  expect(shape).toMatch(/row icons/)
+  expect(shape).toMatch(/header icons/)
+  const icons = (MENU.table.capabilities ?? []).find((c) => c.name === 'Icons')
+  expect(icons?.use).toMatch(/criteri/)
+  // Sizes are measured by code (icons above their labels cost a row in the budget); the card says when, not how wide.
+  expect(icons?.use).not.toMatch(/characters/)
+})
+
+test('a cell note also says why a value is missing (spec 003, T064)', () => {
+  const note = (MENU.table.capabilities ?? []).find((c) => c.name === 'Cell note')
+  expect(note?.use).toMatch(/not applicable|missing/)
+})

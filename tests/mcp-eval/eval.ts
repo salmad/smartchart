@@ -26,6 +26,8 @@ const cases = (JSON.parse(readFileSync(path.join(HERE, 'cases.json'), 'utf8')) a
   .filter((c) => !arg.only || arg.only.split(',').includes(c.id)).filter((c) => !arg.group || c.group === arg.group)
 const results: Results = existsSync(RESULTS) ? (JSON.parse(readFileSync(RESULTS, 'utf8')) as Results) : {}
 const save = () => writeFileSync(RESULTS, JSON.stringify(results, null, 1))
+/** --occam: measure Occam's slides, not routing. Claude Code's own Artifact tool is denied and every request is sent to Occam. */
+const OCCAM = arg.occam === 'true', OCCAM_LINE = 'Make this in Occam (the smartchart connector).'
 /** Stops the whole eval: the run would not be the user's experience on the subscription. */
 class Stop extends Error {}
 
@@ -37,7 +39,7 @@ async function runCase(c: Case, i: number, account: Account, measurer: Measurer)
     mkdirSync(work)
     for (const f of c.files) cpSync(path.join(FILES, f), path.join(work, f))
     writeFileSync(config, JSON.stringify({ mcpServers: { smartchart: { type: 'http', url, headers: { Authorization: `Bearer ${account.key}` } } } }))
-    const out = await runClaude(agentArgs(arg.model ?? 'sonnet', config), c.prompt, work, 600_000)
+    const out = await runClaude(agentArgs(arg.model ?? 'sonnet', config, OCCAM ? ['Artifact'] : []), OCCAM ? `${OCCAM_LINE}\n\n${c.prompt}` : c.prompt, work, 600_000)
     const t = parseStream(out.lines), bad = guardInit(t.init, ['smartchart'])
     if (bad) throw new Stop(bad)
     if (isLimited(t, out.stderr)) return { ...run, status: 'limited', transcript: t }

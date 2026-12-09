@@ -72,3 +72,8 @@ test("the diagram guide names every class, every refusal, the frames and the siz
     assert.ok(guideText(style).includes("get_template diagram"), "the guide points at the card");
   }
 });
+
+test("start plain names an icon on each criterion, in the app and the MCP guide (spec 003, T064)", async () => {
+  const { guideText } = await import("../../src/engine/tools/guide-text");
+  for (const text of [agentSystem("consulting"), guideText("consulting")]) expect(text).toMatch(/marks and an icon on each criterion/);
+});

@@ -296,21 +296,41 @@ the reply.
 
 ## Phase 5: Richer default (US6, Part 2)
 
-**Goal**: agent-made slides use fitting template options at least half as often as the gallery.
+**Goal**: where the content calls for a template option, agent-made slides use it in at least half of their runs
+(SC-009), with suggestions and checks that name a missing option (FR-024).
 
 **Independent test**: quickstart §8.
 
 - [ ] T063 [US6] Write docs/temp/capability-use.mjs: per-template use of each capability (notes, marks, logos, icons,
-  side diagram, cell notes, status labels) in tests/agent-harness/results.json against src/engine/starters/starters.json;
-  record the "before" table in docs/temp/
+  side diagram, cell notes, status labels) on the agent's slides against src/engine/starters/starters.json; record the
+  "before" table in docs/temp/. (The agent's slides come from the MCP eval, tests/mcp-eval, run with `--occam --no-judge
+  --n=2` on the 23 non-routing cases: Claude Code on Sonnet, the owner's subscription. The September
+  tests/agent-harness/results.json predates the capability cards and another model, so it is not the baseline. The
+  script counts use where the content calls for an option, from a fit map written from the requests before any run was
+  read, and the per-template rate against the gallery. Each option's detector trips on its own capability sample.
+  Amended after the first runs: f01's "Scale payback is inflated" fits a side note as well as a cell note, as the card
+  allows; it is counted under side notes.)
+- [x] T063a [US6] Make the MCP eval measure Occam's slides: `--occam` denies Claude Code's own Artifact tool (it makes
+  HTML slides) and opens each request with "Make this in Occam (the smartchart connector)."; the limit check reads the
+  subscription's "5-hour limit" message, so cut-off runs are retried, not scored (tests/mcp-eval/claude.ts, eval.ts,
+  README, tests/unit/mcp-eval). Routing is not measured with the flag.
 - [ ] T064 [US6] Write failing assertions in tests/unit/agent-prompt.test.ts and tests/unit/capabilities.test.ts for the
   guidance the biggest gaps need, then close them in src/engine/slides/capabilities.ts, the template section of
-  `agentSystem` (src/engine/agent/agent-prompt.ts), the `exampleFor` picks and the MCP deck guide
+  `agentSystem` (src/engine/agent/agent-prompt.ts), the `exampleFor` picks and the MCP deck guide. (Started on the first
+  16 runs: icons 0/8, cell notes 1/4. Done so far: the "Options against criteria" shape and the Icons entry name an icon
+  on each criterion, row icons or header icons by which way the criteria run, with the sizing left to code; a cell note
+  also says why a value is missing; start plain says "marks and an icon on each criterion". The consulting table
+  example already shows row icons and cell notes. Finish once the full "before" table is in.)
+- [x] T064a [US6] FR-024, test first: S6 in src/engine/agent/soft.ts (a table mostly scored in marks, at most 6
+  criteria on either side, no icons or logos: suggest an icon on each criterion, naming both row and header icons);
+  J3 in src/engine/agent/checks.ts asks whether a consulting table's criteria are MECE (J8 stays on cards, steps and
+  notes); the check_slide description says so. Tests in tests/unit/soft.test.ts and tests/unit/checks.test.ts; the
+  gallery still draws no suggestion.
 - [ ] T065 [US6] For any capability that renders wrong when used: add a fixture to the review page or lint fixture
   first, then fix it in the slide engine (render / CSS / fitters), never per deck (FR-023)
-- [ ] T066 [US6] Re-run the agent harness and capability-use.mjs; confirm ≥ 50% of gallery rate and no rise in check
-  failures (SC-009); review changed slides at full size in both styles and themes; log in
-  docs/temp/apple-bar-review.md. **Stop for review.**
+- [ ] T066 [US6] Re-run the MCP eval with the same flags and cases as T063, then capability-use.mjs; confirm SC-009
+  (each fitting option used in ≥ 50% of its runs) and no rise in failed checks; review changed slides at full size in
+  both styles and themes; log in docs/temp/apple-bar-review.md. **Stop for review.**
 
 ---
 

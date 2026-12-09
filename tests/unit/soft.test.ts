@@ -35,6 +35,21 @@ describe('softer checks', () => {
     const table = { template: 'table', title: 'Acme leads', table: { columns: [{ label: '' }, { label: 'Fast' }, { label: 'Cheap' }], rows: [{ cells: ['Acme', 'Yes', 'High'] }, { cells: ['Bank', 'No', 'Low'] }] } } as Slide
     expect(softChecks(table).map((x) => x.id)).toEqual(['S3'])
   })
+  it('a table scored in marks on up to 6 criteria, with no icons, suggests an icon on each criterion (spec 003, T064)', () => {
+    const row = (name: string, a: string, b: string) => ({ cells: [name, a, b] })
+    const marks = (n: number, extra: Record<string, unknown> = {}) => ({ template: 'table', title: 'Acme leads', table: { columns: [{ label: '' }, { label: 'Acme', focus: true }, { label: 'Bank' }], rows: Array.from({ length: n }, (_, i) => row(`Criterion ${i + 1}`, '✓', '✗')), ...extra } } as Slide)
+    expect(softChecks(marks(4)).map((x) => x.id)).toEqual(['S6'])
+    expect(softChecks(marks(4))[0].msg).toMatch(/row icons.*header icons/)
+    // Seven criteria or more: too many to tell apart by symbol.
+    expect(softChecks(marks(7))).toEqual([])
+    // Icons already on the rows or the headers, or a table of figures: nothing to suggest.
+    const iconRows = marks(4); iconRows.table!.rows = iconRows.table!.rows.map((r, i) => ({ cells: [{ value: `Criterion ${i + 1}`, icon: 'zap' }, ...r.cells.slice(1)] }))
+    expect(softChecks(iconRows)).toEqual([])
+    const iconHeads = marks(4); iconHeads.table!.columns = [{ label: '' }, { label: 'Acme', icon: 'zap' }, { label: 'Bank', icon: 'wallet' }]
+    expect(softChecks(iconHeads)).toEqual([])
+    const figures = { template: 'table', title: 'Acme leads', table: { columns: [{ label: '' }, { label: 'Acme' }, { label: 'Bank' }], rows: [row('Limit', '£250k', '£25k'), row('Fee', '£0', '£32')] } } as Slide
+    expect(softChecks(figures)).toEqual([])
+  })
   it('notes or a stacked chart already carry the change', () => {
     expect(softChecks({ ...chart('Revenue doubled'), notes: [{ title: 'Price' }, { title: 'Mix' }, { title: 'Churn' }] } as Slide)).toEqual([])
     expect(softChecks(chart('Revenue doubled', { stacking: 'stacked' }))).toEqual([])

@@ -58,6 +58,15 @@ temporary strip.
   them. Every reader that is not the editor sees only the selected version.
 - Q: Where do a doc block's versions live? → A: In the doc's own text, as a marked section holding the versions, so
   history and live updates include them. Share links and the Markdown export show only the selected version.
+
+### Session 2026-12-09 (Phase 5, owner)
+- Q: Which model makes the before and after slides? → A: Claude Code on Sonnet, on the owner's subscription, through
+  the app's own MCP (the MCP eval), not the in-app agent on a metered model. The same flags and cases on both sides.
+  It reads the same template cards, worked examples and start-plain rule as the in-app agent; the in-app prompt's own
+  lines are not measured.
+- Q: Is guidance in the prompt enough? → A: No. Where code can tell for certain that a fitting option is missing, a
+  suggestion says so on the write (an icon on each criterion when options are scored against at most 6 criteria).
+  Where it is a judgement, a judgment check asks (are a table's criteria MECE). Both advise; neither changes the slide.
 - Q: What colour is the marker? → A: Quiet grey, not gold. The deck should look finished even while a choice is open.
 - Q: What are they called in code and tools? → A: **Alternatives** (round 4). "Versions" stays the word for page
   history; the app shows Other ways and "k of N".
@@ -307,9 +316,14 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 
 **Richer default**
 - **FR-022**: How often each template option is used MUST be measured on a fixed set of agent-made slides and compared
-  with the gallery, before and after the change.
+  with the gallery, before and after the change. Use is counted where the request's content calls for the option (a
+  fit map written from the requests before any run is read), as well as per template against the gallery.
 - **FR-023**: Gaps MUST be closed through the agent's guidance and template cards first. The slide engine changes only
   where an option fails to draw correctly, and each such fix comes with a test case.
+- **FR-024**: Where code can tell that a fitting option is missing, a write MUST return it as a suggestion; where only
+  judgement can tell, a judgment check MUST ask. Suggestions and checks advise; code never applies them. At least: an
+  icon on each criterion for a table scored in marks on at most 6 criteria with no icons or logos (S6), and whether a
+  consulting table's criteria are MECE (J3).
 
 ### Key Entities
 
@@ -340,8 +354,8 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 - **SC-007**: In the agent quality run, 100% of "another version of slide X" requests over MCP add versions rather
   than overwrite the slide.
 - **SC-008**: No version invents a figure, source, logo or company. This is checked on the agent quality run.
-- **SC-009**: For the templates measured, agent-made slides use fitting options at least half as often as the gallery
-  does. Slides failing their checks do not increase.
+- **SC-009**: Where a request's content calls for an option, agent-made slides use it in at least half of the runs that
+  land on its template (the gallery uses an option wherever it fits). Slides failing their checks do not increase.
 - **SC-010**: Every proposal stored before the change is still reviewable as a version after it.
 - **SC-011** (the wow in the room): When makers ask for other ways, they keep a version other than the original on at
   least 40% of those slides. In a blind side-by-side review of presented decks, decks whose makers used versions are

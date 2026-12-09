@@ -196,3 +196,13 @@ test("R13: a criteria table (options across, criteria down) is read by row", () 
   bad.table.rows[0].cells[2] = "£50,000";
   assert.match(get(bad as Parameters<typeof get>[0], "R13")?.msg ?? "", /Mixed units or decimals: £250k, £50,000/);
 });
+
+test("J3: a table's criteria are asked about too, consulting only (spec 003)", async () => {
+  const q = (await judge(marks, "consulting")).asked.J3;
+  assert.ok(q, "J3 asked of a table");
+  assert.match(q.instructions, /criteria/);
+  assert.deepEqual(Object.keys(q.options), ["mece", "overlap", "gap"]);
+  assert.equal((await judge(marks, "pitch")).asked.J3, undefined);
+  // J8 (one grammatical form) stays on cards, steps and notes.
+  assert.equal((await judge(marks, "consulting")).asked.J8, undefined);
+});

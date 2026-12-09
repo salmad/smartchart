@@ -28,6 +28,7 @@ npm run eval:mcp -- --label=<label> --report-only --against=<other>
 | `--judge-model=opus` | `sonnet` when usage limits are tight; the report names it |
 | `--no-judge`, `--report-only` | Skip judging, or only rewrite the report |
 | `--model=sonnet` | The agent's model |
+| `--occam` | Measure Occam's slides, not routing: denies Claude Code's own Artifact tool (it makes HTML slides) and starts each request with "Make this in Occam (the smartchart connector)." |
 | `--url=`, `--app=` | The MCP endpoint (any deployment) and the app serving the lint fixture |
 
 Output, in `out/<label>/`: `report.md` (headline, by group, per check, for review), `gallery.html` (every slide at full size with its failures: review slides one by one), `results.json`, `summary.json`, `shots/`.
