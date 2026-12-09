@@ -62,6 +62,20 @@ export function ScreenBody({ children }: { children: ReactNode }) {
   return <div className="flex h-[calc(100%-theme(spacing.bar))] min-h-0 max-[900px]:h-auto max-[900px]:flex-col">{children}</div>
 }
 
+/** A screen whose code or page is still on its way: the bar (where you are, and you) and the real sidebar over an empty
+    page, so the app's structure never goes while the rest arrives. */
+export function ScreenFrame({ sidebar, title, account, ...bar }: Omit<Props, 'children' | 'center' | 'badge' | 'chat'> & { sidebar: ReactNode; account: ReactNode }) {
+  return (
+    <>
+      <AppBar {...bar} title={title}>{account}</AppBar>
+      <ScreenBody>
+        {sidebar}
+        <main aria-busy className="min-h-0 min-w-0 flex-1 bg-app-bg" />
+      </ScreenBody>
+    </>
+  )
+}
+
 /** Between a bar's groups: the panel toggles on one side, the page's actions on the other. */
 export function BarDivider() {
   return <span aria-hidden className="mx-0.5 h-4 w-px flex-none bg-line-2 max-[900px]:hidden" />

@@ -7,7 +7,7 @@ import type { DocRepo } from '@/app/docs'
 import type { PageRepo } from '@/app/pages'
 import { LOCAL_WORKSPACE, type WorkspaceRepo } from '@/app/workspaces'
 import { DEV_ACCOUNT } from '@/app/dev-account'
-import { lastDeckIdInWorkspace } from '@/app/cached-decks'
+import { lastPageIn } from '@/app/last-page'
 import { dropLinkParam, linkParam } from '@/app/email-links'
 import { DeleteDeck } from '../DeleteDeck'
 import { MovePicker } from './MovePicker'
@@ -18,6 +18,9 @@ import type { PresetId } from '@/engine/roadmaps/presets'
 import { pathTo, type Row } from './flatten'
 import { PageTree as PageTreePanel } from './PageTree.tsx'
 import { usePageTree } from './usePageTree'
+import { pageOnSwitch } from './pageOnSwitch'
+import { pageTreeFor } from './sharedTree'
+import { whenIdle } from '@/app/lazy-screen'
 import { useSidebarWidth } from './useSidebarWidth'
 import { RenameItem } from './RenameItem'
 import type { RowActions } from './useRowActions'
@@ -60,6 +63,14 @@ export function Sidebar({ ws, rows: actions, repos, open, busy, onOpenDeck, onNe
   const openRef: PageRef | null = open.doc !== null ? { kind: 'doc', id: open.doc } : open.roadmap !== null ? { kind: 'roadmap', id: open.roadmap } : deck.id ? { kind: 'deck', id: deck.id } : null
   const tree = usePageTree({ repo: repos.pages, workspaceId: wsId, viewer: me, open: openRef, deck, pendingParent: deck.parent, tick: open.docTick,
     ops: actions.ops, account: me === DEV_ACCOUNT.id ? undefined : me })
+  // Once the browser is idle, the other workspaces' page lists are read ahead (a few, most recently used first), so a
+  // switch shows its sidebar and opens a page at once.
+  const others = (ws.list ?? []).filter((w) => w.id !== wsId).slice(0, 6).map((w) => w.id).join(' ')
+  useEffect(() => {
+    if (!wsId || !others) return
+    const account = me === DEV_ACCOUNT.id ? undefined : me
+    whenIdle(() => { for (const id of others.split(' ')) { const t = pageTreeFor(repos.pages, id, account); if (!t.getState().pages) void t.load() } })
+  }, [others, wsId, me, repos.pages])
   // Once the server has answered a change, the list is read again, so it says what the server says; a change it accepted is let go of then.
   useEffect(() => dropLinkParam('new'), [])
   useEffect(() => { if (actions.answered) void tree.reload().finally(actions.forget) }, [actions.answered]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -89,22 +100,23 @@ export function Sidebar({ ws, rows: actions, repos, open, busy, onOpenDeck, onNe
     return onOpenRoadmap(ref.id)
   })
 
-  // Switching opens the deck last used in that workspace from cache when possible; list fills in behind.
+  // Switching opens the page last open in that workspace (or the one changed most recently), from what this browser has
+  // when it can; the list fills in behind.
   const switchTo = (id: string) => {
     ws.switchTo(id)
     const account = me === DEV_ACCOUNT.id ? undefined : me
     void (async () => {
-      if (account) {
-        const last = await lastDeckIdInWorkspace(account, id)
-        if (last && (repos.decks.peek?.(last) || await repos.decks.kept?.(last))) {
-          onOpenDeck(last)
-          return
-        }
-      }
-      const list = await repos.decks.list(id).catch(() => [])
-      const first = list.find((d) => d.slides > 0)
-      if (first) onOpenDeck(first.id)
-      else onNewDeck(null)
+      const page = await pageOnSwitch({
+        last: account ? await lastPageIn(account, id) : null,
+        pages: pageTreeFor(repos.pages, id, account).getState().pages,
+        hasCopy: async (p) => p.kind === 'deck' ? !!(repos.decks.peek?.(p.id) || await repos.decks.kept?.(p.id))
+          : p.kind === 'doc' ? !!(repos.docs.peek?.(p.id)?.doc || (await repos.docs.kept?.(p.id))?.doc) : false,
+        listDecks: () => repos.decks.list(id),
+      })
+      if (!page) onNewDeck(null)
+      else if (page.kind === 'deck') onOpenDeck(page.id)
+      else if (page.kind === 'doc') onOpenDoc(page.id)
+      else onOpenRoadmap(page.id)
     })()
   }
   const rename = async (name: string) => {

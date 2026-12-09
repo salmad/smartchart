@@ -92,14 +92,6 @@ test('peek returns a deck as soon as it is read, without waiting on storage', as
   expect(repo.peek?.('d1')?.deck.id).toBe('d1')
 })
 
-test('the last deck opened in a workspace is remembered', async () => {
-  const [{ touchLastDeckInWorkspace, lastDeckIdInWorkspace }, { cacheSet }] = await load()
-  await cacheSet('u1', 'deck:d9', { deck: deck('d9'), rev: 1, role: 'editor' })
-  touchLastDeckInWorkspace('u1', 'w2', 'd9')
-  expect(await lastDeckIdInWorkspace('u1', 'w2')).toBe('d9')
-  expect(await lastDeckIdInWorkspace('u1', 'w3')).toBeNull()
-})
-
 test('kept waits for a read already on its way, then answers from memory', async () => {
   const [{ cachedDeckRepo }] = await load()
   const base = inner({ d1: deck('d1') })

@@ -6,9 +6,6 @@ import type { DeckRepo, KeptDeck, SavedDeck } from './store'
 
 const LAST = 'last'
 const deckKey = (id: string) => `deck:${id}`
-/** The deck last opened in a workspace (for switching workspaces without waiting on list). */
-export const lastDeckInWorkspace = (workspaceId: string) => `lastDeck:${workspaceId}`
-const lastInWorkspace = new Map<string, string>()
 
 const valid = (v: unknown): v is KeptDeck => {
   const c = v as Partial<KeptDeck> | null
@@ -27,23 +24,6 @@ export async function readCachedDeck(account: string, id: string | undefined): P
 export async function forgetCachedDeck(account: string, id: string): Promise<void> {
   await cacheDelete(account, deckKey(id))
   if ((await cacheGet<{ deckId?: unknown }>(account, LAST))?.deckId === id) await cacheDelete(account, LAST)
-  for (const [ws, deckId] of lastInWorkspace) if (deckId === id) lastInWorkspace.delete(ws)
-}
-
-/** Remembers which deck was opened in a workspace (memory and IndexedDB). */
-export function touchLastDeckInWorkspace(account: string, workspaceId: string, deckId: string): void {
-  lastInWorkspace.set(workspaceId, deckId)
-  void cacheSet(account, lastDeckInWorkspace(workspaceId), { deckId })
-}
-
-/** The deck last opened in this workspace, if any. */
-export async function lastDeckIdInWorkspace(account: string, workspaceId: string): Promise<string | null> {
-  const mem = lastInWorkspace.get(workspaceId)
-  if (mem) return mem
-  const stored = await cacheGet<{ deckId?: unknown }>(account, lastDeckInWorkspace(workspaceId))
-  const id = typeof stored?.deckId === 'string' ? stored.deckId : null
-  if (id) lastInWorkspace.set(workspaceId, id)
-  return id
 }
 
 /** The same repo, remembering what it reads and saves. A read does not make a deck the last one (a prefetch reads

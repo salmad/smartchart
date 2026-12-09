@@ -32,7 +32,7 @@
       (function () {
         try {
           var p = location.pathname, h = document.documentElement
-          if (!localStorage.getItem('occam.account.v1') || !(p === '/' || p === '/new' || p.indexOf('/d/') === 0 || p.indexOf('/doc/') === 0)) return
+          if (!localStorage.getItem('occam.account.v1') || !(p === '/' || p === '/new' || p.indexOf('/d/') === 0 || p.indexOf('/doc/') === 0 || p.indexOf('/r/') === 0)) return
           h.className += ' boot-app'
           /* The user's app chrome (Dark / Light / System), so a light shell never paints dark first. useAppChrome takes over. */
           try {

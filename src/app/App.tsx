@@ -36,10 +36,13 @@ import { useDeckPoll, useLiveDeck } from './live'
 import { usePersist } from './usePersist'
 import type { Attached } from './files'
 import { Sidebar } from './components/sidebar/Sidebar'
+import { ScreenFrame } from './components/AppBar'
+import { AccountMenu } from './components/AccountMenu'
 import { usePageCrumbs, usePageName } from './components/sidebar/usePageCrumbs'
 import { DEV_ACCOUNT } from './dev-account'
 import { bootDone } from './boot'
-import { forgetCachedDeck, touchLastDeckInWorkspace } from './cached-decks'
+import { forgetCachedDeck } from './cached-decks'
+import { touchLastPage } from './last-page'
 import { keptDeck, openDeckFromServer, openKeptDeck } from './open-kept-deck'
 import { findDeck } from './remote'
 import { recheckInIdle, recheckShown } from './recheck'
@@ -59,11 +62,11 @@ import { UserLookContext, type UserLookControls } from './user-look-context'
 import { ROOMY, usePanel } from './panel'
 import { lazyScreen, whenIdle } from './lazy-screen'
 
-// Screens not needed for the first paint load when they are first shown; the doc screen also loads once the browser is idle
-// after boot, so the first doc opened does not wait for it.
+// Screens not needed for the first paint load when they are first shown, and once the browser is idle after boot, so the
+// first one opened does not wait for its code. Until it has arrived the screen's frame shows (ScreenFrame).
 const docScreen = lazyScreen(() => import('./components/DocScreen').then((m) => m.DocScreen))
 const roadmapScreen = lazyScreen(() => import('./components/roadmap/RoadmapScreen').then((m) => m.RoadmapScreen))
-const ViewDeck = lazy(() => import('./components/ViewDeck').then((m) => ({ default: m.ViewDeck })))
+const viewDeck = lazyScreen(() => import('./components/ViewDeck').then((m) => m.ViewDeck))
 const PrintDeck = lazy(() => import('./components/PrintDeck').then((m) => ({ default: m.PrintDeck })))
 
 const CLEARED = 'Chat cleared. The deck is kept; the agent starts a new conversation.'
@@ -104,7 +107,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   useEffect(() => {
     if (!booted) return
     bootDone()
-    whenIdle(() => { void docScreen.preload(); void roadmapScreen.preload() })
+    whenIdle(() => { void docScreen.preload(); void roadmapScreen.preload(); void viewDeck.preload() })
   }, [booted])
   // Your decks (⌘\) and the chat (⌘L) down the left. The chat is open unless hidden; the decks start hidden on a
   // laptop-width window, where the slide needs the room, until the maker opens them.
@@ -120,6 +123,11 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
     const w = wsRef.current
     if (id && w.list?.some((x) => x.id === id) && w.current?.id !== id) w.switchTo(id)
   }, [])
+  // A doc or roadmap says its workspace once read: the sidebar follows it, and it becomes that workspace's last page.
+  const openedIn = useCallback((page: PageRef) => (wsId: string) => {
+    followPage(wsId)
+    if (cacheId) touchLastPage(cacheId, wsId, page)
+  }, [followPage, cacheId])
   const wsLoaded = ws.list !== null
   useEffect(() => { if (wsLoaded && s.deckId) followPage(repo.workspaceOf?.(s.deckId)) }, [s.deckId, wsLoaded, repo, followPage])
   const { look: userLook, setLook: setUserLook } = useUserLook(account.id, !!backup)
@@ -196,7 +204,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
     const now = toSaved(app.getState())
     savedKey.current = now && editKey(now)
     const wsId = app.getState().workspaceId
-    if (cacheId && wsId) touchLastDeckInWorkspace(cacheId, wsId, d.id)
+    if (cacheId && wsId) touchLastPage(cacheId, wsId, { kind: 'deck', id: d.id })
   }, [app, measurer, repo, cacheId])
 
   const readKept = useCallback((id: string | undefined) => keptDeck(repo, cacheId, id, backup), [cacheId, backup, repo])
@@ -501,17 +509,23 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
 
   const DocScreen = docScreen.get()
   const RoadmapScreen = roadmapScreen.get()
+  const ViewDeck = viewDeck.get()
+  // While a screen's code arrives: its bar and the real sidebar, never an empty window.
+  const waiting = (name: string | null | undefined) => (
+    <ScreenFrame sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} crumbs={crumbs} onOpenPage={openPage}
+      title={name ? <span className="truncate text-ink-2">{name}</span> : undefined} account={<AccountMenu account={account} />} />
+  )
   return (
     <TooltipProvider delayDuration={400}>
      <UserLookContext.Provider value={lookControls}>
       {roadmapOnScreen
-        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><RoadmapScreen id={roadmapOnScreen} onWorkspace={followPage} issue={route.name === 'roadmap' ? route.issue : undefined} repo={roadmaps} account={account} workspace={ws.current?.id ?? null}
+        ? <Suspense fallback={waiting(roadmapName)}><RoadmapScreen id={roadmapOnScreen} onWorkspace={openedIn({ kind: 'roadmap', id: roadmapOnScreen })} issue={route.name === 'roadmap' ? route.issue : undefined} repo={roadmaps} account={account} workspace={ws.current?.id ?? null}
           canEdit={s.role !== 'viewer'} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} crumbs={crumbs} onOpenPage={openPage} name={roadmapName} /></Suspense>
         : !docOnScreen && readOnly
-        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><ViewDeck deck={deck} name={deckName({ name: s.name, items: s.items })} ids={s.items.map((it) => it.id)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks}
+        ? <Suspense fallback={waiting(s.items.length ? deckName({ name: s.name, items: s.items }) : null)}><ViewDeck deck={deck} name={deckName({ name: s.name, items: s.items })} ids={s.items.map((it) => it.id)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks}
           onPresent={(from) => openPresentation(liveKey, from)} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} /></Suspense>
         : docOnScreen
-        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><DocScreen id={docOnScreen} docs={docs} onWorkspace={followPage} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
+        ? <Suspense fallback={waiting(docName)}><DocScreen id={docOnScreen} docs={docs} onWorkspace={openedIn({ kind: 'doc', id: docOnScreen })} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
           look={{ theme: userLook.theme, accent: userLook.accent }} tables={tables}
           shareId={backup ? docOnScreen : null} /></Suspense>
         : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} tables={deckTables} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} onAlts={onAlts} decks={sidebar} />}
