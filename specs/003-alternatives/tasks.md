@@ -386,18 +386,19 @@ the reply.
   Architecture: no high or medium findings. Fixed: `settleGroups` deleted with its test, since the editor turns an
   emptied group into Dismiss itself; nine exports used only in their own file un-exported. Left as written: the
   duplicate `editLink` and `state`/`docState` helpers, the two `MadeAlternatives` type names, and the shared repair loop in
-  agent/alternatives.ts (all cosmetic). `runOf` and `freeGroupId` stay exported while scripts/carry-proposals.ts exists;
-  un-export them when it goes.)
+  agent/alternatives.ts (all cosmetic). `runOf` and `freeGroupId` stayed exported while scripts/carry-proposals.ts existed;
+  un-exported with T069.)
 - [X] T070 [US1] Make the slide's Alternatives entry an icon button in the deck bar's panel group (contracts/ui.md,
   Entry points): `Toggle` without a pressed state in src/app/components/Toggle.tsx, used in
   src/app/components/Bar.tsx; the A key in src/app/components/Editor.tsx. Test first in
   tests/browser/alternatives.spec.ts.
   (2026-12-09. Test written first and failing; now passes, with the A key covered by the nothing-passes test. Measured
   in the app at 1440×900: 32×32, after the agent and before Comments, no pressed state, tooltip "Alternatives (A)".)
-- [ ] T069 Drop the `docs.proposals` column in the deploy after Phase 3 is live (migration in api/_lib/db.ts)
+- [X] T069 Drop the `docs.proposals` column in the deploy after Phase 3 is live (migration in api/_lib/db.ts)
   Precondition: `npm run db:carry-proposals` has run against production. Then replace the `add column proposals`
-  line with `drop column if exists proposals`, and delete scripts/carry-proposals.ts with its test. (Open: the branch
-  is not merged or deployed yet.)
+  line with `drop column if exists proposals`, and delete scripts/carry-proposals.ts with its test. (2026-12-10. #12 deployed to production as 936813d; the carry-over's dry run against
+  production's database, run before and after the deploy, found 0 proposals, so there was nothing to apply. The migration
+  now drops the column; the script, its test and its npm script are gone, and `runOf` and `freeGroupId` are private again.)
 
 ---
 

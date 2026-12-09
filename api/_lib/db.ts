@@ -232,7 +232,8 @@ const SCHEMA = [
   `create table if not exists doc_versions (doc_id text not null, user_id text not null, n integer not null, rev integer not null, by_client text not null, label text, key text not null, tree jsonb not null, at timestamptz not null default now(), primary key (doc_id, n))`,
   `create table if not exists doc_blobs (doc_id text not null, hash text not null, block jsonb not null, primary key (doc_id, hash))`,
   `alter table docs add column if not exists comments jsonb not null default '[]'::jsonb`,
-  `alter table docs add column if not exists proposals jsonb not null default '[]'::jsonb`,
+  // Proposals gave way to groups of alternatives in the doc file (spec 003); their carry-over ran before this.
+  `alter table docs drop column if exists proposals`,
   // Checks a writer dismissed (checkKey strings): kept with the doc so they stop nagging everyone who opens it.
   `alter table docs add column if not exists quiet jsonb not null default '[]'::jsonb`,
   // The page tree: a parent (named by kind and id, as decks and docs may share an id) and a fractional order key, on both tables.

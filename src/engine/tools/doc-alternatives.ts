@@ -19,7 +19,7 @@ const editLink = (ctx: ToolContext) => ({ edit: ctx.links?.edit ?? "" });
 
 /** The top-level run `blockIds` name: adjacent blocks outside any group, or exactly the blocks a group shows (or
     the group's own id). Anything else is refused with what to pass. */
-export function runOf(doc: Doc, blockIds: unknown): { from: number; to: number; group?: AlternativesBlock } {
+function runOf(doc: Doc, blockIds: unknown): { from: number; to: number; group?: AlternativesBlock } {
   if (!Array.isArray(blockIds) || !blockIds.length || blockIds.some((x) => typeof x !== "string")) throw new ToolError("bad_input", "blockIds: the ids of the adjacent blocks to show another way, in order.", "get_doc lists them.");
   const ids = blockIds as string[];
   if (ids.length === 1) { const i = doc.blocks.findIndex((b) => b.type === "alternatives" && b.id === ids[0]); if (i >= 0) return { from: i, to: i, group: doc.blocks[i] as AlternativesBlock }; }
@@ -43,7 +43,7 @@ export function runOf(doc: Doc, blockIds: unknown): { from: number; to: number; 
 }
 
 /** A new group's id: "alts", then "alts-2", … whichever no block or group in the doc has. */
-export function freeGroupId(doc: Doc): string {
+function freeGroupId(doc: Doc): string {
   const taken = new Set(identify(doc).map((x) => x.id).concat(groups(doc).map((g) => g.id)));
   let id = "alts";
   for (let n = 2; taken.has(id); n++) id = `alts-${n}`;
