@@ -9,8 +9,8 @@ export interface DocTurnDeps {
   setHistory: (h: ChatMessage[]) => void
   setMessages: (fn: (m: Message[]) => Message[]) => void
   onDone: () => void
-  /** 'propose' when the turn may only leave suggestions; `shown` is what the chat shows for the ask. */
-  mode?: 'edit' | 'propose'
+  /** 'fix' for a fix asked for from the Checks panel; `shown` is what the chat shows for the ask. */
+  mode?: 'edit' | 'fix'
   shown?: string
 }
 

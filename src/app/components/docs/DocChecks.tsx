@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { cn } from '@/app/lib/utils'
 import { PanelNote, SidePanel } from '@/app/components/SidePanel'
-import type { DocCheck } from '@/engine/docs/checks'
+import { checkKey, type DocCheck } from '@/engine/docs/checks'
 import type { DocProposal } from '@/engine/docs/proposals'
 import type { Doc } from '@/engine/docs/types'
 import { checkText, groupChecks } from './checkRows'
@@ -28,7 +28,12 @@ interface Props {
 }
 
 export function DocChecks({ doc, checks, count, countLabel, quiet, proposals, loading, canEdit, actions, error, onPick, onDismiss, onClose }: Props) {
-  const failed = useMemo(() => checks.filter((c) => !c.ok), [checks])
+  // A check Occam just fixed keeps its row (with Undo) until the fix is undone or the panel closes.
+  const failed = useMemo(() => {
+    const open = checks.filter((c) => !c.ok), keys = new Set(open.map(checkKey))
+    const fixed = Object.entries(actions.fixes).flatMap(([k, f]) => (!f.busy && f.undo !== null && f.undone !== true && !keys.has(k) ? [f.check] : []))
+    return [...open, ...fixed]
+  }, [checks, actions.fixes])
   const open = useMemo(() => groupChecks(doc, failed).map((g) => ({ ...g, rows: g.rows.filter((r) => !quiet.has(r.key)) })).filter((g) => g.rows.length), [doc, failed, quiet])
   const dismissed = useMemo(() => groupChecks(doc, failed).flatMap((g) => g.rows.filter((r) => quiet.has(r.key))), [doc, failed, quiet])
   const passed = useMemo(() => checks.filter((c) => c.ok), [checks])

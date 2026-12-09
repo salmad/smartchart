@@ -211,7 +211,7 @@ describe('guide and templates for docs', () => {
     const { ok } = world()
     const g = await ok('get_guide', { style: 'doc' }) as { guide: string }
     expect(g.guide).toContain('caption')
-    expect(g.guide).toContain('wall of text'); expect(g.guide).toContain('propose_block')
+    expect(g.guide).toContain('wall of text'); expect(g.guide).toContain('add_alternatives'); expect(g.guide).not.toContain('propose_block')
     const l = await ok('list_templates', { style: 'doc' }) as { templates: { template: string }[] }
     expect(l.templates.map((t) => t.template)).toEqual(expect.arrayContaining(['chart', 'table', 'callout']))
     const t = await ok('get_template', { template: 'chart', style: 'doc' }) as { card: { fields: Record<string, unknown>; rules: string[] }; example: unknown }

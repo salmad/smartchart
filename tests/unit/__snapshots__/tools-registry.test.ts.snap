@@ -629,9 +629,9 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": false,
-      "title": "Add other ways to show a slide",
+      "title": "Add other ways to show a slide or blocks",
     },
-    "description": "Add 1–3 other ways to show one slide, when the user asks for another version or another way to show it (never change_template for that). Each must differ in form (another template) or depth (fuller, using more of the template's options, or spare); never reword only. Keep every figure; invent none. Each is written and checked like create_slide; one that fails is dropped with the reason. Nothing the maker sees as selected changes; they choose in the editor (↑ ↓, Keep). At most 4 ways in all; never on a cover, section or agenda slide.",
+    "description": "Add 1–3 other ways to show one slide (deckId, slideId) or one run of adjacent doc blocks (docId, blockIds), when the user asks for another version or another way to show it (never change_template or a rewrite for that). Each must differ in form (another template; in a doc, text or another figure kind) or depth (fuller, using more of the template's options, or spare; in a doc, spare only); never reword only. Keep every figure, name and date; invent none. Each is written and checked like create_slide (or create_block); one that fails is dropped with the reason. Nothing the maker sees as selected changes; they choose in the editor (↑ ↓, Keep). At most 4 ways in all; never on a cover, section or agenda slide.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -641,7 +641,7 @@ exports[`registry > the three views agree (published contract: only additions al
             "additionalProperties": false,
             "properties": {
               "axis": {
-                "description": "form: another template. depth: the same message fuller or spare.",
+                "description": "form: another template (in a doc, text or another figure kind). depth: the same message fuller or spare.",
                 "enum": [
                   "form",
                   "depth",
@@ -649,15 +649,23 @@ exports[`registry > the three views agree (published contract: only additions al
                 "type": "string",
               },
               "depth": {
-                "description": "For depth: which way it goes. Default fuller.",
+                "description": "For depth: which way it goes. Default fuller on a slide; a doc takes spare only.",
                 "enum": [
                   "fuller",
                   "spare",
                 ],
                 "type": "string",
               },
+              "figure": {
+                "description": "For a doc: the way as one figure { kind, body }, as create_block takes it.",
+                "type": "object",
+              },
+              "markdown": {
+                "description": "For a doc: the way as text (Markdown, as write_doc_text takes it).",
+                "type": "string",
+              },
               "slide": {
-                "description": "The whole slide JSON for its template ({ template, ...fields }), per get_template's card.",
+                "description": "For a slide: the whole slide JSON for its template ({ template, ...fields }), per get_template's card.",
               },
               "why": {
                 "description": "One line: what this way shows better.",
@@ -667,14 +675,13 @@ exports[`registry > the three views agree (published contract: only additions al
             "required": [
               "axis",
               "why",
-              "slide",
             ],
             "type": "object",
           },
           "type": "array",
         },
         "blockIds": {
-          "description": "Doc blocks get other ways in a later release.",
+          "description": "For a doc: the adjacent blocks' ids from get_doc, in order; or a group's id to add to it.",
           "items": {
             "type": "string",
           },
@@ -685,7 +692,7 @@ exports[`registry > the three views agree (published contract: only additions al
           "type": "string",
         },
         "docId": {
-          "description": "Doc blocks get other ways in a later release; pass deckId and slideId.",
+          "description": "The doc id, for doc blocks (instead of deckId).",
           "type": "string",
         },
         "request": {
@@ -703,7 +710,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "type": "object",
     },
     "name": "add_alternatives",
-    "title": "Add other ways to show a slide",
+    "title": "Add other ways to show a slide or blocks",
   },
   {
     "annotations": {
@@ -711,9 +718,9 @@ exports[`registry > the three views agree (published contract: only additions al
       "idempotentHint": false,
       "openWorldHint": false,
       "readOnlyHint": false,
-      "title": "Choose a slide's way",
+      "title": "Choose a slide's or blocks' way",
     },
-    "description": "Show, keep or dismiss one of a slide's alternatives (read_slide lists them with ids). Only when the user asked you to choose; otherwise leave the choice to them in the editor. show: put altId in the slide's place. keep: settle the shown one (or altId) and drop the others. dismiss: remove altId.",
+    "description": "Show, keep or dismiss one of a slide's alternatives (read_slide lists them with ids) or a doc group's (get_doc names each group in a <!-- {#id} N ways --> line; ways are a_1, a_2… in that order). Only when the user asked you to choose; otherwise leave the choice to them in the editor. show: put altId in the slide's (or blocks') place. keep: settle the shown one (or altId) and drop the others. dismiss: remove altId.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -734,11 +741,11 @@ exports[`registry > the three views agree (published contract: only additions al
           "type": "string",
         },
         "docId": {
-          "description": "Doc blocks get other ways in a later release; pass deckId and slideId.",
+          "description": "The doc id, for doc blocks (instead of deckId).",
           "type": "string",
         },
         "groupId": {
-          "description": "Doc blocks get other ways in a later release.",
+          "description": "For a doc: the group's id, from get_doc's <!-- {#id} N ways --> line.",
           "type": "string",
         },
         "request": {
@@ -756,7 +763,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "type": "object",
     },
     "name": "choose_alternative",
-    "title": "Choose a slide's way",
+    "title": "Choose a slide's or blocks' way",
   },
   {
     "annotations": {

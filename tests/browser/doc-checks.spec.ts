@@ -1,5 +1,5 @@
 /* Doc checks a writer can act on: one honest count, each check under its block, a pick that shows the block, Dismiss kept
-   with the doc, the figure badge opening its check, and Ask Occam to fix arriving as a suggestion to review. */
+   with the doc, the figure badge opening its check, and Ask Occam to fix written straight into the doc, with Undo. */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -93,49 +93,55 @@ test('a message in a figure badge opens its check in the panel and rings the fig
   await expect(page.locator('.doc figure#fig_mix')).toHaveClass(/doc-ring/)
 })
 
-test('Ask Occam to fix: a propose-only agent turn, back as a suggestion to review in place', async ({ page }) => {
-  const turns: { tools: string[]; asked: string }[] = []
+test('Ask Occam to fix: written straight into the doc with the write tools, and Undo puts it back (FR-020)', async ({ page }) => {
+  const turns: { tools: string[]; asked: string }[] = [], ran: { name: string; input: Record<string, unknown> }[] = []
   await seed(page, { live: true })
-  // The agent: one propose_block on the figure (the same chart with a source line), then a sentence.
+  const FIXED = TEXT.replace('"caption": "Mid-market revenue \\u00b7 \\u00a3m",', '"caption": "Mid-market revenue \\u00b7 \\u00a3m",\n  "source": "Company filings",')
+  expect(FIXED).not.toBe(TEXT)
+  const setText = (text: string) => page.evaluate(([id, t]) => {
+    const all = JSON.parse(localStorage.getItem('smartchart.docs.v1') ?? '{}') as Record<string, { text: string; rev: number }>
+    all[id].text = t; all[id].rev += 1
+    localStorage.setItem('smartchart.docs.v1', JSON.stringify(all))
+  }, [DOC_ID, text] as const)
+  // The agent: one update_block that adds the chart's source, then a sentence.
   let step = 0
   await page.route('**/api/glm**', async (r: Route) => {
     const body = r.request().postDataJSON() as { tools?: { function: { name: string } }[]; messages: { role: string; content: string }[] }
     if (!body.tools) return r.fulfill({ json: { choices: [{ message: { content: '{"proposals":[]}' } }] } })
     if (step++ === 0) {
       turns.push({ tools: body.tools.map((t) => t.function.name), asked: body.messages.at(-1)?.content ?? '' })
-      const figure = { kind: 'chart', body: { caption: 'Mid-market revenue · £m', source: 'Company filings', chart: { categories: ['2023', '2024', '2025'], format: '£{v}m', series: [{ name: 'Revenue', mark: 'bar', color: 'focus', values: [12, 18, 25] }] } } }
-      const args = { blockIds: ['fig_mix'], mode: 'replace', figure, label: 'Add the source', why: 'The chart names no source.' }
-      return r.fulfill({ json: { choices: [{ message: { content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'propose_block', arguments: JSON.stringify(args) } }] } }] } })
+      const args = { blockId: 'fig_mix', set: { source: 'Company filings' } }
+      return r.fulfill({ json: { choices: [{ message: { content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'update_block', arguments: JSON.stringify(args) } }] } }] } })
     }
-    return r.fulfill({ json: { choices: [{ message: { content: 'I left a suggestion that adds the source.' } }] } })
+    return r.fulfill({ json: { choices: [{ message: { content: 'I added the source to the chart.' } }] } })
   })
-  // The server's propose_block, on this browser's dev store.
+  // The server's tools, on this browser's dev store.
   await page.route('**/api/tool', async (r: Route) => {
-    const { name, input } = r.request().postDataJSON() as { name: string; input: Record<string, unknown> }
-    if (name !== 'propose_block') return r.fulfill({ json: {} })
-    await page.evaluate(([id, p]) => {
-      const all = JSON.parse(localStorage.getItem('smartchart.docs.v1') ?? '{}') as Record<string, { proposals?: unknown[] }>
-      all[id].proposals = [...(all[id].proposals ?? []), { ...p, id: 'p_fix', by: 'Occam', at: 2, rev: 1 }]
-      localStorage.setItem('smartchart.docs.v1', JSON.stringify(all))
-    }, [DOC_ID, input] as const)
-    return r.fulfill({ json: { proposed: 'p_fix', keeps: 'all', mode: 'replace' } })
+    const call = r.request().postDataJSON() as { name: string; input: Record<string, unknown> }
+    ran.push(call)
+    if (call.name === 'update_block') { await setText(FIXED); return r.fulfill({ json: { applied: true } }) }
+    return r.fulfill({ json: {} })
   })
 
   await openPanel(page)
   await panel(page).getByRole('button', { name: NO_SOURCE }).click()
   await panel(page).getByRole('button', { name: 'Ask Occam to fix' }).click()
-  await expect(panel(page)).toContainText('Occam left a suggestion: Add the source')
-  // The agent could only read and propose; it was told the check, the block and that the writer agrees.
-  expect(turns[0].tools).toContain('propose_block')
-  expect(turns[0].tools).not.toContain('update_block')
+  await expect(panel(page)).toContainText('I added the source to the chart.')
+  // The agent had the write tools and add_alternatives, no proposals; it was told the check, the block and that the writer agrees.
+  expect(turns[0].tools).toEqual(expect.arrayContaining(['update_block', 'write_doc_text', 'add_alternatives']))
+  expect(turns[0].tools).not.toContain('propose_block')
   expect(turns[0].asked).toContain('fig_mix')
   expect(turns[0].asked).toContain('I agree with this check')
-  // Nothing was written: the doc is as it was until the writer approves.
-  expect(await page.evaluate((id) => (JSON.parse(localStorage.getItem('smartchart.docs.v1') ?? '{}') as Record<string, { text: string }>)[id].text, DOC_ID)).toBe(TEXT)
+  expect(turns[0].asked).toContain('Fix it in the doc')
+  // Written at once: the doc reads again and the check is gone.
+  await expect(page.locator('.doc figure#fig_mix')).toContainText('Company filings')
 
-  await panel(page).getByRole('button', { name: 'Review suggestion' }).click()
-  await expect(page.locator('.doc-editing')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Approve' })).toBeVisible()
+  // Undo saves the text from before the fix back, through the app's own save, as a version of its own.
+  await panel(page).getByRole('button', { name: 'Undo' }).click()
+  await expect(panel(page)).toContainText('Undone: the doc is back as it was.')
+  expect(ran.map((c) => c.name)).toEqual(['update_block'])
+  await expect(page.locator('.doc figure#fig_mix')).not.toContainText('Company filings')
+  expect(await page.evaluate((id) => (JSON.parse(localStorage.getItem('smartchart.docs.v1') ?? '{}') as Record<string, { text: string }>)[id].text, DOC_ID)).toBe(TEXT)
 })
 
 test('on a phone, a picked block shows above the checks sheet', async ({ page }) => {

@@ -48,7 +48,7 @@ A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` se
 - Write short, argued paragraphs, one idea per section, opening with its answer; put evidence in figures.
 - A doc should read through its exhibits; a wall of text fails check_doc (D7).
 - Prefer grouped tables (group rows) to flat ones whenever rows fall into categories.
-- propose_block leaves a suggestion on a block for the user to approve in place; use it when the change replaces the user's own words.`,
+- Other ways to show blocks: add_alternatives { docId, blockIds }; the user picks. get_doc marks a group \`<!-- {#id} N ways -->\`.`,
   `# Figures
 - Give every figure a caption that says what it shows, and a source in \`source\` (or a \`footnote\`) when it shows figures. Link the source: \`[FCA report](https://…)\`.
 - A chart, table or number figure carries the user's figures exactly as given. Never invent a figure or a source; leave \`source\` out and tell the user instead.

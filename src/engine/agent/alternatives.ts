@@ -3,7 +3,12 @@
    template, so the runner-ups come from asking it to choose among the templates not already there. The model writes each one through the template's
    card; code validates, measures and shortens it like any written slide, and drops what still fails. Labels come
    from code (src/engine/alternatives.ts); the model writes only `why`. */
-import { canHaveAlts, NO_ALTS, type Candidate } from "../alternatives.js";
+import { canHaveAlts, factText, formOf, keepCheck, markdownOf, NO_ALTS, type Candidate, type DocCandidate, type DocForm } from "../alternatives.js";
+import { docCard } from "../docs/card.js";
+import { parseText } from "../docs/ops.js";
+import { giveIds } from "../docs/parse.js";
+import { validateDoc } from "../docs/validate.js";
+import { FIGURE_KINDS, type Block, type FigureBody } from "../docs/types.js";
 import { describe, isTemplate, OFFERED } from "../slides/schema.js";
 import { hash } from "../versions.js";
 import { applyPatch } from "./patch.js";
@@ -130,4 +135,113 @@ export async function otherWays({ slide, style, have, depths = [], titles = "", 
   const candidates = jobs.flatMap((j) => (j.done ? [j.done] : []));
   const dropped: OtherWays["dropped"] = jobs.filter((j) => !j.done).map((j) => ({ axis: j.a.axis, why: j.failed ?? j.why }));
   return { candidates, dropped, modelCalls, probabilities };
+}
+
+/* Doc mode: other ways to show a run of doc blocks. Form moves between text and the figure kinds not there yet (the
+   router asked over them alone, as for slides); depth is spare, once per group. The model writes each one; code
+   checks it as the doc checks a block, and keepCheck says what it keeps of the original's words. A way that loses a
+   figure, name or date goes back to its writer with what it lost, then is dropped (FR-013, FR-014). */
+
+/** Kinds a way may become. Pictures, people and logos cannot come from words, so they are never offered. */
+const DOC_FORMS: DocForm[] = ["prose", ...FIGURE_KINDS.filter((k) => !["image", "team", "logos"].includes(k))];
+const FORM_OPTIONS: Record<DocForm, string> = Object.fromEntries(DOC_FORMS.map((f) => [f,
+  f === "prose" ? "Text: paragraphs or a list, for a point read in order." : f === "callout" ? "A callout: a boxed note a reader must not miss." : MENU_OPTIONS[f as TemplateId]])) as Record<DocForm, string>;
+
+export interface OtherDocWaysArgs {
+  /** The blocks as shown now. */
+  blocks: Block[]
+  /** The forms already among the ways, the shown one included: none is offered again. */
+  have: DocForm[]
+  /** A spare way is already there. */
+  spare?: boolean
+  jev: JevFn; agentStep: AgentStepFn
+  repairs?: number
+}
+export interface OtherDocWays { candidates: DocCandidate[]; dropped: { axis: DocCandidate["axis"]; why: string }[]; modelCalls: number }
+
+const DOC_SYSTEM = `You write one other way to show a passage of a doc that already exists.
+Rules:
+- Make the same point to the same reader. Change the form or the depth, never only the wording.
+- Keep every figure, name and date in the passage, exactly as written. Invent nothing: no figure, source, person or company that is not in the passage.
+- A figure has no title: its caption says what it shows. Fill its fields as its card says; leave out what does not fit rather than padding.
+Call write_alternative once: markdown for text, or figure for a figure, and one line on why this way shows the point well (under 100 characters, no filler).`;
+
+const DOC_TOOL = { type: "function", function: { name: "write_alternative", description: "The other way to show the passage, and one line on why.",
+  parameters: { type: "object", required: ["why"], properties: {
+    markdown: { type: "string", description: "Text: Markdown paragraphs, lists or a quote. No headings, no figures." },
+    figure: { type: "object", description: "A figure: its body, the fields of its kind's card.", additionalProperties: true },
+    why: { type: "string", description: "One line, under 100 characters: what this way shows best." } } } } };
+
+interface DocAsk { axis: DocCandidate["axis"]; form: DocForm }
+
+function docPrompt(a: DocAsk, original: string): string {
+  const figure = a.form !== "prose" ? `\n\nThe ${a.form} figure's card:\n${JSON.stringify(docCard(a.form).card)}` : "";
+  const what = a.axis === "depth"
+    ? `Write it spare${a.form === "prose" ? ", as text" : `, as a ${a.form} figure again`}: cut the filler words and keep only what carries the point, but keep every figure, name and date.`
+    : a.form === "prose" ? "Write it as text: the same facts as Markdown paragraphs or a list. Give markdown."
+    : `Write it as a ${a.form} figure: the same facts in that form. Give figure, the ${a.form} body.`;
+  return `The passage now, as the doc file writes it:\n${original}\n\n${what}${figure}`;
+}
+
+const docArgs = (m: ChatMessage): { markdown?: unknown; figure?: unknown; why?: unknown } | null => {
+  const call = m.tool_calls?.find((c) => c.function.name === "write_alternative");
+  if (!call) return null;
+  try { return JSON.parse(call.function.arguments || "{}") as { markdown?: unknown; figure?: unknown; why?: unknown }; } catch { return null; }
+};
+
+/** The blocks a writer's answer is, or why it is not a way of that form. */
+function docDraft(a: DocAsk, args: { markdown?: unknown; figure?: unknown }): { blocks: Block[]; warnings: string[] } | string {
+  if (a.form === "prose") {
+    if (typeof args.markdown !== "string") return "markdown: write the text.";
+    const blocks = parseText(args.markdown);
+    if (typeof blocks === "string") return blocks;
+    if (blocks.some((b) => b.type === "heading" || b.type === "figure")) return "markdown: text only, with no heading and no figure.";
+    return { blocks, warnings: [] };
+  }
+  if (!args.figure || typeof args.figure !== "object" || Array.isArray(args.figure)) return `figure: write the ${a.form} body.`;
+  const blocks = giveIds([{ type: "figure", kind: a.form, id: "", body: args.figure as FigureBody }]);
+  const v = validateDoc({ title: "x", blocks });
+  return v.errors.length ? v.errors.join(" ") : { blocks, warnings: v.warnings };
+}
+
+export async function otherDocWays({ blocks, have, spare = false, jev, agentStep, repairs = 1 }: OtherDocWaysArgs): Promise<OtherDocWays> {
+  let modelCalls = 0;
+  const original = markdownOf(blocks), shownForm = formOf(blocks), facts = factText(blocks);
+  const choices = DOC_FORMS.filter((f) => !have.includes(f) && f !== shownForm);
+  let probabilities: Record<string, number> = {};
+  if (choices.length) {
+    const r = await jev(`A passage of a doc, as ${shownForm === "prose" ? "text" : `a ${shownForm} figure`} now:\n${original}`,
+      { form: { instructions: "Which other form would show the same point best, for a reader who would take it in better another way?", options: Object.fromEntries(choices.map((f) => [f, FORM_OPTIONS[f]])) } });
+    probabilities = r.form.probabilities;
+  }
+  const forms = Object.entries(probabilities).sort((x, y) => y[1] - x[1]).filter(([f, p]) => choices.includes(f as DocForm) && p >= P_FORM).slice(0, MAX_FORMS).map(([f]) => f as DocForm);
+  const asks: DocAsk[] = [...forms.map((form): DocAsk => ({ axis: "form", form })), ...(spare ? [] : [{ axis: "depth" as const, form: shownForm }])];
+
+  type Job = { a: DocAsk; messages: ChatMessage[]; done?: DocCandidate; failed?: string; why?: string };
+  const jobs: Job[] = asks.map((a) => ({ a, messages: [{ role: "system", content: DOC_SYSTEM }, { role: "user", content: docPrompt(a, original) }] }));
+  const seen = new Set([original]);
+  for (let round = 0; round <= repairs; round++) {
+    const due = jobs.filter((j) => !j.done && (round === 0 || j.failed));
+    if (!due.length) break;
+    const answers = await Promise.all(due.map((j) => agentStep({ messages: j.messages, tools: [DOC_TOOL] }).then((r) => r.message)));
+    modelCalls += due.length;
+    for (const [i, j] of due.entries()) {
+      const message = answers[i], args = docArgs(message), call = message.tool_calls?.[0];
+      j.messages.push(message);
+      const back = (issue: string) => { j.failed = issue; if (call) j.messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ applied: false, issues: [issue] }) }); else j.messages.push({ role: "user", content: `Call write_alternative. ${issue}` }); };
+      if (!args) { back("the model did not write the way"); continue; }
+      const draft = docDraft(j.a, args);
+      if (typeof draft === "string") { back(draft); continue; }
+      const keeps = keepCheck(facts, factText(draft.blocks));
+      if (keeps.keeps === "drops") { back(`it drops ${keeps.dropped.join(", ")}: keep every figure, name and date.`); continue; }
+      const markdown = markdownOf(draft.blocks);
+      // A repeat is not repaired: the writer made a real way, just one that is already there.
+      if (seen.has(markdown)) { j.failed = undefined; j.why = "same as one already there"; continue; }
+      seen.add(markdown);
+      const why = typeof args.why === "string" && args.why.trim() ? args.why.trim() : j.a.axis === "depth" ? "spare" : `as ${j.a.form === "prose" ? "text" : `a ${j.a.form}`}`;
+      j.failed = undefined;
+      j.done = { axis: j.a.axis, form: j.a.form, why, markdown, keeps, warnings: draft.warnings, ...(j.a.axis === "depth" ? { depth: "spare" as const } : {}) };
+    }
+  }
+  return { candidates: jobs.flatMap((j) => (j.done ? [j.done] : [])), dropped: jobs.filter((j) => !j.done).map((j) => ({ axis: j.a.axis, why: j.failed ?? j.why ?? "not written" })), modelCalls };
 }

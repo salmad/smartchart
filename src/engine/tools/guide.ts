@@ -1,7 +1,6 @@
 import { describe as card, MENU, OFFERED } from "../slides/schema.js";
-import { BLOCK_STARTERS } from "../starters/index.js";
+import { docCard } from "../docs/card.js";
 import { FIGURE_KINDS, type FigureKind } from "../docs/types.js";
-import { CALLOUT_FIELDS, DOC_LIMITS } from "../docs/validate.js";
 import { exampleFor } from "../agent/prompts.js";
 import type { Style, TemplateId } from "../types.js";
 import { docGuideText, guideText, tableGuideText } from "./guide-text.js";
@@ -10,17 +9,6 @@ import { READ, ToolError, tool } from "./types.js";
 const STYLE = { type: "string", enum: ["consulting", "pitch", "doc"], description: "The deck's style (get_deck shows it), or \"doc\" for writing docs." } as const;
 const GET_GUIDE_STYLE = { type: "string", enum: ["consulting", "pitch", "doc", "table"], description: "The deck's style (get_deck shows it), \"doc\" for writing docs, or \"table\" for tables." } as const;
 const TEMPLATE = { type: "string", enum: [...OFFERED, "callout"], description: "A template id from list_templates (a figure kind, with style \"doc\")." } as const;
-const DOC_HEAD = ["title", "subtitle", "kicker", "talk"];
-
-/** A figure kind's card for a doc: the slide card without the slide's head, its fields at the doc's limits, and an example from the figure starters. */
-function docCard(kind: FigureKind): { card: unknown; example: unknown } {
-  const example = BLOCK_STARTERS.find((b) => b.kind === kind)?.body ?? null;
-  if (kind === "callout") return { card: { template: "callout", summary: "A boxed note: what a reader must not miss.", fields: Object.fromEntries(Object.entries(CALLOUT_FIELDS).map(([k, v]) => [k, { type: v.type, description: v.desc, required: !!v.required, ...(v.values ? { values: v.values } : {}), ...(v.max ? { maxChars: v.max } : {}) }])), rules: ["A callout has no caption, source or notes."] }, example };
-  const c = card(kind as Parameters<typeof card>[0], "consulting", DOC_LIMITS);
-  // A slide's row budget and cell caps are its fixed height; a doc table takes its own height and scrolls.
-  const rules = kind === "table" ? c.rules.filter((r) => !/^(Budget|Cells):/.test(r)) : c.rules;
-  return { card: { ...c, fields: Object.fromEntries(Object.entries(c.fields).filter(([k]) => !DOC_HEAD.includes(k))), rules: [...rules, "In a doc the figure has no title: its caption says what it shows."] }, example };
-}
 
 export const guideTools = [
   tool<{ style: Style | "doc" | "table" }>({ name: "get_guide", title: "Writing guide", group: "guide", scope: "account", annotations: READ,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STARTERS, starterSlide } from '../../src/engine/starters'
-import { add, countOf, dismiss, docDismiss, docKeep, docShow, keep, keepCheck, labelFor, listOf, MAX_ALTS, positionOf, selectShown, settleGroups, show, step, type Candidate, type Holder, type Meta } from '../../src/engine/alternatives'
+import { add, countOf, dismiss, docAdd, docDismiss, docKeep, docShow, keep, keepCheck, labelFor, listOf, MAX_ALTS, positionOf, selectShown, settleGroups, show, step, type Candidate, type DocCandidate, type Holder, type Meta } from '../../src/engine/alternatives'
 import type { Slide, TemplateId } from '../../src/engine/types'
 import { parseDoc } from '../../src/engine/docs/parse'
 import { serializeDoc } from '../../src/engine/docs/serialize'
@@ -168,5 +168,33 @@ describe('doc groups', () => {
     const facts = keepCheck('Northbeam costs 38 a year', '- Northbeam: 38')
     expect(facts).toEqual({ keeps: 'facts', dropped: expect.arrayContaining(['costs', 'year']) })
     expect(keepCheck('Northbeam costs 38 a year', '- Northbeam').dropped).toContain('38')
+  })
+})
+
+describe('docAdd', () => {
+  const who = { by: 'Occam', trigger: 'asked' as const, at: 5 }
+  const cand = (markdown: string, axis: 'form' | 'depth' = 'form'): DocCandidate => ({ axis, form: 'prose', why: 'w', markdown, keeps: { keeps: 'all', dropped: [] }, ...(axis === 'depth' ? { depth: 'spare' as const } : {}) })
+  const doc: Doc = { title: 'T', blocks: [{ type: 'paragraph', text: 'A.' }, { type: 'paragraph', text: 'B one.' }, { type: 'paragraph', text: 'B two.' }, { type: 'paragraph', text: 'C.' }] }
+
+  it('wraps a run of blocks in a group: the original shown, the new ways labelled by code', () => {
+    const r = docAdd(doc, { from: 1, to: 2, groupId: 'g' }, [cand('- B one\n- B two'), cand('B one, two.', 'depth')], who)
+    expect(r.doc.blocks.map((b) => b.type)).toEqual(['paragraph', 'alternatives', 'paragraph'])
+    const g = r.doc.blocks[1]
+    if (g.type !== 'alternatives') throw new Error('no group')
+    expect(g.blocks).toEqual(doc.blocks.slice(1, 3))
+    expect([g.shown.label, ...g.others.map((o) => o.meta.label)]).toEqual(['Paragraph', 'List', 'Spare'])
+    expect(g.others[0].meta).toMatchObject({ id: 'a_2', by: 'Occam', keeps: { keeps: 'all' } })
+  })
+
+  it('adds to a group already there, refusing a repeat and any past 4', () => {
+    const one = docAdd(doc, { from: 1, to: 1, groupId: 'g' }, [cand('x.'), cand('y.')], who).doc
+    const r = docAdd(one, { from: 1, to: 1, groupId: 'other' }, [cand('x.'), cand('z.'), cand('w.')], who)
+    expect(r.groupId).toBe('g')
+    expect(r.added.map((m) => m.id)).toEqual(['a_4'])
+    expect(r.refused.map((x) => x.reason)).toEqual([expect.stringMatching(/same as/), expect.stringMatching(/4 ways/)])
+  })
+
+  it('changes nothing when every way is refused', () => {
+    expect(docAdd(doc, { from: 0, to: 0, groupId: 'g' }, [cand('A.')], who).doc).toBe(doc)
   })
 })

@@ -136,3 +136,44 @@ describe('hardSaveRefusal', () => {
     expect(roundTripHint(want, got)).toMatch(/drop/)
   })
 })
+
+/* A group of other ways (spec 003) reads as its shown blocks: the normal ops reach them by their own ids. */
+describe('ops on a group of other ways', () => {
+  const meta = (id: string) => ({ id, axis: 'form', label: 'L', why: 'w', by: 'You', trigger: 'asked', at: 1, warnings: [] })
+  const opener = JSON.stringify({ shown: meta('a_1'), others: [{ meta: meta('a_2'), markdown: 'Another way.' }] })
+  const G = ['---', 'title: Memo', '---', '', 'Before.', '', '```occam:alternatives {#g}', opener, '```', '', 'In one.', '', 'In two.', '', '```occam:end {#g}', '```', '', 'After.', ''].join('\n')
+  const gdoc = (): Doc => parseDoc(G).doc
+  const shape = (d: Doc) => d.blocks.map((b) => (b.type === 'alternatives' ? b.blocks.map((x) => (x.type === 'paragraph' ? x.text : x.type)) : b.type === 'paragraph' ? b.text : b.type))
+
+  it('identify lists the shown blocks in place, not the group', () => {
+    expect(identify(gdoc()).map((x) => x.block.type === 'paragraph' && x.block.text)).toEqual(['Before.', 'In one.', 'In two.', 'After.'])
+  })
+  it('rewrites a shown block inside its group, keeping the other ways', () => {
+    const e = ok(writeText(gdoc(), idOf(gdoc(), 'In two.'), 'In two, rewritten.\n\nAnd more.'))
+    expect(shape(e.doc)).toEqual(['Before.', ['In one.', 'In two, rewritten.', 'And more.'], 'After.'])
+    expect(e.doc.blocks[1].type === 'alternatives' && e.doc.blocks[1].others).toHaveLength(1)
+    expect(identify(e.doc).filter((x) => e.ids.includes(x.id)).map((x) => x.block.type === 'paragraph' && x.block.text)).toEqual(['In two, rewritten.', 'And more.'])
+    roundTrips(e.doc)
+  })
+  it('after a block in the group lands inside it; after the group id lands after the group', () => {
+    expect(shape(ok(createText(gdoc(), idOf(gdoc(), 'In two.'), 'Inside.')).doc)).toEqual(['Before.', ['In one.', 'In two.', 'Inside.'], 'After.'])
+    const e = ok(createText(gdoc(), 'g', 'Outside.'))
+    expect(shape(e.doc)).toEqual(['Before.', ['In one.', 'In two.'], 'Outside.', 'After.'])
+    expect(identify(e.doc).find((x) => x.id === e.ids[0])?.block).toEqual({ type: 'paragraph', text: 'Outside.' })
+  })
+  it('moves a block out of a group, and the whole group by its id; never a group into another', () => {
+    expect(shape(ok(moveBlock(gdoc(), idOf(gdoc(), 'In one.'), 'end')).doc)).toEqual(['Before.', ['In two.'], 'After.', 'In one.'])
+    expect(shape(ok(moveBlock(gdoc(), 'g', 'end')).doc)).toEqual(['Before.', 'After.', ['In one.', 'In two.']])
+    expect(moveBlock(gdoc(), 'g', idOf(gdoc(), 'In one.'))).toMatch(/cannot go inside another|after itself|No block/)
+  })
+  it('the only shown block of a group moves only with the group; deleting it drops the group and its ways', () => {
+    const one = ok(deleteBlock(gdoc(), idOf(gdoc(), 'In one.'))).doc
+    expect(moveBlock(one, idOf(one, 'In two.'), 'end')).toMatch(/Move the group with blockId g/)
+    const gone = ok(deleteBlock(one, idOf(one, 'In two.'))).doc
+    expect(shape(gone)).toEqual(['Before.', 'After.'])
+    expect(shape(ok(deleteBlock(gdoc(), 'g')).doc)).toEqual(['Before.', 'After.'])
+  })
+  it('refuses to write text over a whole group', () => {
+    expect(writeText(gdoc(), 'g', 'x')).toMatch(/group of other ways/)
+  })
+})

@@ -4,6 +4,7 @@ import { plain } from '../slides/schema.js'
 import { identify } from './ops.js'
 import type { DocCheck } from './checks.js'
 import type { Block, Doc } from './types.js'
+import { flatBlocks } from './nest.js'
 
 export const LONG_PARAGRAPH = 90
 export const PROSE_RUN = 250
@@ -28,7 +29,9 @@ function sectionBodies(blocks: Block[], start: number): Block[] {
 }
 
 /** D4–D7 for the whole doc. Paragraph and run checks use identify ids for text blocks. */
-export function readabilityChecks(doc: Doc): DocCheck[] {
+export function readabilityChecks(shown: Doc): DocCheck[] {
+  // A group's other ways are not read; its shown blocks are, in place.
+  const doc = { ...shown, blocks: flatBlocks(shown.blocks) }
   const out: DocCheck[] = []
   const ids = identify(doc)
 

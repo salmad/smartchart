@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { otherWays } from '../../src/engine/agent/alternatives'
+import { otherDocWays, otherWays } from '../../src/engine/agent/alternatives'
 import type { ChatMessage, JevFn } from '../../src/engine/agent/llm'
 import { STARTERS, starterSlide } from '../../src/engine/starters'
 import type { Slide, TemplateId } from '../../src/engine/types'
@@ -11,13 +11,13 @@ const slideOf = (t: TemplateId): Slide => {
   return starterSlide(s, 'consulting')
 }
 const chart = slideOf('chart'), table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
-/** A Jev double whose template answer spreads probability over several templates. */
+/** A Jev double whose template (or doc form) answer spreads probability over several choices. */
 const spread = (p: Record<string, number>): JevFn & { calls: number } => {
   const f = Object.assign(async (_state: string, questions: Record<string, unknown>) => {
     f.calls++
     const top = Object.entries(p).sort((a, b) => b[1] - a[1])[0][0]
     const out: Record<string, unknown> = { _ms: 0 }
-    for (const id of Object.keys(questions)) out[id] = id === 'template' ? { choice: top, p: p[top], probabilities: p } : { choice: 'auto', p: 0.9, probabilities: {} }
+    for (const id of Object.keys(questions)) out[id] = id === 'template' || id === 'form' ? { choice: top, p: p[top], probabilities: p } : { choice: 'auto', p: 0.9, probabilities: {} }
     return out
   }, { calls: 0 })
   return f as unknown as JevFn & { calls: number }
@@ -103,5 +103,71 @@ describe('otherWays', () => {
     const r = await otherWays({ slide: slideOf('cover'), style: 'consulting', have: [], jev: fakeJev(), agentStep: fakeAgent([]), measure: ok })
     expect(r.candidates).toEqual([])
     expect(r.dropped[0].why).toMatch(/cover/i)
+  })
+})
+
+/* Doc mode (spec 003, research R5): other ways to show a run of doc blocks. Form moves between text and figure kinds;
+   depth is spare. Each one is checked as the doc checks a block, and keepCheck says what it keeps of the words. */
+describe('otherDocWays', () => {
+  const para = [{ type: 'paragraph' as const, text: 'Northbeam costs 38 a year and Cobalt costs 52 a year.' }]
+  const table = { caption: 'Cost a year', table: { columns: [{ label: 'Vendor' }, { label: 'Cost' }], rows: [{ cells: ['Northbeam', '38'] }, { cells: ['Cobalt', '52'] }] } }
+  /** What a writer call was asked for: a figure kind, "text" or "spare". */
+  const wants = (m: ChatMessage[]) => { const t = m.map((x) => x.content ?? '').join('\n'); return /Write it spare/.test(t) ? 'spare' : /Write it as text/.test(t) ? 'text' : /Write it as a (\w+) figure/.exec(t)?.[1] ?? '?' }
+  const docWrites = (by: Record<string, unknown>) => (m: ChatMessage[]) => {
+    const w = wants(m), v = by[w]
+    return toolCall('write_alternative', typeof v === 'string' ? { markdown: v, why: `as ${w}` } : { figure: v, why: `as ${w}` })
+  }
+
+  it('makes form ways over the kinds not there yet and one spare way; each keeps every fact and names the words it drops', async () => {
+    const jev = spread({ prose: 0.4, table: 0.35, chart: 0.2, number: 0.05 })
+    const chart = { caption: 'Cost a year', chart: { kind: 'bars', categories: ['Northbeam', 'Cobalt'], series: [{ name: 'Cost', values: [38, 52], mark: 'bar' }] } }
+    const by = { table, chart, spare: 'Northbeam: 38 a year. Cobalt: 52 a year.' }
+    const agentStep = fakeAgent([docWrites(by), docWrites(by), docWrites(by)])
+    const r = await otherDocWays({ blocks: para, have: ['prose'], jev, agentStep })
+    expect(r.candidates.map((c) => [c.axis, c.form])).toEqual([['form', 'table'], ['form', 'chart'], ['depth', 'prose']])
+    expect(r.candidates[0].markdown).toMatch(/^```occam:table/)
+    expect(r.candidates[0].keeps).toEqual({ keeps: 'facts', dropped: expect.arrayContaining(['costs']) })
+    expect(r.candidates[2]).toMatchObject({ depth: 'spare', keeps: { keeps: 'facts' } })
+    const prompt = agentStep.calls[0].map((x) => x.content ?? '').join('\n')
+    expect(prompt).toMatch(/every figure/i)
+    expect(prompt).toMatch(/invent/i)
+  })
+
+  it('asks the router only over the kinds not already there', async () => {
+    const jev = fakeJev({ form: ['table', 0.9] })
+    const agentStep = fakeAgent([docWrites({ table, spare: 'Northbeam 38, Cobalt 52 a year.' }), docWrites({ table, spare: 'Northbeam 38, Cobalt 52 a year.' })])
+    await otherDocWays({ blocks: para, have: ['prose', 'chart'], jev, agentStep })
+    const offered = Object.keys(jev.calls[0].questions.form.options)
+    expect(offered).not.toContain('prose'); expect(offered).not.toContain('chart')
+    expect(offered).toContain('table')
+  })
+
+  it('from a figure, text is one of the forms', async () => {
+    const jev = spread({ prose: 0.9 })
+    const fig = [{ type: 'figure' as const, kind: 'table' as const, id: 't', body: table }]
+    const agentStep = fakeAgent([docWrites({ text: 'Cost a year by vendor: Northbeam 38, Cobalt 52.' })])
+    const r = await otherDocWays({ blocks: fig, have: ['table'], spare: true, jev, agentStep })
+    expect(r.candidates.map((c) => [c.axis, c.form, c.markdown])).toEqual([['form', 'prose', 'Cost a year by vendor: Northbeam 38, Cobalt 52.']])
+  })
+
+  it('a way that drops a figure goes back to its writer once with what it dropped, then is dropped', async () => {
+    const jev = spread({ table: 0.9 })
+    const lossy = { ...table, table: { ...table.table, rows: [{ cells: ['Northbeam', '38'] }] } }
+    const agentStep = fakeAgent([docWrites({ table: lossy }), docWrites({ table: lossy })])
+    const r = await otherDocWays({ blocks: para, have: ['prose'], spare: true, jev, agentStep })
+    expect(agentStep.calls[1].at(-1)?.content).toMatch(/52|Cobalt/)
+    expect(r.candidates).toEqual([])
+    expect(r.dropped).toEqual([{ axis: 'form', why: expect.stringMatching(/52|Cobalt/) }])
+  })
+
+  it('a figure that fails the doc checks, or text that is not text, is dropped with the reason', async () => {
+    const jev = spread({ table: 0.9 })
+    const bad = { caption: 'x', table: { columns: [{ label: 'Only' }], rows: [{ cells: ['Northbeam 38 Cobalt 52'] }] } }
+    const w = docWrites({ table: bad, spare: '```occam:chart\n{}\n```' }), agentStep = fakeAgent([w, w])
+    const r = await otherDocWays({ blocks: para, have: ['prose'], jev, agentStep, repairs: 0 })
+    expect(r.candidates).toEqual([])
+    expect(r.dropped.map((d) => d.axis)).toEqual(['form', 'depth'])
+    expect(r.dropped[0].why).toMatch(/columns/)
+    expect(r.dropped[1].why).toMatch(/not text|figure/i)
   })
 })

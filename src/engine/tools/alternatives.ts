@@ -1,20 +1,20 @@
-/* add_alternatives and choose_alternative: an agent offers other ways to show a slide, and chooses among them only when
-   the user asked. Every candidate is written and checked like any slide; code sets the label; nothing the maker sees as
-   selected changes on add. The same pure ops as the editor's ↑ ↓, Keep and Dismiss (src/engine/alternatives.ts).
-   Doc blocks come in a later release: the input names them now so the contract only grows. */
+/* add_alternatives and choose_alternative: an agent offers other ways to show a slide or a run of doc blocks, and
+   chooses among them only when the user asked. Every candidate is written and checked like any slide (or block); code
+   sets the label; nothing the maker sees as selected changes on add. The same pure ops as the editor's ↑ ↓, Keep and
+   Dismiss (src/engine/alternatives.ts). The doc parts are in doc-alternatives.ts. */
 import { add, canHaveAlts, countOf, dismiss, keep, listOf, MAX_ALTS, show, type Candidate, type Holder } from "../alternatives.js";
 import { TEMPLATE_NAME } from "../slides/schema.js";
+import { addDocWays, chooseDocWay } from "./doc-alternatives.js";
 import { slideAt } from "./doc.js";
 import { guardedWrite } from "./slides.js";
 import { ToolError, WRITE, tool, type DeckDoc, type DocSlide, type ToolContext } from "./types.js";
 
 const DECK = { type: "string", description: "The deck id." } as const;
 const SLIDE_ID = { type: "string", description: "A slide id from get_deck, e.g. s_a1b2." } as const;
-const DOC = { type: "string", description: "Doc blocks get other ways in a later release; pass deckId and slideId." } as const;
+const DOC = { type: "string", description: "The doc id, for doc blocks (instead of deckId)." } as const;
 const REQUEST = { type: "string", description: "The user's own words for this change; always pass them." } as const;
-const NOT_YET = new ToolError("refused", "Other ways for doc blocks are not available yet; only slides have them.", "Pass deckId and slideId.");
 
-interface AltIn { axis?: unknown; depth?: unknown; why?: unknown; slide?: unknown }
+interface AltIn { axis?: unknown; depth?: unknown; why?: unknown; slide?: unknown; markdown?: unknown; figure?: unknown }
 const state = (h: Holder) => (h.alts ? { count: countOf(h), shown: h.alts.shown.label } : null);
 const editLink = (ctx: ToolContext) => ({ edit: ctx.links?.edit ?? "" });
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -27,6 +27,7 @@ function candidatesIn(list: unknown): AltIn[] {
     if (a.axis !== "form" && a.axis !== "depth") throw new ToolError("bad_input", `alternatives[${i}].axis: "form" (another template) or "depth" (fuller or spare); never a reword.`);
     if (a.depth !== undefined && a.depth !== "fuller" && a.depth !== "spare") throw new ToolError("bad_input", `alternatives[${i}].depth: "fuller" or "spare".`);
     if (a.slide === undefined) throw new ToolError("bad_input", `alternatives[${i}].slide: the whole slide JSON for its template.`, "get_template gives the card.");
+    if (a.markdown !== undefined || a.figure !== undefined) throw new ToolError("bad_input", `alternatives[${i}]: a slide takes slide, not markdown or figure.`);
   });
   return list as AltIn[];
 }
@@ -37,17 +38,20 @@ function writeTo(doc: DeckDoc, index: number, item: DocSlide, h: Holder): void {
 }
 
 export const alternativeTools = [
-  tool<{ deckId?: string; slideId?: string; docId?: string; blockIds?: string[]; request?: string; alternatives: unknown }>({ name: "add_alternatives", title: "Add other ways to show a slide", group: "slides", scope: "page", annotations: WRITE,
-    description: "Add 1–3 other ways to show one slide, when the user asks for another version or another way to show it (never change_template for that). Each must differ in form (another template) or depth (fuller, using more of the template's options, or spare); never reword only. Keep every figure; invent none. Each is written and checked like create_slide; one that fails is dropped with the reason. Nothing the maker sees as selected changes; they choose in the editor (↑ ↓, Keep). At most 4 ways in all; never on a cover, section or agenda slide.",
+  tool<{ deckId?: string; slideId?: string; docId?: string; blockIds?: string[]; request?: string; alternatives: unknown }>({ name: "add_alternatives", title: "Add other ways to show a slide or blocks", group: "slides", scope: "page", annotations: WRITE,
+    description: "Add 1–3 other ways to show one slide (deckId, slideId) or one run of adjacent doc blocks (docId, blockIds), when the user asks for another version or another way to show it (never change_template or a rewrite for that). Each must differ in form (another template; in a doc, text or another figure kind) or depth (fuller, using more of the template's options, or spare; in a doc, spare only); never reword only. Keep every figure, name and date; invent none. Each is written and checked like create_slide (or create_block); one that fails is dropped with the reason. Nothing the maker sees as selected changes; they choose in the editor (↑ ↓, Keep). At most 4 ways in all; never on a cover, section or agenda slide.",
     input: { type: "object", additionalProperties: false, required: ["alternatives"], properties: {
-      deckId: DECK, slideId: SLIDE_ID, docId: DOC, blockIds: { type: "array", items: { type: "string" }, description: "Doc blocks get other ways in a later release." }, request: REQUEST,
-      alternatives: { type: "array", description: "1 to 3 other ways.", items: { type: "object", additionalProperties: false, required: ["axis", "why", "slide"], properties: {
-        axis: { type: "string", enum: ["form", "depth"], description: "form: another template. depth: the same message fuller or spare." },
-        depth: { type: "string", enum: ["fuller", "spare"], description: "For depth: which way it goes. Default fuller." },
+      deckId: DECK, slideId: SLIDE_ID, docId: DOC, blockIds: { type: "array", items: { type: "string" }, description: "For a doc: the adjacent blocks' ids from get_doc, in order; or a group's id to add to it." }, request: REQUEST,
+      alternatives: { type: "array", description: "1 to 3 other ways.", items: { type: "object", additionalProperties: false, required: ["axis", "why"], properties: {
+        axis: { type: "string", enum: ["form", "depth"], description: "form: another template (in a doc, text or another figure kind). depth: the same message fuller or spare." },
+        depth: { type: "string", enum: ["fuller", "spare"], description: "For depth: which way it goes. Default fuller on a slide; a doc takes spare only." },
         why: { type: "string", description: "One line: what this way shows better." },
-        slide: { description: "The whole slide JSON for its template ({ template, ...fields }), per get_template's card." } } } } } },
+        slide: { description: "For a slide: the whole slide JSON for its template ({ template, ...fields }), per get_template's card." },
+        markdown: { type: "string", description: "For a doc: the way as text (Markdown, as write_doc_text takes it)." },
+        figure: { type: "object", description: "For a doc: the way as one figure { kind, body }, as create_block takes it." } } } } } },
     run: async (ctx, input) => {
-      if (input.docId !== undefined || input.blockIds !== undefined) throw NOT_YET;
+      if (input.docId !== undefined) return addDocWays(ctx, input);
+      if (input.blockIds !== undefined) throw new ToolError("bad_input", "blockIds: for a doc; pass docId with them.");
       if (!input.slideId) throw new ToolError("bad_input", "slideId: which slide to add other ways to.", "get_deck lists the slides.");
       const list = candidatesIn(input.alternatives), request = input.request ?? "";
       const doc = structuredClone(ctx.deck as DeckDoc), { item, index } = slideAt(doc, input.slideId), n = index + 1;
@@ -74,13 +78,14 @@ export const alternativeTools = [
         deck: doc, events: [{ slideId: input.slideId, what: "updated", paths: ["alternatives"] }] };
     } }),
 
-  tool<{ deckId?: string; slideId?: string; docId?: string; groupId?: string; action: "show" | "keep" | "dismiss"; altId?: string; request?: string }>({ name: "choose_alternative", title: "Choose a slide's way", group: "slides", scope: "page", annotations: WRITE,
-    description: "Show, keep or dismiss one of a slide's alternatives (read_slide lists them with ids). Only when the user asked you to choose; otherwise leave the choice to them in the editor. show: put altId in the slide's place. keep: settle the shown one (or altId) and drop the others. dismiss: remove altId.",
+  tool<{ deckId?: string; slideId?: string; docId?: string; groupId?: string; action: "show" | "keep" | "dismiss"; altId?: string; request?: string }>({ name: "choose_alternative", title: "Choose a slide's or blocks' way", group: "slides", scope: "page", annotations: WRITE,
+    description: "Show, keep or dismiss one of a slide's alternatives (read_slide lists them with ids) or a doc group's (get_doc names each group in a <!-- {#id} N ways --> line; ways are a_1, a_2… in that order). Only when the user asked you to choose; otherwise leave the choice to them in the editor. show: put altId in the slide's (or blocks') place. keep: settle the shown one (or altId) and drop the others. dismiss: remove altId.",
     input: { type: "object", additionalProperties: false, required: ["action"], properties: {
-      deckId: DECK, slideId: SLIDE_ID, docId: DOC, groupId: { type: "string", description: "Doc blocks get other ways in a later release." },
+      deckId: DECK, slideId: SLIDE_ID, docId: DOC, groupId: { type: "string", description: "For a doc: the group's id, from get_doc's <!-- {#id} N ways --> line." },
       action: { type: "string", enum: ["show", "keep", "dismiss"] }, altId: { type: "string", description: "An alternative's id from read_slide, e.g. a_2. Required for show and dismiss." }, request: REQUEST } },
     run: async (ctx, { docId, groupId, slideId, action, altId }) => {
-      if (docId !== undefined || groupId !== undefined) throw NOT_YET;
+      if (docId !== undefined) return chooseDocWay(ctx, { groupId, action, altId });
+      if (groupId !== undefined) throw new ToolError("bad_input", "groupId: for a doc; pass docId with it.");
       if (!slideId) throw new ToolError("bad_input", "slideId: which slide.", "get_deck lists the slides.");
       const doc = structuredClone(ctx.deck as DeckDoc), { item, index } = slideAt(doc, slideId);
       if (!item.alts) throw new ToolError("refused", `Slide ${index + 1} has no other ways to choose from.`, "add_alternatives adds some.");

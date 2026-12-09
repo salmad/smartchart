@@ -11,6 +11,10 @@ import { must } from './must'
 import type { Slide, TemplateId } from '../../src/engine/types'
 import type { DeckDoc, DocSlide } from '../../src/engine/tools/types'
 import type { Alts } from '../../src/engine/alternatives'
+import { docTools } from '../../src/engine/tools/docs'
+import { identify } from '../../src/engine/docs/ops'
+import { parseDoc } from '../../src/engine/docs/parse'
+import type { Doc } from '../../src/engine/docs/types'
 
 const t = (name: string) => must([...alternativeTools, ...slideTools, ...deckTools, ...versionTools].find((x) => x.name === name), name)
 const slideOf = (tpl: TemplateId): Slide => starterSlide(must(STARTERS.find((x) => x.consulting.template === tpl), tpl), 'consulting')
@@ -58,11 +62,11 @@ describe('add_alternatives on a deck', () => {
     expect((out.result.added as { label: string }[]).map((a) => a.label)).toEqual(['Table'])
     expect(out.result.dropped).toEqual([{ axis: 'form', why: expect.stringMatching(/same as one already there/) }])
   })
-  it('refuses before any write: past 4 in all, a cover, a missing slide, a doc target, every candidate dropped', async () => {
+  it('refuses before any write: past 4 in all, a cover, a missing slide, blockIds without a doc, every candidate dropped', async () => {
     await expect(add(deckWith(row('s_a', chart, three())), { alternatives: [asForm(cards), asForm(table)] })).rejects.toMatchObject({ code: 'refused', fix: expect.stringMatching(/choose_alternative|at most 1/) })
     await expect(add(deckWith(row('s_a', cover)), { alternatives: [asForm(table)] })).rejects.toMatchObject({ code: 'refused' })
     await expect(add(deckWith(row('s_b', chart)), { alternatives: [asForm(table)] })).rejects.toMatchObject({ code: 'not_found' })
-    await expect(t('add_alternatives').run(ctx(deckWith(row('s_a', chart))), { docId: 'doc_1', blockIds: ['b_1'], request: 'x', alternatives: [asForm(table)] })).rejects.toMatchObject({ code: 'refused' })
+    await expect(t('add_alternatives').run(ctx(deckWith(row('s_a', chart))), { blockIds: ['b_1'], slideId: 's_a', request: 'x', alternatives: [asForm(table)] })).rejects.toMatchObject({ code: 'bad_input' })
     await expect(add(deckWith(row('s_a', chart)), { alternatives: [asForm({ template: 'number' } as unknown as Slide)] })).rejects.toMatchObject({ code: 'refused', message: expect.stringMatching(/not written|number/i) })
   })
   it('checks the input: 1 to 3 alternatives, each with an axis and a slide', async () => {
@@ -142,5 +146,66 @@ describe('reads and writes see the alternatives', () => {
     const out = await t('restore_version').run(ctxFor({ deck: deckWith(row('s_a', chart)), port }), { deckId: 'd_1', version: 1 })
     expect(out.deck?.slides[0].alts?.others.length).toBe(2)
     expect(out.deck?.slides[1].alts).toBeUndefined()
+  })
+})
+
+/* Doc targets (spec 003, Phase 3c): a run of adjacent blocks gets other ways; get_doc reads a group as its shown blocks. */
+describe('other ways for doc blocks', () => {
+  const FILE = ['---', 'title: Vendors', '---', '', '## Cost {#cost}', '', 'Northbeam costs 38 a year.', '', 'Cobalt costs 52 a year.', '', 'We pick Northbeam.', ''].join('\n')
+  const table = { kind: 'table', body: { caption: 'Cost a year', table: { columns: [{ label: 'Vendor' }, { label: 'Cost' }], rows: [{ cells: ['Northbeam', '38'] }, { cells: ['Cobalt', '52'] }] } } }
+  const docCtx = (doc: Doc) => ctxFor({ deck: null, file: { id: 'doc_1', name: 'Vendors', doc }, client: 'Claude Code' })
+  const base = () => parseDoc(FILE).doc
+  const idsOf = (d: Doc, ...texts: string[]) => texts.map((x) => must(identify(d).find((b) => b.block.type === 'paragraph' && b.block.text === x), x).id)
+  const addTo = (doc: Doc, blockIds: string[], alternatives: unknown[]) => t('add_alternatives').run(docCtx(doc), { docId: 'doc_1', blockIds, request: 'show the costs another way', alternatives })
+
+  it('wraps adjacent blocks in a group with the new ways beside them; what the reader sees is unchanged', async () => {
+    const d = base(), out = await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'side by side', figure: table }])
+    const next = must(out.file, 'file').doc
+    expect(next.blocks.map((b) => b.type)).toEqual(['heading', 'alternatives', 'paragraph'])
+    expect(identify(next).map((x) => x.block)).toEqual(identify(d).map((x) => x.block))
+    expect(out.result).toMatchObject({ added: [{ id: 'a_2', label: 'Table' }], dropped: [], groupId: 'ways', alternatives: { count: 2, shown: 'Paragraph' } })
+    const g = next.blocks[1]
+    expect(g.type === 'alternatives' && g.others[0].meta).toMatchObject({ by: 'Claude Code', trigger: 'agent', keeps: { keeps: 'facts' } })
+  })
+
+  it('get_doc reads a group as one line naming its ways, then the shown blocks, which the normal tools edit', async () => {
+    const d = base(), added = must((await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: table }])).file, 'file').doc
+    const view = (await must(docTools.find((x) => x.name === 'get_doc'), 'get_doc').run(docCtx(added), { docId: 'doc_1' })).result
+    expect(view.markdown).toContain('<!-- {#ways} 2 ways: Paragraph (shown) · Table -->\n\nNorthbeam costs 38 a year.')
+    expect(view.markdown).not.toMatch(/occam:alternatives|occam:table/)
+    expect((view.blocks as { group?: string }[]).map((b) => b.group ?? null)).toEqual([null, 'ways', 'ways', null])
+    const w = await must(docTools.find((x) => x.name === 'write_doc_text'), 'write').run(docCtx(added), { docId: 'doc_1', blockId: idsOf(added, 'Cobalt costs 52 a year.')[0], markdown: 'Cobalt costs 52 a year, billed monthly.' })
+    const g = must(w.file, 'file').doc.blocks[1]
+    expect(g.type === 'alternatives' && [g.blocks.length, g.others.length]).toEqual([2, 1])
+  })
+
+  it('drops a way that loses a figure or keeps the form, with the reason', async () => {
+    const d = base(), lossy = { ...table, body: { ...table.body, table: { ...table.body.table, rows: [{ cells: ['Northbeam', '38'] }] } } }
+    const out = await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: lossy }, { axis: 'form', why: 'w', markdown: 'Northbeam: 38. Cobalt: 52.' }, { axis: 'depth', depth: 'spare', why: 'w', markdown: 'Northbeam 38, Cobalt 52, a year.' }])
+    expect(out.result.added).toEqual([{ id: 'a_2', label: 'Spare', warnings: [] }])
+    expect(out.result.dropped).toEqual([{ axis: 'form', why: expect.stringMatching(/drops .*(52|Cobalt)/) }, { axis: 'form', why: expect.stringMatching(/like the blocks now/) }])
+  })
+
+  it('refuses blocks that are not adjacent, or that cut across a group', async () => {
+    const d = base()
+    await expect(addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'We pick Northbeam.'), [{ axis: 'form', why: 'w', figure: table }])).rejects.toMatchObject({ code: 'refused', message: expect.stringMatching(/adjacent/) })
+    const g = must((await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: table }])).file, 'file').doc
+    await expect(addTo(g, idsOf(g, 'Cobalt costs 52 a year.', 'We pick Northbeam.'), [{ axis: 'depth', why: 'w', markdown: 'x' }])).rejects.toMatchObject({ code: 'refused', message: expect.stringMatching(/group ways/) })
+    await expect(addTo(d, ['nope'], [{ axis: 'form', why: 'w', figure: table }])).rejects.toMatchObject({ code: 'not_found' })
+  })
+
+  it('adds to a group by its id; choose_alternative shows, keeps and dismisses', async () => {
+    const d = base(), one = must((await addTo(d, idsOf(d, 'Northbeam costs 38 a year.', 'Cobalt costs 52 a year.'), [{ axis: 'form', why: 'w', figure: table }])).file, 'file').doc
+    const two = must((await addTo(one, ['ways'], [{ axis: 'depth', depth: 'spare', why: 'w', markdown: 'Northbeam 38, Cobalt 52, a year.' }])).file, 'file').doc
+    const choose = (doc: Doc, input: Record<string, unknown>) => t('choose_alternative').run(docCtx(doc), { docId: 'doc_1', groupId: 'ways', request: 'use the table', ...input })
+    const shown = await choose(two, { action: 'show', altId: 'a_2' })
+    expect(shown.result.alternatives).toEqual({ count: 3, shown: 'Table' })
+    const kept = await choose(must(shown.file, 'file').doc, { action: 'keep' })
+    expect(kept.what).toBe('Kept: Table')
+    expect(must(kept.file, 'file').doc.blocks.map((b) => (b.type === 'figure' ? b.kind : b.type))).toEqual(['heading', 'table', 'paragraph'])
+    const dismissed = await choose(two, { action: 'dismiss', altId: 'a_3' })
+    expect(dismissed.result.alternatives).toEqual({ count: 2, shown: 'Paragraph' })
+    await expect(choose(two, { action: 'show', altId: 'a_9' })).rejects.toMatchObject({ code: 'bad_input' })
+    await expect(choose(two, { action: 'show', altId: 'a_2', groupId: 'nope' })).rejects.toMatchObject({ code: 'not_found' })
   })
 })

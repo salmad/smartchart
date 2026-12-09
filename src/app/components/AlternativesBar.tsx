@@ -22,6 +22,13 @@ interface Props {
 
 export function AlternativesBar({ at, count, label, why, name, keys, finding = false, disabled = false, onStep, onKeep, onDismiss, className }: Props) {
   const still = disabled || finding
+  // Nothing to step through yet: only what is happening, no count or buttons that cannot act.
+  if (finding && count <= 1) return (
+    <div role="group" aria-label={name} data-alternatives
+      className={cn('flex h-7 min-w-0 items-center gap-2 rounded-full bg-raise px-3 text-[12px] text-ink-2 shadow-[0_0_0_1px_theme(colors.line-2)]', className)}>
+      <i className="spinner" aria-hidden /><b className="font-medium text-ink" role="status">Finding other ways…</b>
+    </div>
+  )
   return (
     <div role="group" aria-label={name} data-alternatives
       className={cn('flex h-7 min-w-0 items-center gap-1 rounded-full bg-raise pl-1 pr-0.5 text-[12px] text-ink-2 shadow-[0_0_0_1px_theme(colors.line-2)]', className)}>

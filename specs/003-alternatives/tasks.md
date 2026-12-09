@@ -215,25 +215,33 @@ suggestions are gone, with stored proposals carried over.
 
 ### 3c. Generating doc alternatives and "Ask Occam to fix"
 
-- [ ] T048 [P] [US2] Extend tests/unit/agent-alternatives.test.ts with doc mode: form switches prose ↔ figure kinds;
+- [X] T048 [P] [US2] Extend tests/unit/agent-alternatives.test.ts with doc mode: form switches prose ↔ figure kinds;
   spare keeps every figure, name and date and lists what it drops (FR-014); candidates validated with the doc checks
   and `keepCheck`
-- [ ] T049 [US2] Add doc mode to `otherWays()` in src/engine/agent/alternatives.ts. Make T048 pass
-- [ ] T049a [US2] Add **Other ways** to src/app/components/docs/BlockHandle.tsx (moved from T047), running doc-mode
+  (otherDocWays tests: forms over the kinds not there, the router asked over those alone, text as a form from a figure, a way that drops a figure sent back once then dropped, doc-check failures dropped with the reason.)
+- [X] T049 [US2] Add doc mode to `otherWays()` in src/engine/agent/alternatives.ts. Make T048 pass
+  (`otherDocWays()` beside `otherWays()`: Jev picks forms (≥0.15, ≤2), plus one spare way; the model writes markdown or a figure body (its card from src/engine/docs/card.ts, moved out of the tools); code checks it with the doc parser and validateDoc, and `keepCheck` over `factText` (figures' values, never their field names). `docAdd`, `docLabel`, `formOf` and `factText` in src/engine/alternatives.ts.)
+- [X] T049a [US2] Add **Other ways** to src/app/components/docs/BlockHandle.tsx (moved from T047), running doc-mode
   `otherWays()` on the block and adding the group; a Playwright test in tests/browser/doc-alternatives.spec.ts with a
   stubbed model
-- [ ] T049b [US2] A doc viewer reads only the shown way, as a deck viewer does: `selectShown` on the docs API's text and
+  (Other ways in the block handle's menu (not on headings or dividers), via useOtherWays: otherDocWays, then `addWaysAt` wraps the block (or adds to its group) in one transaction, selected. The bar shows 'Finding other ways…' meanwhile. ↑ ↓ moved into a high-priority AlternativeKeys extension: the gap cursor took ↓ past a group that ends its section.)
+- [X] T049b [US2] A doc viewer reads only the shown way, as a deck viewer does: `selectShown` on the docs API's text and
   version blobs for the viewer role in api/_lib/docs.ts, with a test in tests/unit/api-workspaces.test.ts
-- [ ] T050 [P] [US5] Extend tests/unit/tools-alternatives.test.ts for doc targets of `add_alternatives` and
+  (The doc's text through `selectShown`, and groups' others emptied in version blobs, when the caller's role is viewer.)
+- [X] T050 [P] [US5] Extend tests/unit/tools-alternatives.test.ts for doc targets of `add_alternatives` and
   `choose_alternative` (adjacent `blockIds` only, `markdown` or `figure` items) and tests/unit/doc-tools.test.ts for
   `get_doc` showing the `<!-- 3 ways: … -->` line
-- [ ] T051 [US5] Implement the doc parts in src/engine/tools/alternatives.ts and the `get_doc` line in
+  (Doc targets in tools-alternatives.test.ts; group ops pinned in docs-ops.test.ts.)
+- [X] T051 [US5] Implement the doc parts in src/engine/tools/alternatives.ts and the `get_doc` line in
   src/engine/tools/docs.ts. Make T050 pass
-- [ ] T052 [P] [US2] Write failing tests in tests/unit/doc-agent.test.ts: mode `fix` gets the normal write tools plus
+  (Doc parts in src/engine/tools/doc-alternatives.ts. `identify()` and the block ops now see a group's shown blocks: after a block in a group lands inside it, after the group's id after it; move and delete take a group's id; the only shown block moves only with its group. Deep maps (links, recalculate) and the checks read shown blocks. get_doc's markdown leaves the other ways out and marks a group `<!-- {#id} N ways: … -->` (the id added on purpose, contract updated); its block rows carry `group`.)
+- [X] T052 [P] [US2] Write failing tests in tests/unit/doc-agent.test.ts: mode `fix` gets the normal write tools plus
   `add_alternatives`; the prompt says to write directly and use alternatives only when the fix rewrites the maker's own
   words (FR-020); `PROPOSE_ONLY` / `PROPOSE_TOOLS` are gone
-- [ ] T053 [US2] Replace mode `propose` with `fix` in src/engine/agent/doc-agent.ts and rewire "Ask Occam to fix" in
+  (doc-agent.test.ts: a fix turn offers the write tools and add_alternatives, never propose_block.)
+- [X] T053 [US2] Replace mode `propose` with `fix` in src/engine/agent/doc-agent.ts and rewire "Ask Occam to fix" in
   src/app/components/docs/useDocChecks.ts. Make T052 pass
+  (Mode `fix`; in-app add_alternatives and choose_alternative join the doc agent's tools. Ask Occam to fix writes directly; the panel keeps the fixed row with Undo (restore_doc_version to the version before the fix) until it is undone or another doc opens. The guide's propose_block line and check_doc's next now point at add_alternatives (T057 still removes the tool).)
 
 ### 3d. Carry proposals over, then delete them
 

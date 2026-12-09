@@ -130,3 +130,43 @@ test('typing inside edits the shown way and keeps the others', async ({ page }) 
   expect(text).toContain('Northbeam costs £38k a year. Billed yearly.\n\n```occam:end {#alt_v}')
   expect(text).toContain('Support: weekdays')
 })
+
+test('Other ways from the block handle: Occam writes them, they go beside the block, and the bar steps through them', async ({ page }) => {
+  // Stubbed models: the router picks a table; the writer answers each ask (a table, or the spare text).
+  await page.route('**/api/health', (r) => r.fulfill({ json: { ok: true, live: true } }))
+  await page.route('**/api/jev', (r) => r.fulfill({ json: { answers: { form: { choice: 'table', probabilities: { table: 0.8, chart: 0.1, prose: 0.1 } } } } }))
+  const asked: string[] = []
+  await page.route('**/api/glm**', async (r) => {
+    const body = r.request().postDataJSON() as { tools?: { function: { name: string } }[]; messages: { content: string | null }[] }
+    if (!body.tools?.some((t) => t.function.name === 'write_alternative')) return r.fulfill({ json: { choices: [{ message: { content: '{"proposals":[]}' } }] } })
+    const ask = body.messages.map((m) => m.content ?? '').join('\n')
+    asked.push(ask)
+    const args = /Write it spare/.test(ask)
+      ? { markdown: 'After: the group.', why: 'only what carries it' }
+      : { figure: { caption: 'After the group', table: { columns: [{ label: 'When' }, { label: 'What' }], rows: [{ cells: ['After', 'the group'] }] } }, why: 'as a table' }
+    return r.fulfill({ json: { choices: [{ message: { content: '', tool_calls: [{ id: `w${asked.length}`, type: 'function', function: { name: 'write_alternative', arguments: JSON.stringify(args) } }] } }] } })
+  })
+  await seed(page)
+  await edit(page)
+  await page.getByText('After the group.').hover()
+  await page.getByRole('button', { name: 'Block menu' }).click()
+  await page.getByRole('menuitem', { name: 'Other ways' }).click()
+  // A group forms around the block, selected: the bar shows its ways.
+  await expect(bar(page)).toContainText('1 of 3')
+  await expect(bar(page)).toContainText('Paragraph')
+  await expect(page.locator('.doc-editing .doc-alts')).toHaveCount(2)
+  expect(asked).toHaveLength(2)
+  // The menu has closed and the page has the keys: ↓ switches ways, even with the group last in its section.
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(page.locator('.doc-editing .ProseMirror')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(bar(page)).toContainText('Table')
+  await page.keyboard.press('ArrowDown')
+  await expect(bar(page)).toContainText('Spare')
+  await expect(page.locator('.doc-editing')).toContainText('After: the group.')
+  // A heading has no other ways.
+  await page.getByRole('heading', { name: 'Choice' }).hover()
+  await page.getByRole('button', { name: 'Block menu' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Move down' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Other ways' })).toHaveCount(0)
+})

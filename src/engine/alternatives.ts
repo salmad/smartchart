@@ -8,7 +8,7 @@ import { giveIds, parseBody } from "./docs/parse.js";
 import { serializeDoc } from "./docs/serialize.js";
 import { plain, TEMPLATE_NAME } from "./slides/schema.js";
 import { hash } from "./versions.js";
-import type { AlternativesBlock, Block, Doc } from "./docs/types.js";
+import type { AlternativesBlock, Block, Doc, FigureKind } from "./docs/types.js";
 import type { Slide, TemplateId } from "./types.js";
 
 export type Axis = "original" | "form" | "depth";
@@ -117,7 +117,7 @@ export function dismiss<H extends Holder>(h: H, altId: string): H {
    (contracts/doc-format.md). Each op is one edit of the doc, so Undo reverses it. */
 
 /** Blocks as the doc file writes them, without the front matter. */
-const markdownOf = (blocks: Block[]): string => serializeDoc({ title: "x", blocks }).replace(/^---\n[\s\S]*?\n---\n\n/, "").trim();
+export const markdownOf = (blocks: readonly Block[]): string => serializeDoc({ title: "x", blocks: [...blocks] }).replace(/^---\n[\s\S]*?\n---\n\n/, "").trim();
 
 /** The doc with that group changed by `f`: a block list in the group's place (the group itself, or its blocks once it
     settles). The same doc when there is no such group or `f` changes nothing. */
@@ -212,6 +212,60 @@ export function keepCheck(original: string, next: string): Keeps {
   const nextPlain = plain(next), nextNums = new Set(numbersIn(nextPlain).map(String));
   const nums = numbersIn(plain(original)).map(String);
   const words = [...plain(original).matchAll(QUOTE)].map((m) => m[1]).concat([...plain(original).matchAll(NAME)].map((m) => m[0]));
-  const missing = [...new Set([...nums.filter((n) => !nextNums.has(n)), ...words.filter((w) => !new RegExp(`(^|[^\\w])${escRe(w)}($|[^\\w])`).test(nextPlain))])];
+  const missing = [...new Set([...nums.filter((n) => !nextNums.has(n)), ...words.filter((w) => !new RegExp(`(^|[^\\w])${escRe(w)}($|[^\\w])`, "i").test(nextPlain))])];
   return missing.length ? { keeps: "drops", dropped: missing } : { keeps: "facts", dropped: cut };
+}
+
+/* Making doc ways (spec 003, research R5): a way's form is text or a figure kind; its label is set here. */
+
+/** Text (paragraphs, lists, quotes) or one figure kind. */
+export type DocForm = "prose" | FigureKind;
+/** A new doc way before it is added: its Markdown as the file writes it, and what it keeps of the original's words. */
+export interface DocCandidate { axis: "form" | "depth"; depth?: "spare"; form: DocForm; why: string; markdown: string; keeps: Keeps; warnings?: string[] }
+
+const PROSE_NAME: Partial<Record<Block["type"], string>> = { paragraph: "Paragraph", bullets: "List", numbered: "Numbered list", quote: "Quote" };
+const KIND_NAME = (k: FigureKind) => (k === "callout" ? "Callout" : TEMPLATE_NAME[k] ?? k);
+
+/** The form a run of blocks is: one figure's kind, else text. */
+export const formOf = (blocks: readonly Block[]): DocForm => (blocks.length === 1 && blocks[0].type === "figure" ? blocks[0].kind : "prose");
+
+/** A doc way's label: the figure kind's name, or what its text is ("Paragraph", "List"); "Spare" for a spare way. */
+export function docLabel(blocks: readonly Block[], axis: Axis = "form", depth?: "spare"): string {
+  if (axis === "depth" && depth === "spare") return "Spare";
+  const first = blocks[0];
+  return cut(first?.type === "figure" ? KIND_NAME(first.kind) : (first && PROSE_NAME[first.type]) ?? "Text", LABEL_MAX);
+}
+
+/** The words a reader sees in blocks: text, and a figure's string and number values (never its field names). */
+export function factText(blocks: readonly Block[]): string {
+  const values = (v: unknown): string[] => (typeof v === "string" ? [v] : typeof v === "number" ? [String(v)] : Array.isArray(v) ? v.flatMap(values) : v && typeof v === "object" ? Object.values(v).flatMap(values) : []);
+  return blocks.map((b) => (b.type === "figure" ? values(b.body).join(" ") : b.type === "bullets" || b.type === "numbered" ? b.items.join("\n") : "text" in b ? b.text : "")).join("\n\n");
+}
+
+/** Adds doc ways to a run of top-level blocks (`from`..`to`, inclusive), making the group on first use, or to the
+    group at `from`. Refuses a repeat of a way already there and any past 4 in all. `groupId` names a new group. */
+export function docAdd(doc: Doc, at: { from: number; to: number; groupId: string }, candidates: DocCandidate[], who: Who):
+  { doc: Doc; groupId: string; added: Meta[]; refused: { candidate: DocCandidate; reason: string }[] } {
+  const first = doc.blocks[at.from], existing = first?.type === "alternatives" ? first : null;
+  const run = existing ? existing.blocks : doc.blocks.slice(at.from, at.to + 1);
+  const group: AlternativesBlock = existing ?? { type: "alternatives", id: at.groupId, blocks: run, others: [],
+    shown: { id: "a_1", axis: "original", label: docLabel(run), why: "as written", by: "You", trigger: who.trigger, at: who.at, warnings: [] } };
+  const others = [...group.others], seen = new Set([markdownOf(group.blocks), ...others.map((o) => o.markdown)]);
+  let next = Math.max(num(group.shown.id), ...others.map((o) => num(o.meta.id))) + 1;
+  const added: Meta[] = [], refused: { candidate: DocCandidate; reason: string }[] = [];
+  for (const c of candidates) {
+    if (seen.has(c.markdown)) refused.push({ candidate: c, reason: "same as one already there" });
+    else if (others.length + 1 >= MAX_ALTS) refused.push({ candidate: c, reason: `already ${MAX_ALTS} ways to show this; dismiss one first` });
+    else {
+      const meta: Meta = { id: `a_${next++}`, axis: c.axis, label: docLabel(parseBody(c.markdown).doc.blocks, c.axis, c.depth), why: cut(c.why.trim(), WHY_MAX),
+        by: who.by, trigger: who.trigger, at: who.at, keeps: c.keeps, warnings: c.warnings ?? [] };
+      others.push({ meta, markdown: c.markdown });
+      seen.add(c.markdown);
+      added.push(meta);
+    }
+  }
+  if (!added.length) return { doc, groupId: group.id, added, refused };
+  const span = existing ? 1 : at.to - at.from + 1;
+  const blocks = [...doc.blocks.slice(0, at.from), { ...group, others }, ...doc.blocks.slice(at.from + span)];
+  return { doc: { ...doc, blocks }, groupId: group.id, added, refused };
 }

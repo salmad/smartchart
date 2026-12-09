@@ -28,6 +28,9 @@ reword only. Keep every figure; invent none. Nothing the maker sees as selected 
 - A depth alternative may say `depth: "fuller" | "spare"` (default fuller), so code labels it "<Template> · fuller" or
   "Spare" (added in Phase 2).
 - Until Phase 3, a doc target is refused with a fix that says to pass `deckId` and `slideId`.
+- On a doc (Phase 3c): `blockIds` are adjacent blocks outside any group, or exactly the blocks a group shows (or the
+  group's id), to add to that group. A doc depth way is `spare` only. Each way must keep every figure, name and date
+  of the blocks; one that drops any is dropped with what it lost.
 
 **Result:**
 
@@ -51,7 +54,12 @@ reword only. Keep every figure; invent none. Nothing the maker sees as selected 
 - **`get_deck`:** each row gains `alternatives?: { count, shown, labels: string[] }`.
 - **`read_slide`:** shows the selected slide plus `alternatives?: [{ id, label, axis, why, by, slide }]`.
 - **`get_doc`:** a group reads as its shown blocks, editable with the normal tools, preceded by the line
-  `<!-- 3 ways: Paragraph · Table (shown) · Value cards -->`.
+  `<!-- {#ways} 3 ways: Paragraph (shown) · Table · Cards -->`. The `{#id}` is the group's id, which
+  `choose_alternative` takes as `groupId` and `add_alternatives` takes in `blockIds` to add to it. The other ways'
+  text is not in the result. Each row in `blocks` for a shown block carries `group: "<id>"`.
+- **Doc block ops on a group (Phase 3c):** `after: <a block in a group>` lands inside the group; `after: <group id>`
+  lands after it. `move_block` and `delete_block` take a group's id for the whole group. The only block a group shows
+  moves only with the group; deleting it drops the group and its other ways, as the editor does.
 
 **Writes to a slide with alternatives:** `update_slide` and `change_template` change the shown alternative only. The
 result says so in `next`.

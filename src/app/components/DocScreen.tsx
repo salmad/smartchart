@@ -226,7 +226,7 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     return next ? save(next) : null
   }, [editing, parsed, save])
   const checks = useDocChecks({ docs, id, doc: parsed, canEdit, root: mainEl, gate: { editing, live: modelsLive && !offline, busy: chatBusy },
-    chat: { history: historyRef, setMessages, setBusy: setChatBusy }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p), clearReport })
+    chat: { history: historyRef, setMessages, setBusy: setChatBusy, reload: () => setReload((n) => n + 1) }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p), clearReport })
   const checksState = checks.state
   // The panel opened (from the bar or a figure's badge): suggestions are read again, and Occam's asked for once per revision.
   useEffect(() => { if (side === 'checks') void checksState.openPanel() }, [side]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -330,7 +330,7 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
       <Suspense fallback={<>{header(null)}{body(null)}</>}>
         <DocEditing doc={parsed} docId={id} look={{ theme: look.theme, accent: look.accent ?? undefined }} save={save} onDone={() => setEditing(false)} comments={commenting} checks={checking}
           proposals={checksState.proposals} activeProposal={activeProposal} onActiveProposal={setActiveProposal}
-          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables} reports={reports}
+          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables} reports={reports} models={modelsLive && !offline}
           stale={refused || live.newer ? { by: live.others[0] ?? null, refused, onReload: () => { setEditing(false); setReload((n) => n + 1) } } : null}>
           {(bar, editor) => <>{header(bar)}{body(editor)}</>}
         </DocEditing>

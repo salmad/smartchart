@@ -2,12 +2,15 @@
    way's blocks, ordinary and editable, and whose attributes are the shown meta and the others. Switching, Keep and
    Dismiss run the engine's pure doc ops and replace the group in one transaction, so Undo reverses each. A group whose
    shown words were all deleted counts as Dismiss: the next way is shown. */
-import { Node, type Editor } from '@tiptap/core'
+import { Extension, Node, type Editor } from '@tiptap/core'
 import { Fragment, Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, type EditorState, type Transaction } from '@tiptap/pm/state'
-import { docDismiss, docShow, type Meta } from '@/engine/alternatives'
+import { docAdd, docDismiss, docShow, formOf, type DocCandidate, type DocForm, type Meta } from '@/engine/alternatives'
+import { flatBlocks } from '@/engine/docs/nest'
+import { parseBody } from '@/engine/docs/parse'
 import { fromProse, toNode, type ProseNode } from '@/engine/docs/prose'
 import type { Block, DocAlt } from '@/engine/docs/types'
+import { entries } from './structure'
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -125,16 +128,6 @@ export const Alternatives = Node.create({
     }
   },
 
-  addKeyboardShortcuts() {
-    const step = (dir: -1 | 1) => ({ editor }: { editor: Editor }) => {
-      const s = editor.state.selection
-      if (!(s instanceof NodeSelection) || s.node.type.name !== 'alternatives') return false
-      editor.commands.stepAlternative(String(s.node.attrs.id), dir)
-      return true
-    }
-    return { ArrowUp: step(-1), ArrowDown: step(1) }
-  },
-
   addProseMirrorPlugins() {
     return [new Plugin({
       // Deleting every shown word counts as Dismiss of the shown way, in the same Undo step as the delete.
@@ -154,6 +147,21 @@ export const Alternatives = Node.create({
   },
 })
 
+/** ↑ ↓ on a selected group switch its ways. Its own extension, ahead of the gap cursor, which would otherwise take ↓
+    past a group that ends its section; the node keeps its default place in the schema. */
+export const AlternativeKeys = Extension.create({
+  name: 'alternativeKeys', priority: 1000,
+  addKeyboardShortcuts() {
+    const step = (dir: -1 | 1) => ({ editor }: { editor: Editor }) => {
+      const s = editor.state.selection
+      if (!(s instanceof NodeSelection) || s.node.type.name !== 'alternatives') return false
+      editor.commands.stepAlternative(String(s.node.attrs.id), dir)
+      return true
+    }
+    return { ArrowUp: step(-1), ArrowDown: step(1) }
+  },
+})
+
 /** The group the selection is in or on, for the bar: its id, ways, the shown one, and whether the group itself is
     selected (↑ ↓ switch then). Null outside every group. */
 export function groupAt(editor: Editor): { id: string; ways: Meta[]; shown: Meta; selected: boolean } | null {
@@ -164,4 +172,42 @@ export function groupAt(editor: Editor): { id: string; ways: Meta[]; shown: Meta
   if (!node) return null
   const shown = node.attrs.shown as Meta
   return { id: String(node.attrs.id), ways: waysOf(shown, node.attrs.others as DocAlt[]), shown, selected }
+}
+
+/* Other ways from the block handle (spec 003, T049a): what the block is, for otherDocWays, and the ways it made, put in
+   as a group around that block (or added to its group) in one transaction, so Undo takes them back. */
+
+/** The block at that entry as Other ways reads it: its blocks as shown, the forms already among its ways, whether a
+    spare way is there. Null where there are none to make: a heading, a divider, text the file keeps as written. */
+export function waysSource(editor: Editor, index: number): { node: PMNode; blocks: Block[]; have: DocForm[]; spare: boolean } | null {
+  const list = entries(editor.state.doc), e = list[index]
+  if (!e || e.head) return null
+  const blocks = fromProse(editor.state.doc.toJSON() as ProseNode).blocks
+  if (blocks.length !== list.length) return null
+  const b = blocks[index]
+  if (b.type === 'alternatives') {
+    const metas = [b.shown, ...b.others.map((o) => o.meta)]
+    return { node: e.node, blocks: b.blocks, have: [formOf(b.blocks), ...b.others.map((o) => formOf(parseBody(o.markdown).doc.blocks))], spare: metas.some((m) => m.axis === 'depth') }
+  }
+  if (b.type === 'heading' || b.type === 'divider' || b.type === 'raw') return null
+  return { node: e.node, blocks: [b], have: [formOf([b])], spare: false }
+}
+
+/** Puts the ways beside the block that was `node`, selected so the bar shows them. 'gone' when that block changed
+    meanwhile, 'none' when every way was refused; null when added. */
+export function addWaysAt(editor: Editor, node: PMNode, candidates: DocCandidate[]): 'gone' | 'none' | null {
+  const { state } = editor, list = entries(state.doc), index = list.findIndex((e) => e.node === node)
+  if (index < 0) return 'gone'
+  const blocks = fromProse(state.doc.toJSON() as ProseNode).blocks
+  if (blocks.length !== list.length) return 'gone'
+  const taken = new Set([...blocks, ...flatBlocks(blocks)].flatMap((b) => (b.type === 'alternatives' || b.type === 'heading' || b.type === 'figure' ? [b.id] : [])))
+  let groupId = 'ways'
+  for (let n = 2; taken.has(groupId); n++) groupId = `ways-${n}`
+  const r = docAdd(asDoc(blocks), { from: index, to: index, groupId }, candidates, { by: 'Occam', trigger: 'asked', at: Date.now() })
+  if (!r.added.length) return 'none'
+  const at = list[index].pos, made = PMNode.fromJSON(state.schema, toNode(r.doc.blocks[index], () => `alt-${++fresh}`))
+  const tr = state.tr.replaceWith(at, at + node.nodeSize, made)
+  tr.setSelection(NodeSelection.create(tr.doc, at))
+  editor.view.dispatch(tr)
+  return null
 }
