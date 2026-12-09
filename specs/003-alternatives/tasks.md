@@ -343,15 +343,16 @@ the reply.
      under a mark now costs 2.25. A note in a verdict column (every cell a mark with its reason, drawn on one line)
      stays at 1.5. `verdictColumns` in slides/marks.ts is shared by the renderer and the validator. Test in
      tests/unit/table-cells.test.ts.)
-- [x] T066 [US6] Re-run the MCP eval with the same flags and cases as T063, then capability-use.mjs; confirm SC-009
+- [ ] T066 [US6] Re-run the MCP eval with the same flags and cases as T063, then capability-use.mjs; confirm SC-009
   (each fitting option used in ≥ 50% of its runs) and no rise in failed checks; review changed slides at full size in
   both styles and themes; log in docs/temp/apple-bar-review.md. **Stop for review.**
   (Run 2026-12-09-p5-after, 44 slides from 46 runs, docs/temp/capability-use-after.md. Before → after: marks 9/10 →
   8/10; icons 0/10 → 7/10; cell notes 1/2 → 2/2; status labels 2/2 → 2/2; side notes 7/11 → 6/12 (50%); bullets in
-  cells 0/2 → 0/2. SC-009 is met for five of six options, not for bullets in cells: p01 still joined two points with a
+  cells 0/2 → 0/2. SC-009 is NOT met: five of six options pass, bullets in cells does not (left open for the owner's call): p01 still joined two points with a
   semicolon in one run and split them into columns in the other. Failed code checks other than the process checks
   P3/P6: 12 → 11 (F1 3 → 2, S1 5 → 5, S2 2 → 0, S4 2 → 3, R1 0 → 1, the t02 overflow fixed in T065). s01 fails as
-  before (a chart where a table is expected).)
+  before (a chart where a table is expected). Reviewed at full size: the eval's table slides on ink, and the 13 table
+  starters on paper in both styles, 0 issues.)
 
 ---
 
