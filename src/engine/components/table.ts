@@ -2,7 +2,7 @@
    as rows or as a first column. `base` is the table's own path ("table" on a slide, "halves[0].table" in a pair). */
 import type { Cell, Table } from "../types.js";
 import { CELL_MAX, plain } from "../slides/schema.js";
-import { markKinds, markOf } from "../slides/marks.js";
+import { markKinds, markOf, verdictColumns } from "../slides/marks.js";
 import { columnAlign, figureOf, placeOf } from "../slides/align.js";
 import { groupLayout, docGroupLayout, type TableRoom } from "../slides/groups.js";
 import { at, esc, item, list, md } from "./text.js";
@@ -47,7 +47,7 @@ export function tableHTML(t: Table, base: string, key = true, room: TableRoom = 
     return parts.length ? `<p class="heat-key">${parts.join("")}</p>` : ""; };
   // A verdict column (ticks, pros and cons): every cell a mark with its reason (✗ Pasted in, then restyled). The mark leads
   // its words on one line, left-aligned like text. Bare marks (a scorecard) and figures stay as their column aligns them.
-  const verdict = t.columns.map((_, j) => j > 0 && body.length > 0 && body.every((r) => { const c = r.cells[j], o = typeof c === "object" && c ? c : null; return !!o?.note && !!markOf(String(o.value ?? "")); }));
+  const verdict = verdictColumns(t);
   const cls = (c: Table["columns"][number] | undefined, j: number) => [`al-${verdict[j] ? "text" : al[j]}`, verdict[j] ? "verdict" : "", placeOf(c) ? `pl-${placeOf(c)}` : "", c?.focus ? "focus" : "", c?.outline ? "outline" : "", c?.heat && j > 0 ? "heat-col" : "", c?.muted ? "muted" : "", c?.bold ? "bold" : "", c?.italic ? "italic" : ""].filter(Boolean).join(" ");
   const P = (r: number, j: number) => `${base}.rows[${r}].cells[${j}]`;
   const note = (o: { note?: string }, p: string) => (o.note ? `<small${at(`${p}.note`, "esc")}>${esc(o.note)}</small>` : "");

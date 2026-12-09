@@ -21,3 +21,13 @@ export function markKinds(t: Partial<Table> | undefined): Set<"balls" | "ticks">
   for (const r of t?.rows ?? []) for (const c of r?.cells ?? []) { const m = markOf(cellText(c)); if (m) out.add(m.kind === "ball" ? "balls" : "ticks"); }
   return out;
 }
+
+/** Verdict columns (ticks, pros and cons): every body cell a mark with its reason, drawn on one line (✗ Pasted in, then
+    restyled). Elsewhere a mark with a note stacks over it. The renderer draws them and the validator prices them by this. */
+export function verdictColumns(t: Pick<Table, "columns" | "rows">): boolean[] {
+  const body = (t.rows ?? []).filter((r) => r?.style !== "group");
+  return (t.columns ?? []).map((_, j) => j > 0 && body.length > 0 && body.every((r) => {
+    const c = r.cells?.[j], o = typeof c === "object" && c ? c : null;
+    return !!o?.note && !!markOf(String(o.value ?? ""));
+  }));
+}

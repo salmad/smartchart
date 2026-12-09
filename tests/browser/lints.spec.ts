@@ -158,3 +158,23 @@ test('the divider sits centred in the column gap over the exhibit; the arrow at 
     else expect(m.arrow).toBeNull()
   }
 })
+
+test('a short table grows each body row by the same amount (L5), so a row with a note is not stretched twice as tall', async ({ page }) => {
+  // The SME card comparison from the Phase 5 eval: one row with a note under a dash grew to 185px while the rest grew to 92.
+  const lint = await open(page)
+  const table = { columns: [{}, { focus: true, label: 'Acme' }, { label: 'Amex Business Gold' }, { label: 'Barclaycard Select' }, { label: 'Revolut Business' }], rows: [
+    { cells: [{ icon: 'wallet', value: 'Credit limit' }, '£250k', '£50k', '£25k', { note: 'Debit, no credit line', value: '—' }] },
+    { cells: [{ icon: 'receipt', value: 'Annual fee' }, 'None', '£550', '£32', 'None'] },
+    { cells: [{ icon: 'coins', value: 'Cashback' }, '1%', '0.5%', 'None', 'None'] },
+    { cells: [{ icon: 'refresh-cw', value: 'Xero sync' }, '✓', '✓', '✗', '✓'] },
+  ] }
+  await lint({ template: 'table', title: 'Acme is the only SME card that pairs a [[£250k credit limit]] with no annual fee', caption: 'SME cards compared', table })
+  const rows = () => page.$$eval('#frame .tbl tbody tr', (trs) => trs.map((tr) => tr.getBoundingClientRect().height))
+  const grown = await rows()
+  await page.$eval('#frame .tbl', (t) => { (t as HTMLElement).style.height = ''; t.querySelectorAll('tr').forEach((tr) => { tr.style.height = '' }) })
+  const natural = await rows()
+  const added = grown.map((h, i) => h - natural[i])
+  expect(Math.min(...added), JSON.stringify({ grown, natural })).toBeGreaterThan(5)
+  // Within a few px: the row is measured once at render time and again here (it was 35px apart, shared in proportion).
+  expect(Math.max(...added) - Math.min(...added), JSON.stringify({ grown, natural })).toBeLessThan(5)
+})

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { softChecks } from '../../src/engine/agent/soft'
 import { startersFor, starterSlide } from '../../src/engine/starters'
-import type { Slide } from '../../src/engine/types'
+import type { Slide, Table } from '../../src/engine/types'
 
 const chart = (title: string, extra: Record<string, unknown> = {}): Slide => ({ template: 'chart', title, chart: { categories: ['2024', '2025'], format: '£{v}m', series: [{ name: 'Rev', mark: 'bar', color: 'focus', values: [4, 9] }], ...extra } } as Slide)
 const trend = (title: string, extra: Record<string, unknown> = {}): Slide => ({ template: 'chart', title, chart: { categories: ['2021', '2022', '2023', '2024', '2025'], format: '£{v}m', series: [{ name: 'Rev', mark: 'bar', color: 'focus', values: [2, 3, 4, 6, 9] }], ...extra } } as Slide)
@@ -37,15 +37,15 @@ describe('softer checks', () => {
   })
   it('a table scored in marks on up to 6 criteria, with no icons, suggests an icon on each criterion (spec 003, T064)', () => {
     const row = (name: string, a: string, b: string) => ({ cells: [name, a, b] })
-    const marks = (n: number, extra: Record<string, unknown> = {}) => ({ template: 'table', title: 'Acme leads', table: { columns: [{ label: '' }, { label: 'Acme', focus: true }, { label: 'Bank' }], rows: Array.from({ length: n }, (_, i) => row(`Criterion ${i + 1}`, '✓', '✗')), ...extra } } as Slide)
+    const marks = (n: number, extra: Partial<Table> = {}) => ({ template: 'table', title: 'Acme leads', table: { columns: [{ label: '' }, { label: 'Acme', focus: true }, { label: 'Bank' }], rows: Array.from({ length: n }, (_, i) => row(`Criterion ${i + 1}`, '✓', '✗')), ...extra } } as Slide)
     expect(softChecks(marks(4)).map((x) => x.id)).toEqual(['S6'])
     expect(softChecks(marks(4))[0].msg).toMatch(/row icons.*header icons/)
     // Seven criteria or more: too many to tell apart by symbol.
     expect(softChecks(marks(7))).toEqual([])
     // Icons already on the rows or the headers, or a table of figures: nothing to suggest.
-    const iconRows = marks(4); iconRows.table!.rows = iconRows.table!.rows.map((r, i) => ({ cells: [{ value: `Criterion ${i + 1}`, icon: 'zap' }, ...r.cells.slice(1)] }))
+    const iconRows = marks(4, { rows: Array.from({ length: 4 }, (_, i) => ({ cells: [{ value: `Criterion ${i + 1}`, icon: 'zap' }, '✓', '✗'] })) })
     expect(softChecks(iconRows)).toEqual([])
-    const iconHeads = marks(4); iconHeads.table!.columns = [{ label: '' }, { label: 'Acme', icon: 'zap' }, { label: 'Bank', icon: 'wallet' }]
+    const iconHeads = marks(4, { columns: [{ label: '' }, { label: 'Acme', icon: 'zap' }, { label: 'Bank', icon: 'wallet' }] })
     expect(softChecks(iconHeads)).toEqual([])
     const figures = { template: 'table', title: 'Acme leads', table: { columns: [{ label: '' }, { label: 'Acme' }, { label: 'Bank' }], rows: [row('Limit', '£250k', '£25k'), row('Fee', '£0', '£32')] } } as Slide
     expect(softChecks(figures)).toEqual([])

@@ -330,11 +330,28 @@ the reply.
   J3 in src/engine/agent/checks.ts asks whether a consulting table's criteria are MECE (J8 stays on cards, steps and
   notes); the check_slide description says so. Tests in tests/unit/soft.test.ts and tests/unit/checks.test.ts; the
   gallery still draws no suggestion.
-- [ ] T065 [US6] For any capability that renders wrong when used: add a fixture to the review page or lint fixture
+- [x] T065 [US6] For any capability that renders wrong when used: add a fixture to the review page or lint fixture
   first, then fix it in the slide engine (render / CSS / fitters), never per deck (FR-023)
-- [ ] T066 [US6] Re-run the MCP eval with the same flags and cases as T063, then capability-use.mjs; confirm SC-009
+  (Done 2026-12-09, two engine fixes found in the after-run, each with a failing test first:
+  1. L5 growth (render.ts growTable) left the extra height to the browser, which shares it in proportion to row
+     height, so a row with a cell note grew twice as much (t01: 185px against 92). It now sets the table's height,
+     reads the height the slide's column gave it, and shares that equally among body rows. It runs after icons are
+     drawn, and drawTargets after it. Test in tests/browser/lints.spec.ts. table-notes re-locked in example-lines.json:
+     its tall rows take an equal share now.
+  2. The table budget (schema.ts) priced a note under a mark at 1.5 rows; it draws 97–114px, about 2.2. t02 passed
+     and drew its takeaway 17px into the bottom margin, which the server's estimated fit cannot see. A note stacked
+     under a mark now costs 2.25. A note in a verdict column (every cell a mark with its reason, drawn on one line)
+     stays at 1.5. `verdictColumns` in slides/marks.ts is shared by the renderer and the validator. Test in
+     tests/unit/table-cells.test.ts.)
+- [x] T066 [US6] Re-run the MCP eval with the same flags and cases as T063, then capability-use.mjs; confirm SC-009
   (each fitting option used in ≥ 50% of its runs) and no rise in failed checks; review changed slides at full size in
   both styles and themes; log in docs/temp/apple-bar-review.md. **Stop for review.**
+  (Run 2026-12-09-p5-after, 44 slides from 46 runs, docs/temp/capability-use-after.md. Before → after: marks 9/10 →
+  8/10; icons 0/10 → 7/10; cell notes 1/2 → 2/2; status labels 2/2 → 2/2; side notes 7/11 → 6/12 (50%); bullets in
+  cells 0/2 → 0/2. SC-009 is met for five of six options, not for bullets in cells: p01 still joined two points with a
+  semicolon in one run and split them into columns in the other. Failed code checks other than the process checks
+  P3/P6: 12 → 11 (F1 3 → 2, S1 5 → 5, S2 2 → 0, S4 2 → 3, R1 0 → 1, the t02 overflow fixed in T065). s01 fails as
+  before (a chart where a table is expected).)
 
 ---
 

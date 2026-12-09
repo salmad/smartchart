@@ -104,3 +104,21 @@ test('a group heading is text only', () => {
 test('pitch names bullet cells that have no value, which render empty', () => {
   expect(warns(T(cols(3), [row('Bank', 'x', { bullets: ['a'] })], { subtitle: 'A claim.' }), 'pitch')).toMatch(/give each such cell a value \(rows\[0\]\.cells\[2\] has none\)/)
 })
+
+test('budget: a note that stacks under a mark costs 2.25 rows (drawn 97–114px against 51); beside it in a verdict column, or under a number, 1.5', () => {
+  // The CRM rating from the Phase 5 eval drew its takeaway 17px into the bottom margin, yet passed at 1.5 a noted row:
+  // 4 × 2.25 + takeaway 1.5 + caption 1 + Harvey-ball key 1 = 12.5 > 10.5.
+  const crm: Table['rows'] = [
+    row({ icon: 'refresh-cw', value: 'Ease of migration' }, { note: 'Painful', value: '○' }, '◕', '●', '◕'),
+    row({ icon: 'chart-column', value: 'Reporting depth' }, '●', '◕', { note: 'Weak', value: '◔' }, { note: 'Immature', value: '◔' }),
+    row({ icon: 'wallet', value: 'Price' }, { note: 'Expensive', value: '○' }, '◕', '●', '◑'),
+    row({ icon: 'users', value: 'Fit with our sales team' }, { note: 'Reps find it heavy', value: '◔' }, { note: 'Team likes it', value: '●' }, '◕', '◑'),
+  ]
+  expect(errs(T(cols(5), crm, { takeaway: 'We recommend HubSpot.', caption: 'CRM vendors rated on four criteria' }))).toMatch(/costs 12\.5 rows/)
+  // A verdict column (every cell a mark with its reason) draws the note beside the mark: 5 × 1.5 + 1.5 = 9.
+  const verdict = ['A', 'B', 'C', 'D', 'E'].map((k) => row(k, { value: '✗', note: 'Sized and spaced on every slide' }, { value: '✓', note: 'Set once, by rules' }))
+  expect(errs(T(cols(3), verdict, { takeaway: 'So what.' }))).not.toMatch(/costs/)
+  // Notes under numbers: 4 × 1.5 + 1.5 + 1 = 8.5.
+  const nums = [0, 1, 2, 3].map((i) => row(`Criterion ${i}`, { value: `£${i}m`, note: 'from Q2' }, '£4m', '£5m'))
+  expect(errs(T(cols(4), nums, { takeaway: 'So what.', caption: 'Terms' }))).not.toMatch(/costs/)
+})
