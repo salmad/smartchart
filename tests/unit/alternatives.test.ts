@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { STARTERS, starterSlide } from '../../src/engine/starters'
-import { add, countOf, dismiss, keep, labelFor, listOf, MAX_ALTS, positionOf, show, step, type Candidate, type Holder } from '../../src/engine/alternatives'
+import { add, countOf, dismiss, docDismiss, docKeep, docShow, keep, keepCheck, labelFor, listOf, MAX_ALTS, positionOf, selectShown, settleGroups, show, step, type Candidate, type Holder, type Meta } from '../../src/engine/alternatives'
 import type { Slide, TemplateId } from '../../src/engine/types'
+import { parseDoc } from '../../src/engine/docs/parse'
+import { serializeDoc } from '../../src/engine/docs/serialize'
+import type { Block, Doc } from '../../src/engine/docs/types'
 
 const slideOf = (t: TemplateId): Slide => {
   const s = STARTERS.find((x) => x.consulting.template === t)
@@ -92,5 +95,78 @@ describe('show, keep, dismiss', () => {
     const h = three(), edited = { ...h, slide: { ...h.slide, title: 'Edited' } }
     expect(edited.alts?.others).toEqual(h.alts?.others)
     expect(show(edited, listOf(h)[1].id).alts?.others.find((o) => o.meta.axis === 'original')?.slide.title).toBe('Edited')
+  })
+})
+
+/* Docs (spec 003, contracts/doc-format.md): a group's shown way is ordinary blocks; the others are Markdown. */
+
+describe('doc groups', () => {
+  const meta = (id: string, label: string, axis: Meta['axis'] = 'form'): Meta => ({ id, axis, label, why: 'w', by: 'Occam', trigger: 'asked', at: 1, warnings: [] })
+  const table: Block = { type: 'figure', kind: 'table', id: 'fig_v', body: { table: { columns: [{ label: 'Vendor' }, { label: 'Price' }], rows: [{ cells: ['Northbeam', '£38k'] }] } } }
+  const doc: Doc = { title: 'T', blocks: [
+    { type: 'paragraph', text: 'Before.' },
+    { type: 'alternatives', id: 'g', shown: meta('a_1', 'Paragraph', 'original'), blocks: [{ type: 'paragraph', text: 'Northbeam costs £38k.' }], others: [
+      { meta: meta('a_2', 'Table'), markdown: serializeDoc({ title: 'x', blocks: [table] }).split('---\n\n')[1].trim() },
+      { meta: meta('a_3', 'Bullets'), markdown: '- Northbeam: £38k' },
+    ] },
+  ] }
+  const groupOf = (d: Doc) => { const g = d.blocks.find((b) => b.type === 'alternatives'); if (g?.type !== 'alternatives') throw new Error('no group'); return g }
+
+  it('show puts the shown blocks into others as Markdown and the chosen Markdown into the group, in one edit', () => {
+    const next = docShow(doc, 'g', 'a_2'), g = groupOf(next)
+    expect(g.shown.id).toBe('a_2')
+    expect(g.blocks).toEqual([table])
+    expect(g.others.find((o) => o.meta.id === 'a_1')?.markdown).toBe('Northbeam costs £38k.')
+    expect(g.others.map((o) => o.meta.id)).toEqual(['a_1', 'a_3'])
+    expect(docShow(next, 'g', 'a_1')).toEqual(doc)
+  })
+
+  it('show leaves the doc as it was for an unknown group or way', () => {
+    expect(docShow(doc, 'nope', 'a_2')).toBe(doc)
+    expect(docShow(doc, 'g', 'a_9')).toBe(doc)
+  })
+
+  it('keep removes the markers and leaves the shown blocks in place', () => {
+    expect(docKeep(doc, 'g').blocks).toEqual([{ type: 'paragraph', text: 'Before.' }, { type: 'paragraph', text: 'Northbeam costs £38k.' }])
+  })
+
+  it('dismiss drops another way; dismissing the shown one shows the next; one left removes the group', () => {
+    expect(groupOf(docDismiss(doc, 'g', 'a_3')).others.map((o) => o.meta.id)).toEqual(['a_2'])
+    const moved = groupOf(docDismiss(doc, 'g', 'a_1'))
+    expect(moved.shown.id).toBe('a_2')
+    expect(moved.blocks).toEqual([table])
+    expect(moved.others.map((o) => o.meta.id)).toEqual(['a_3'])
+    const last = docDismiss(docDismiss(doc, 'g', 'a_3'), 'g', 'a_2')
+    expect(last.blocks).toEqual(docKeep(doc, 'g').blocks)
+  })
+
+  it('a group whose shown blocks were all deleted counts as dismiss: the next way is shown', () => {
+    const emptied: Doc = { ...doc, blocks: doc.blocks.map((b) => (b.type === 'alternatives' ? { ...b, blocks: [] } : b)) }
+    const g = groupOf(settleGroups(emptied))
+    expect(g.shown.id).toBe('a_2')
+    expect(g.blocks).toEqual([table])
+    expect(g.others.map((o) => o.meta.id)).toEqual(['a_3'])
+    expect(settleGroups(doc)).toBe(doc)
+  })
+
+  it('selectShown drops the opener and end, and keeps everything else as written', () => {
+    const text = serializeDoc(doc)
+    const out = selectShown(text)
+    expect(out).not.toMatch(/occam:alternatives|occam:end|a_2/)
+    expect(parseDoc(out).doc.blocks).toEqual(docKeep(doc, 'g').blocks)
+    const plainText = '---\ntitle: T\n---\n\nNo groups here.\n'
+    expect(selectShown(plainText)).toBe(plainText)
+  })
+
+  it('selectShown leaves a marker inside a code block alone', () => {
+    const text = '---\ntitle: T\n---\n\n````md\n```occam:end {#g}\n```\n````\n'
+    expect(selectShown(text)).toBe(text)
+  })
+
+  it('keepCheck: all words kept, facts kept with words cut, or what is dropped', () => {
+    expect(keepCheck('Northbeam costs £38k a year', '- Northbeam costs **£38k** a year').keeps).toBe('all')
+    const facts = keepCheck('Northbeam costs 38 a year', '- Northbeam: 38')
+    expect(facts).toEqual({ keeps: 'facts', dropped: expect.arrayContaining(['costs', 'year']) })
+    expect(keepCheck('Northbeam costs 38 a year', '- Northbeam').dropped).toContain('38')
   })
 })

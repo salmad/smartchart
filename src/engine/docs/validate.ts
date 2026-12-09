@@ -6,7 +6,7 @@ import { resolveAccent } from '../slides/colours.js'
 import { DIAGRAM_DOC } from '../components/diagram-frames.js'
 import type { Validation } from '../types.js'
 import { plain } from '../slides/schema.js'
-import { depthOf } from './nest.js'
+import { depthOf, flatBlocks } from './nest.js'
 import { MAX_LIST_DEPTH, type Doc } from './types.js'
 
 /** A doc figure takes its own height and a table scrolls in its frame, so the caps only stop a runaway table (200 rows,
@@ -30,9 +30,16 @@ export function validateDoc(doc: Doc, opts?: { /** Default true (agents). False:
     const err = /^#[0-9a-f]{6}$/i.test(doc.accent) ? resolveAccent(doc.theme === 'ink' ? 'ink' : 'paper', doc.accent).error : 'a colour as #RRGGBB.'
     if (err) out.errors.push(`accent: ${err}`)
   }
-  const ids = doc.blocks.flatMap((b) => (b.type === 'heading' || b.type === 'figure' ? [b.id] : []))
-  new Set(ids.filter((id, i) => ids.indexOf(id) !== i)).forEach((id) => out.errors.push(`#${id}: used by more than one heading or figure.`))
   for (const b of doc.blocks) {
+    if (b.type !== 'alternatives') continue
+    if (!b.blocks.length) out.errors.push(`#${b.id}: the shown way has no blocks. Remove the group, or dismiss this way.`)
+    if (b.others.length < 1 || b.others.length > 3) out.errors.push(`#${b.id}: ${b.others.length} other ways; a group holds 1 to 3 besides the shown one.`)
+    for (const x of b.blocks) if (x.type === 'alternatives') out.errors.push(`#${x.id}: a group of other ways is inside another; they do not nest.`)
+  }
+  const blocks = flatBlocks(doc.blocks)
+  const ids = blocks.flatMap((b) => (b.type === 'heading' || b.type === 'figure' ? [b.id] : []))
+  new Set(ids.filter((id, i) => ids.indexOf(id) !== i)).forEach((id) => out.errors.push(`#${id}: used by more than one heading or figure.`))
+  for (const b of blocks) {
     if ((b.type === 'bullets' || b.type === 'numbered') && depthOf(b) > MAX_LIST_DEPTH) out.errors.push(`list "${plain(b.items[0] ?? '').slice(0, 30)}": nests ${depthOf(b)} levels; ${MAX_LIST_DEPTH} at most.`)
     if (b.type !== 'figure') continue
     if (b.kind === 'callout' && 'from' in b.body) out.errors.push(`#${b.id}.${LINK_ONLY}`)
@@ -41,7 +48,7 @@ export function validateDoc(doc: Doc, opts?: { /** Default true (agents). False:
     r.warnings.forEach((w) => out.warnings.push(`#${b.id}.${w}`))
   }
   const known = new Set(ids), dead = new Set<string>()
-  for (const s of strings(doc.blocks)) for (const m of s.matchAll(LINK)) if (!known.has(m[1])) dead.add(m[1])
+  for (const s of strings(blocks)) for (const m of s.matchAll(LINK)) if (!known.has(m[1])) dead.add(m[1])
   dead.forEach((id) => out.warnings.push(`link #${id}: no heading or figure has this id.`))
   if (opts?.strict === false) {
     out.warnings.push(...out.errors)

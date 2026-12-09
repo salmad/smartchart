@@ -2,8 +2,13 @@
    (`holder.slide`), so every reader that is not the editor sees only it. `alts` carries the selected one's label and
    the others. The app says "Other ways" and "k of N"; "versions" stays the word for page history.
    Pure and framework-free: the editor, the in-app agent and the MCP tools all go through these ops. */
-import { TEMPLATE_NAME } from "./slides/schema.js";
+import { numbersIn } from "./agent/checks.js";
+import { flatBlocks } from "./docs/nest.js";
+import { giveIds, parseBody } from "./docs/parse.js";
+import { serializeDoc } from "./docs/serialize.js";
+import { plain, TEMPLATE_NAME } from "./slides/schema.js";
 import { hash } from "./versions.js";
+import type { AlternativesBlock, Block, Doc } from "./docs/types.js";
 import type { Slide, TemplateId } from "./types.js";
 
 export type Axis = "original" | "form" | "depth";
@@ -106,4 +111,107 @@ export function dismiss<H extends Holder>(h: H, altId: string): H {
   const to = list[at + 1] ?? list[at - 1];
   const moved = show(h, to.id);
   return dismiss(moved, altId);
+}
+
+/* Docs: a group's shown way is ordinary blocks in the doc; the others are Markdown, as the file writes them
+   (contracts/doc-format.md). Each op is one edit of the doc, so Undo reverses it. */
+
+/** Blocks as the doc file writes them, without the front matter. */
+const markdownOf = (blocks: Block[]): string => serializeDoc({ title: "x", blocks }).replace(/^---\n[\s\S]*?\n---\n\n/, "").trim();
+
+/** The doc with that group changed by `f`: a block list in the group's place (the group itself, or its blocks once it
+    settles). The same doc when there is no such group or `f` changes nothing. */
+function atGroup(doc: Doc, groupId: string, f: (g: AlternativesBlock, doc: Doc) => Block[] | null): Doc {
+  const i = doc.blocks.findIndex((b) => b.type === "alternatives" && b.id === groupId);
+  const g = doc.blocks[i];
+  if (g?.type !== "alternatives") return doc;
+  const next = f(g, doc);
+  return next ? { ...doc, blocks: [...doc.blocks.slice(0, i), ...next, ...doc.blocks.slice(i + 1)] } : doc;
+}
+
+/** The group showing that way: the shown blocks join the others as Markdown, the chosen Markdown becomes blocks (a
+    figure keeps its id; a missing one is given against the doc). */
+function showIn(g: AlternativesBlock, doc: Doc, altId: string): AlternativesBlock | null {
+  const i = g.others.findIndex((o) => o.meta.id === altId);
+  if (i < 0) return null;
+  const chosen = g.others[i], others = g.others.slice();
+  others[i] = { meta: g.shown, markdown: markdownOf(g.blocks) };
+  const rest = doc.blocks.filter((b) => b !== g), fresh = parseBody(chosen.markdown).doc.blocks;
+  const blocks = giveIdsAgainst(rest, fresh);
+  return { ...g, shown: chosen.meta, blocks, others };
+}
+
+/** Ids for new blocks, unique against the rest of the doc: a figure or heading whose id is taken elsewhere gets a fresh
+    one, as a pasted figure does. */
+function giveIdsAgainst(rest: Block[], fresh: Block[]): Block[] {
+  const taken = new Set(flatBlocks(rest).flatMap((b) => (b.type === "heading" || b.type === "figure" ? [b.id] : [])));
+  const cleared = fresh.map((b): Block => ((b.type === "heading" || b.type === "figure") && taken.has(b.id) ? { ...b, id: "" } : b));
+  return giveIds([...rest, ...cleared]).slice(rest.length);
+}
+
+/** Every way's meta in the order they were made, as on slides. */
+const docList = (g: AlternativesBlock): Meta[] => [g.shown, ...g.others.map((o) => o.meta)].sort((a, b) => num(a.id) - num(b.id));
+
+export const docShow = (doc: Doc, groupId: string, altId: string): Doc => atGroup(doc, groupId, (g, d) => { const n = showIn(g, d, altId); return n && [n]; });
+
+/** The shown blocks stay where they are; the markers and the other ways go. */
+export const docKeep = (doc: Doc, groupId: string): Doc => atGroup(doc, groupId, (g) => g.blocks);
+
+/** Removes that way. The shown one: the next is shown first (the previous at the end). One left: the group goes. */
+export const docDismiss = (doc: Doc, groupId: string, altId: string): Doc => atGroup(doc, groupId, (g, d) => {
+  let at: AlternativesBlock = g;
+  if (g.shown.id === altId) {
+    const list = docList(g), k = list.findIndex((m) => m.id === altId), to = list[k + 1] ?? list[k - 1];
+    const moved = to && showIn(g, d, to.id);
+    if (!moved) return null;
+    at = moved;
+  }
+  const others = at.others.filter((o) => o.meta.id !== altId);
+  if (others.length === at.others.length) return null;
+  return others.length ? [{ ...at, others }] : at.blocks;
+});
+
+/** A group whose shown blocks were all deleted counts as Dismiss of the shown way. The same doc when none is empty. */
+export function settleGroups(doc: Doc): Doc {
+  let out = doc;
+  for (const b of doc.blocks) if (b.type === "alternatives" && !b.blocks.length) out = docDismiss(out, b.id, b.shown.id);
+  return out;
+}
+
+/** The doc file with the opener and end markers dropped: what readers, share links and the Markdown export see. Text
+    inside any other fence (a code block) is left as written. */
+export function selectShown(text: string): string {
+  const lines = text.split("\n"), out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const fence = lines[i].match(/^(`{3,})(.*)$/);
+    if (!fence) { out.push(lines[i]); continue; }
+    let j = i + 1;
+    while (j < lines.length && !new RegExp(`^\`{${fence[1].length},}\\s*$`).test(lines[j])) j++;
+    if (/^occam:(alternatives|end)\b/.test(fence[2].trim())) {
+      i = j;
+      if (lines[i + 1] === "" && out.length && out[out.length - 1] === "") i++;
+      continue;
+    }
+    out.push(...lines.slice(i, j + 1));
+    i = j;
+  }
+  return out.join("\n");
+}
+
+const STOP = new Set(["a", "an", "the", "and", "or", "in", "on", "at", "to", "for", "of", "per", "is", "was", "are", "be", "as", "it", "its"]);
+const WORD = /\b[a-z0-9']+\b/gi, QUOTE = /"([^"]+)"/g, NAME = /\b[A-Z][a-z]{2,}\b/g;
+const wordsOf = (text: string) => plain(text).toLowerCase().match(WORD)?.filter((w) => !STOP.has(w)) ?? [];
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** What a doc way keeps of the original's words: all of them, every fact (numbers, names, quoted words) with some
+    words cut, or the facts it drops. `next` is the way's Markdown (a figure's JSON counts as its words). */
+export function keepCheck(original: string, next: string): Keeps {
+  const origWords = wordsOf(original), nextWords = new Set(wordsOf(next));
+  const cut = [...new Set(origWords.filter((w) => !nextWords.has(w)))];
+  if (!cut.length) return { keeps: "all", dropped: [] };
+  const nextPlain = plain(next), nextNums = new Set(numbersIn(nextPlain).map(String));
+  const nums = numbersIn(plain(original)).map(String);
+  const words = [...plain(original).matchAll(QUOTE)].map((m) => m[1]).concat([...plain(original).matchAll(NAME)].map((m) => m[0]));
+  const missing = [...new Set([...nums.filter((n) => !nextNums.has(n)), ...words.filter((w) => !new RegExp(`(^|[^\\w])${escRe(w)}($|[^\\w])`).test(nextPlain))])];
+  return missing.length ? { keeps: "drops", dropped: missing } : { keeps: "facts", dropped: cut };
 }

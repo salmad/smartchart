@@ -8,6 +8,7 @@ import { alignHalves, drawIcons, fitPictures, fitValues, sizeTable, stackIcons }
 import { drawCharts } from '../components/charts/hosts.js'
 import { asSlide, canvas, figureCanvasHTML, FIG_MAX_H, isText, MIN_CANVAS, DOC_SCALE, widthOf } from './figure.js'
 import { DEFAULT_THEME, docHTML } from './render.js'
+import { flatBlocks } from './nest.js'
 import type { Doc, FigureBlock } from './types.js'
 
 /** Every face a figure measures with, loaded (a face nothing has drawn yet is not loaded by `document.fonts.ready`, and a
@@ -103,7 +104,7 @@ const namePills = (root: HTMLElement, pageName: PageName) => root.querySelectorA
 /** `names()` names the pills again, when the host's list of pages has changed. */
 export function mountDoc(root: HTMLElement, doc: Doc, key: string, pageName?: PageName): { destroy(): void; names(): void } {
   const theme = doc.theme ?? DEFAULT_THEME, store = `occam.doc.fold.${key}`
-  const blocks = new Map(doc.blocks.flatMap((b) => (b.type === 'figure' ? [[b.id, b] as const] : [])))
+  const blocks = new Map(flatBlocks(doc.blocks).flatMap((b) => (b.type === 'figure' ? [[b.id, b] as const] : [])))
   root.innerHTML = docHTML(doc)
   root.querySelectorAll<HTMLElement>('.fold').forEach(drawIcons)
   if (pageName) namePills(root, pageName)

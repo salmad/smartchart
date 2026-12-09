@@ -1,6 +1,7 @@
 /* A doc: front matter, then blocks. Text blocks are Markdown; a figure is a shared component whose body is the slide
    schema's JSON (no title, subtitle, kicker or talk), plus its furniture (caption, notes, source, footnote, takeaway). */
 import type { Callout, Slide, Theme } from '../types.js'
+import type { Meta } from '../alternatives.js'
 
 export const FIGURE_KINDS = ['chart', 'table', 'number', 'cards', 'steps', 'summary', 'pair', 'image', 'team', 'logos', 'diagram', 'callout'] as const
 export type FigureKind = (typeof FIGURE_KINDS)[number]
@@ -21,7 +22,12 @@ export type Block =
   | { type: 'figure'; kind: FigureKind; id: string; body: FigureBody }
   /** A component block that did not parse: kept verbatim, so a typo never loses content. */
   | { type: 'raw'; text: string }
+  /** Other ways to show a run of blocks (spec 003): `blocks` is the shown way, ordinary and editable; `others` are the
+      other ways as Markdown, as the file writes them. Groups do not nest. */
+  | { type: 'alternatives'; id: string; shown: Meta; blocks: Block[]; others: DocAlt[] }
 export type FigureBlock = Extract<Block, { type: 'figure' }>
+export interface DocAlt { meta: Meta; markdown: string }
+export type AlternativesBlock = Extract<Block, { type: 'alternatives' }>
 export type CodeBlock = Extract<Block, { type: 'code' }>
 
 export interface Doc { title: string; subtitle?: string; theme?: Theme; accent?: string; blocks: Block[] }

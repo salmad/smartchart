@@ -177,26 +177,26 @@ suggestions are gone, with stored proposals carried over.
 
 ### 3a. The doc format
 
-- [ ] T036 [P] [US2] Write failing tests in tests/unit/docs-format.test.ts per contracts/doc-format.md: parse an
+- [X] T036 (Pinned beyond the contract: a stray marker is raw and reported with its line; an opener with no id or no `shown` is raw; a nested pair is raw inside the outer group; an empty group parses and validate reports it.) [P] [US2] Write failing tests in tests/unit/docs-format.test.ts per contracts/doc-format.md: parse an
   `occam:alternatives {#id}` … `occam:end {#id}` group into an `alternatives` block (data-model.md Block
   `alternatives.id`, `.shown`, `.blocks`, `.others`) with ordinary inner blocks keeping their ids; round trip
   parse(serialize(doc)) = doc; malformed cases keep every block (opener without end, end without opener, bad JSON →
   `raw`); a nested opener is `raw`; `others` outside 1–3 is rejected by validate
-- [ ] T037 [US2] Implement the block in src/engine/docs/types.ts, parse.ts, serialize.ts and validate.ts. Make T036
+- [X] T037 (Groups form in a second pass over the parsed blocks. `flatBlocks` in src/engine/docs/nest.ts lets `giveIds`, `outline` and `validateDoc` see inside groups. Until their own tasks: the editor carries a group whole in the figure atom (T045), `get_doc` previews its first block (T051), propose.ts writes its shown blocks (deleted in T056).) [US2] Implement the block in src/engine/docs/types.ts, parse.ts, serialize.ts and validate.ts. Make T036
   pass
-- [ ] T038 [P] [US2] Write failing tests in tests/unit/docs-render.test.ts and tests/unit/docs-versions.test.ts:
+- [X] T038 [P] [US2] Write failing tests in tests/unit/docs-render.test.ts and tests/unit/docs-versions.test.ts:
   `render` and `mountDoc` draw only the shown blocks and nothing for the markers; `docTree` hashes the opener with its
   others, so restoring an old version restores alternatives
-- [ ] T039 [US2] Update src/engine/docs/render.ts, mount.ts and versions.ts. Make T038 pass
-- [ ] T040 [P] [US2] Write failing tests in tests/unit/alternatives.test.ts for doc ops and `selectShown(text)`: show
+- [X] T039 (`docTree` needed no change: a group is one blob holding its others, so restore brings them back; the test confirms it. render draws the shown blocks in place with the ids they would have outside.) [US2] Update src/engine/docs/render.ts, mount.ts and versions.ts. Make T038 pass
+- [X] T040 [P] [US2] Write failing tests in tests/unit/alternatives.test.ts for doc ops and `selectShown(text)`: show
   moves the current blocks to `others` as Markdown and the chosen Markdown into the container (one edit); keep removes
   the markers; dismiss as on slides; deleting every shown block counts as dismiss; `selectShown` drops opener and end
   lines; `keepCheck` (moved) fills data-model.md `Meta.keeps`
-- [ ] T041 [US2] Add doc ops, `selectShown` and the moved `keepCheck` to src/engine/alternatives.ts (and
+- [X] T041 (`docShow`, `docKeep`, `docDismiss`, `settleGroups` (deleted shown blocks count as dismiss), `selectShown`, and `keepCheck(original, markdown)` in src/engine/alternatives.ts; proposals.ts wraps it until T056. `identify` and the agent's block ops still see a group as one block: T051.) [US2] Add doc ops, `selectShown` and the moved `keepCheck` to src/engine/alternatives.ts (and
   src/engine/docs/ops.ts where block ops live). Make T040 pass
-- [ ] T042 [P] [US2] Write failing tests in tests/unit/rest.test.ts and tests/unit/doc-service.test.ts: the doc share
+- [X] T042 (The share tests live in tests/unit/api-workspaces.test.ts; the export test is tests/unit/doc-export.test.ts.) [P] [US2] Write failing tests in tests/unit/rest.test.ts and tests/unit/doc-service.test.ts: the doc share
   API and the Markdown export (src/app/doc-export.ts) send `selectShown` text, with no `occam:alternatives` fence
-- [ ] T043 [US2] Pass doc text through `selectShown` in api/_lib/share.ts and src/app/doc-export.ts. Make T042 pass
+- [X] T043 [US2] Pass doc text through `selectShown` in api/_lib/share.ts and src/app/doc-export.ts. Make T042 pass
 
 ### 3b. The doc editor
 

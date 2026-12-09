@@ -3,6 +3,8 @@ import { test, expect } from 'vitest'
 import { parseDoc } from '@/engine/docs/parse'
 import { serializeDoc } from '@/engine/docs/serialize'
 import type { Doc } from '@/engine/docs/types'
+import { validateDoc } from '@/engine/docs/validate'
+import type { Meta } from '@/engine/alternatives'
 
 const DOC: Doc = {
   title: 'Finbridge competitor research', subtitle: 'Five issuers, **revenue** and position', theme: 'paper', accent: '#2447D1',
@@ -95,4 +97,101 @@ test('pipe lines with no alignment row stay a paragraph; a table right after a p
   expect(parseDoc('| not | a table |\n| just text |').doc.blocks).toEqual([{ type: 'paragraph', text: '| not | a table | | just text |' }])
   const { doc } = parseDoc('Prices:\n| Plan | Price |\n| --- | --- |\n| Starter | £9 |')
   expect(doc.blocks.map((b) => b.type)).toEqual(['paragraph', 'figure'])
+})
+
+/* Alternatives in the doc file (spec 003, contracts/doc-format.md): an occam:alternatives opener, the shown blocks as
+   ordinary blocks, then occam:end. */
+
+const meta = (id: string, label: string, axis: Meta['axis'] = 'form'): Meta => ({ id, axis, label, why: 'reads faster', by: 'Occam', trigger: 'asked', at: 1796770000000, warnings: [] })
+const GROUP: Doc = { title: 'Vendors', blocks: [
+  { type: 'paragraph', text: 'Before.' },
+  { type: 'alternatives', id: 'alt_vendors', shown: meta('a_2', 'Table'), blocks: [
+    { type: 'figure', kind: 'table', id: 'fig_vendors', body: { table: { columns: [{ label: 'Vendor' }, { label: 'Price' }], rows: [{ cells: ['Northbeam', '£38k'] }] } } },
+    { type: 'paragraph', text: 'Sorted by price.' },
+  ], others: [
+    { meta: meta('a_1', 'Paragraph', 'original'), markdown: 'Northbeam costs £38k a year.' },
+    { meta: { ...meta('a_3', 'Value cards'), keeps: { keeps: 'facts', dropped: ['with support on weekdays'] } }, markdown: '```occam:cards {#fig_cards}\n{}\n```' },
+  ] },
+  { type: 'paragraph', text: 'After.' },
+] }
+const opener = (id: string, json = JSON.stringify({ shown: meta('a_2', 'Table'), others: [{ meta: meta('a_1', 'Paragraph', 'original'), markdown: 'Text.' }] })) =>
+  `\`\`\`occam:alternatives {#${id}}\n${json}\n\`\`\``
+const end = (id: string) => `\`\`\`occam:end {#${id}}\n\`\`\``
+const file = (...parts: string[]) => `---\ntitle: T\n---\n\n${parts.join('\n\n')}\n`
+
+test('an alternatives group round-trips, its inner blocks keeping their ids', () => {
+  const { doc, errors } = parseDoc(serializeDoc(GROUP))
+  expect(errors).toEqual([])
+  expect(doc).toEqual(GROUP)
+})
+
+test('the file writes the opener, the shown blocks as ordinary blocks, then the end', () => {
+  const text = serializeDoc(GROUP)
+  expect(text).toMatch(/```occam:alternatives \{#alt_vendors\}\n\{[\s\S]*\n```\n\n```occam:table \{#fig_vendors\}[\s\S]*\n\nSorted by price\.\n\n```occam:end \{#alt_vendors\}\n```/)
+})
+
+test('an inner figure with no id gets one unique across the whole doc', () => {
+  const { doc } = parseDoc(file('```occam:chart {#chart-1}\n{}\n```', opener('g'), '```occam:chart\n{}\n```', end('g')))
+  const g = doc.blocks[1]
+  if (g.type !== 'alternatives') throw new Error('no group')
+  expect(g.blocks[0]).toMatchObject({ type: 'figure', id: 'chart-2' })
+})
+
+test('an opener with no end is raw, and the blocks after it stay ordinary', () => {
+  const { doc, errors } = parseDoc(file(opener('g'), 'One.', 'Two.'))
+  expect(doc.blocks).toEqual([{ type: 'raw', text: opener('g') }, { type: 'paragraph', text: 'One.' }, { type: 'paragraph', text: 'Two.' }])
+  expect(errors).toHaveLength(1)
+})
+
+test('an end with no opener is raw', () => {
+  const { doc, errors } = parseDoc(file('One.', end('g')))
+  expect(doc.blocks).toEqual([{ type: 'paragraph', text: 'One.' }, { type: 'raw', text: end('g') }])
+  expect(errors).toHaveLength(1)
+})
+
+test('an opener whose JSON does not parse is raw; its end is then raw too, and the blocks between stay ordinary', () => {
+  const bad = opener('g', '{ nope')
+  const { doc } = parseDoc(file(bad, 'Inside.', end('g')))
+  expect(doc.blocks).toEqual([{ type: 'raw', text: bad }, { type: 'paragraph', text: 'Inside.' }, { type: 'raw', text: end('g') }])
+})
+
+test('an opener with no id, or JSON with no shown meta, is raw', () => {
+  const noId = '```occam:alternatives\n{}\n```'
+  expect(parseDoc(file(noId, 'x')).doc.blocks[0]).toEqual({ type: 'raw', text: noId })
+  const noShown = opener('g', JSON.stringify({ others: [] }))
+  expect(parseDoc(file(noShown, 'x', end('g'))).doc.blocks[0]).toEqual({ type: 'raw', text: noShown })
+})
+
+test('groups do not nest: an opener inside a group is raw, and so is its end', () => {
+  const { doc } = parseDoc(file(opener('a'), opener('b'), 'x', end('b'), end('a')))
+  expect(doc.blocks).toHaveLength(1)
+  const g = doc.blocks[0]
+  if (g.type !== 'alternatives') throw new Error('no group')
+  expect(g.id).toBe('a')
+  expect(g.blocks).toEqual([{ type: 'raw', text: opener('b') }, { type: 'paragraph', text: 'x' }, { type: 'raw', text: end('b') }])
+})
+
+test('validate: 1 to 3 others, shown blocks not empty, no group inside a group', () => {
+  const g = GROUP.blocks[1]
+  if (g.type !== 'alternatives') throw new Error('no group')
+  const at = (patch: Partial<typeof g>): Doc => ({ title: 'T', blocks: [{ ...g, ...patch }] })
+  expect(validateDoc(at({})).errors).toEqual([])
+  expect(validateDoc(at({ others: [] })).errors.join()).toMatch(/#alt_vendors.*1 to 3/)
+  expect(validateDoc(at({ others: [...g.others, ...g.others] })).errors.join()).toMatch(/#alt_vendors.*1 to 3/)
+  expect(validateDoc(at({ blocks: [] })).errors.join()).toMatch(/#alt_vendors.*no blocks/)
+  expect(validateDoc(at({ blocks: [{ ...g, id: 'inner' }] })).errors.join()).toMatch(/#inner.*inside another/)
+})
+
+test('validate sees inside a group: its figures are checked, its ids count and links to them land', () => {
+  const g = GROUP.blocks[1]
+  if (g.type !== 'alternatives') throw new Error('no group')
+  const doc: Doc = { title: 'T', blocks: [
+    { type: 'paragraph', text: 'See [the table](#fig_vendors).' },
+    { type: 'figure', kind: 'table', id: 'fig_vendors', body: { table: { columns: [{ label: 'A' }], rows: [{ cells: ['x'] }] } } },
+    { ...g, blocks: [...g.blocks, { type: 'figure', kind: 'number', id: 'n1', body: { nope: true } as never }] },
+  ] }
+  const r = validateDoc(doc)
+  expect(r.errors.join('\n')).toMatch(/#fig_vendors: used by more than one/)
+  expect(r.errors.join('\n')).toMatch(/#n1\./)
+  expect(r.warnings.join('\n')).not.toMatch(/link #fig_vendors/)
 })

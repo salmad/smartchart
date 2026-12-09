@@ -72,7 +72,8 @@ export function toNode(b: Block, key: () => string): ProseNode {
     case 'bullets': case 'numbered': return list(b)
     case 'quote': return { type: 'blockquote', content: [para(b.text)] }
     case 'divider': return { type: 'horizontalRule' }
-    case 'code': case 'figure': case 'raw': return { type: 'figure', attrs: { block: b, key: key() } }
+    // A group of other ways rides whole as one atom until the editor's own container node (spec 003, T045).
+    case 'code': case 'figure': case 'raw': case 'alternatives': return { type: 'figure', attrs: { block: b, key: key() } }
   }
 }
 

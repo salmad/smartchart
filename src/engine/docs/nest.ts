@@ -1,5 +1,9 @@
-/* Nested lists: small pure helpers over a ListBlock, shared by the parser, the checks and the editor's text view. */
-import type { ListBlock } from './types.js'
+/* Nesting: small pure helpers over nested lists and alternatives groups, shared by the parser, the checks and the
+   editor's text view. */
+import type { Block, ListBlock } from './types.js'
+
+/** Every block in reading order, with an alternatives group's shown blocks in place of the group. */
+export const flatBlocks = (blocks: Block[]): Block[] => blocks.flatMap((b) => (b.type === 'alternatives' ? b.blocks : [b]))
 
 /** How many levels the list has: 1 for a flat list. */
 export const depthOf = (l: ListBlock): number => 1 + Math.max(0, ...(l.nested ?? []).map((n) => (n ? depthOf(n) : 0)))

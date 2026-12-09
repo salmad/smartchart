@@ -25,6 +25,7 @@ const preview = (b: Block): string => {
     case "figure": return plain(String(b.body.caption ?? b.body.text ?? "")).slice(0, 80);
     case "bullets": case "numbered": return plain(textsOf(b).join("; ")).slice(0, 80);
     case "divider": return "";
+    case "alternatives": return b.blocks[0] ? preview(b.blocks[0]) : "";
     default: return plain(b.text).slice(0, 80);
   }
 };

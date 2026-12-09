@@ -34,6 +34,7 @@ const lineFor = (id: string, block: Block): string => {
     case 'code': return `\`\`\`${block.lang}\n${block.text}\n\`\`\` {#${id}}`
     case 'figure': return `\`\`\`occam:${block.kind} {#${id}}\n${JSON.stringify(block.body, null, 2)}\n\`\`\``
     case 'raw': return block.text
+    case 'alternatives': return block.blocks.map((b) => lineFor(id, b)).join('\n\n')
   }
 }
 

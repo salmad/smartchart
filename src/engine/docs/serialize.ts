@@ -22,6 +22,9 @@ function block(b: Block): string {
     }
     case 'figure': return `\`\`\`occam:${b.kind} {#${b.id}}\n${JSON.stringify(b.body, null, 2)}\n\`\`\``
     case 'raw': return b.text
+    case 'alternatives': return [
+      `\`\`\`occam:alternatives {#${b.id}}\n${JSON.stringify({ shown: b.shown, others: b.others }, null, 2)}\n\`\`\``,
+      ...b.blocks.map(block), `\`\`\`occam:end {#${b.id}}\n\`\`\``].join('\n\n')
   }
 }
 

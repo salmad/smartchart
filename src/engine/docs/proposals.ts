@@ -1,5 +1,5 @@
 /* Proposals: validate content-preserving edits, then apply them through the same ops as agents. */
-import { numbersIn } from '../agent/checks.js'
+import { keepCheck as keepText, type Keeps } from '../alternatives.js'
 import { plain } from '../slides/schema.js'
 import { ToolError } from '../tools/types.js'
 import { createFigure, createText, identify, parseText } from './ops.js'
@@ -26,31 +26,11 @@ export interface DocProposal {
   rev: number
 }
 
-export interface Keeps { keeps: 'all' | 'facts' | 'drops'; dropped: string[] }
-
-const STOP = new Set(['a', 'an', 'the', 'and', 'or', 'in', 'on', 'at', 'to', 'for', 'of', 'per', 'is', 'was', 'are', 'be', 'as', 'it', 'its'])
-const WORD = /\b[a-z0-9']+\b/gi
-const QUOTE = /"([^"]+)"/g
-const NAME = /\b[A-Z][a-z]{2,}\b/g
-
-const wordsOf = (text: string) => plain(text).toLowerCase().match(WORD)?.filter((w) => !STOP.has(w)) ?? []
-
 const bodyText = (p: Pick<DocProposal, 'figure' | 'markdown'>) =>
   p.markdown ?? (p.figure ? JSON.stringify(p.figure.body) : '')
 
-const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
-export function keepCheck(original: string, proposal: Pick<DocProposal, 'figure' | 'markdown'>): Keeps {
-  const origWords = wordsOf(original), nextWords = new Set(wordsOf(bodyText(proposal)))
-  const cut = [...new Set(origWords.filter((w) => !nextWords.has(w)))]
-  if (!cut.length) return { keeps: 'all', dropped: [] }
-  const nextPlain = plain(bodyText(proposal)), nextNums = new Set(numbersIn(nextPlain).map(String))
-  const nums = numbersIn(plain(original)).map(String)
-  const words = [...plain(original).matchAll(QUOTE)].map((m) => m[1]).concat([...plain(original).matchAll(NAME)].map((m) => m[0]))
-  const missing = [...new Set([...nums.filter((n) => !nextNums.has(n)), ...words.filter((w) => !new RegExp(`(^|[^\\w])${escRe(w)}($|[^\\w])`).test(nextPlain))])]
-  if (!missing.length) return { keeps: 'facts', dropped: cut }
-  return { keeps: 'drops', dropped: missing }
-}
+/** Proposals go in Phase 3d; until then they read the shared check. */
+export const keepCheck = (original: string, proposal: Pick<DocProposal, 'figure' | 'markdown'>): Keeps => keepText(original, bodyText(proposal))
 
 const blockText = (b: Block | undefined): string => {
   if (!b) return ''
