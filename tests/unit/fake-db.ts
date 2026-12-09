@@ -1,10 +1,8 @@
 import { keyId, MAX_KEYS, NO_COMMENT, type Db, type DeckEventRow, type DeckRow, type DocPresence, type DocVersion, type KeyRow, type Presence } from '../../api/_lib/db'
 import { can, type Action, type Role } from '../../api/_lib/access'
-import { KEEP, type Version } from '../../src/engine/versions'
-import type { Slide } from '../../src/engine/types'
+import { KEEP, type SlideBlob, type Version } from '../../src/engine/versions'
 import type { Block } from '../../src/engine/docs/types'
 import { MAX_DOC_COMMENTS, type DocComment } from '../../src/engine/comments'
-import { MAX_DOC_PROPOSALS, type DocProposal, type ProposalOp } from '../../src/engine/docs/proposals'
 import { MAX_QUIET } from '../../src/engine/docs/checks'
 import { appendKey, canAdd, canMove, descendants, NO_EDIT, NO_PAGE, slotKey, type PageNode, type PageRef } from '../../src/engine/pages/tree'
 import { fakeWorkspaces, type FakeWorkspaces } from './fake-db-workspaces'
@@ -13,7 +11,7 @@ import { fakeRoadmapCalls, type FakeIssueRow, type FakeRoadmapRow } from './fake
 /** An in-memory Db with the same access rules as the SQL one. `user` is who made the deck; `ws` its workspace (null on a
     deck from before workspaces, which only its maker can reach). */
 export type FakeRow = DeckRow & { user: string; ws: string | null; share?: string | null; named: boolean; presence: Presence; parent?: PageRef | null; sortKey?: string | null }
-export type FakeDoc = { id: string; ws: string; user: string; name: string; text: string; rev: number; updated: number; share?: string | null; presence?: DocPresence; comments?: DocComment[]; proposals?: DocProposal[]; quiet?: string[]; parent?: PageRef | null; sortKey?: string | null }
+export type FakeDoc = { id: string; ws: string; user: string; name: string; text: string; rev: number; updated: number; share?: string | null; presence?: DocPresence; comments?: DocComment[]; quiet?: string[]; parent?: PageRef | null; sortKey?: string | null }
 export type FakeRoadmap = FakeRoadmapRow
 export type FakeDb = Db & FakeWorkspaces & {
   rows: Map<string, FakeRow>
@@ -26,7 +24,7 @@ export type FakeDb = Db & FakeWorkspaces & {
   rate: Map<string, number>
   calls: Map<string, number>
   versions: (Version & { user: string; deck: string; key: string })[]
-  blobStore: Map<string, Slide>
+  blobStore: Map<string, SlideBlob>
   docVersions: (DocVersion & { user: string; doc: string; key: string })[]
   docBlobStore: Map<string, Block>
 }
@@ -44,7 +42,7 @@ export function fakeDb(): FakeDb {
   const rate = new Map<string, number>()
   const calls = new Map<string, number>()
   const versions: FakeDb['versions'] = []
-  const blobStore = new Map<string, Slide>()
+  const blobStore = new Map<string, SlideBlob>()
   const docVersions: FakeDb['docVersions'] = []
   const docBlobStore = new Map<string, Block>()
   let n = 0, clock = 0
@@ -132,7 +130,7 @@ export function fakeDb(): FakeDb {
     listVersions: async (u, id) => deckIf(u, id, 'read')
       ? versions.filter((x) => x.deck === id).map(({ user: _u, deck: _d, key: _k, ...v }) => structuredClone(v)).reverse() : [],
     blobs: async (u, id, hashes) => deckIf(u, id, 'read') && versions.some((x) => x.deck === id)
-      ? hashes.filter((h) => blobStore.has(`${id}:${h}`)).map((h) => ({ hash: h, slide: structuredClone(blobStore.get(`${id}:${h}`) as Slide) })) : [],
+      ? hashes.filter((h) => blobStore.has(`${id}:${h}`)).map((h) => ({ hash: h, slide: structuredClone(blobStore.get(`${id}:${h}`) as SlideBlob) })) : [],
     listDecks: async (u, w) => [...rows.values()].filter((r) => (w === undefined || r.ws === w) && can(role(u, r), 'read'))
       .sort((a, b) => b.updated - a.updated).map(summary),
     getDeck: async (u, id) => { const r = deckIf(u, id, 'read'); return r ? { ...structuredClone(r), workspaceId: r.ws, role: role(u, r) as Role } : null },
@@ -283,23 +281,6 @@ export function fakeDb(): FakeDb {
         if (c.userId !== u) return 'Only the author can delete a comment.'
         list.splice(list.indexOf(c), 1)
       }
-      return structuredClone(list)
-    },
-    docProposals: async (u, id) => { const d = docIf(u, id, 'read'); return d ? structuredClone(d.proposals ?? []) : null },
-    docProposal: async (u, id, op: ProposalOp, ctx) => {
-      const d = docs.get(id)
-      if (!d || !can(role(u, d), 'read')) return 'foreign'
-      const list = d.proposals ??= []
-      if ('add' in op) {
-        if (!can(role(u, d), 'write')) return 'You can view this doc, not change it.'
-        if (list.length >= MAX_DOC_PROPOSALS) return 'This doc has too many suggestions.'
-        list.push({ ...op.add, id: ctx.id })
-        return structuredClone(list)
-      }
-      if (!can(role(u, d), 'write')) return 'foreign'
-      const i = list.findIndex((x) => x.id === op.dismiss)
-      if (i < 0) return 'foreign'
-      list.splice(i, 1)
       return structuredClone(list)
     },
     docQuiet: async (u, id) => { const d = docIf(u, id, 'read'); return d ? [...(d.quiet ?? [])] : null },

@@ -1,7 +1,6 @@
 // Decks, their versions, events and share links, and docs, in Postgres. Every call checks the caller's role in the
 // row's workspace inside the query itself (`may`), so a refused call reads exactly like a row that isn't there.
-import { KEEP, type Tree } from '../../src/engine/versions.js'
-import type { Slide } from '../../src/engine/types.js'
+import { KEEP, type SlideBlob, type Tree } from '../../src/engine/versions.js'
 import { rolesFor, type Action, type Role } from './access.js'
 import { appendKey, canAdd, canMove, CYCLE, descendants, NO_EDIT, NO_PAGE, slotKey, type PageNode, type PageRef } from '../../src/engine/pages/tree.js'
 import { preset } from '../../src/engine/roadmaps/presets.js'
@@ -191,7 +190,7 @@ export function deckCalls(q: Q): Pick<Db, Calls> {
     listVersions: async (u, id) => (await q<{ n: number; rev: number; by: string; turn: string | null; label: string | null; at: string | Date; tree: Tree }>(
       `select n, rev, by_client as by, turn, label, at, tree from deck_versions where deck_id = $2 and ${deckRead('$1', '$2', '$4')} order by n desc limit $3`, [u, id, KEEP, R('read')]))
       .map((r) => ({ ...r, at: ms(r.at) })),
-    blobs: async (u, id, hashes) => hashes.length ? q<{ hash: string; slide: Slide }>(
+    blobs: async (u, id, hashes) => hashes.length ? q<{ hash: string; slide: SlideBlob }>(
       `select hash, slide from deck_blobs where deck_id = $2 and hash = any($3::text[]) and ${deckRead('$1', '$2', '$4')}
          and exists (select 1 from deck_versions where deck_id = $2)`, [u, id, hashes, R('read')]) : [],
     // Docs mirror decks; a doc is always in a workspace.

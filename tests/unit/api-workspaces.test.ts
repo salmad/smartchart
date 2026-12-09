@@ -66,6 +66,34 @@ describe('workspaces API', () => {
     expect((await D.ws('GET', `?id=${ws}&members`)).status).toBe(404)
   })
 
+  it('viewers and share links get the selected alternative only, never the others (spec 003)', async () => {
+    const { as } = world(), A = as(ann), C = as(cy)
+    const shown = { template: 'section', title: 'Shown' }, other = { template: 'section', title: 'Hidden other' }
+    const alts = { shown: { id: 'a_1', axis: 'original', label: 'Chapter divider', why: 'w', by: 'You', trigger: 'asked', at: 1, warnings: [] },
+      others: [{ meta: { id: 'a_2', axis: 'form', label: 'Table', why: 'w', by: 'Occam', trigger: 'asked', at: 1, warnings: [] }, slide: other }] }
+    expect((await A.decks('PUT', '', { ...deck('d_9'), data: { items: [{ id: 's_1', slide: shown, alts }] } })).status).toBe(200)
+    const ws = await personal(A)
+    await C.ws('POST', `?accept=${await invite(A, ws, cy.email, 'viewer')}`)
+    expect(JSON.stringify(await json(A.decks('GET', '?id=d_9')))).toContain('Hidden other')
+    const seen = JSON.stringify(await json(C.decks('GET', '?id=d_9')))
+    expect(seen).toContain('Shown')
+    expect(seen).not.toContain('Hidden other')
+    expect(seen).not.toContain('"alts"')
+    // History too: a version's blob holds the alternatives, and a viewer reads it as the shown slide only.
+    const versions = await json<{ tree: { slides: [string, string][] } }[]>(C.decks('GET', '?id=d_9&versions'))
+    const hashes = versions.flatMap((v) => v.tree.slides.map(([, h]) => h))
+    expect(hashes.length).toBeGreaterThan(0)
+    const blobs = JSON.stringify(await json(C.decks('GET', `?id=d_9&blobs=${hashes.join(',')}`)))
+    expect(blobs).toContain('Shown')
+    expect(blobs).not.toContain('Hidden other')
+    expect(JSON.stringify(await json(A.decks('GET', `?id=d_9&blobs=${hashes.join(',')}`)))).toContain('Hidden other')
+    const token = (await json<{ token?: string; share?: string }>(A.share('POST', '?id=d_9')))
+    const t = token.token ?? token.share ?? ''
+    const shared = JSON.stringify(await json(A.share('GET', `?s=${t}`)))
+    expect(shared).toContain('Shown')
+    expect(shared).not.toContain('Hidden other')
+  })
+
   it('a new deck goes into the workspace asked for, only where the writer may edit', async () => {
     const { as, db } = world(), A = as(ann), C = as(cy)
     const ws = await personal(A), acme = (await json<{ id: string }>(A.ws('POST', '', { name: 'Acme' }))).id
@@ -189,6 +217,38 @@ describe('docs API', () => {
     expect((await A.docs('PUT', '', { ...doc, text: 5 })).status).toBe(400)
     expect((await A.docs('DELETE', '?id=doc_1')).status).toBe(204)
     expect((await A.docs('GET', '?id=doc_1')).status).toBe(404)
+  })
+
+  it('a doc share link sends only the shown way of a group of alternatives, with no markers (spec 003)', async () => {
+    const { as } = world(), A = as(ann)
+    const ws = await personal(A)
+    const meta = (id: string) => ({ id, axis: 'form', label: 'L', why: 'w', by: 'Occam', trigger: 'asked', at: 1, warnings: [] })
+    const opener = JSON.stringify({ shown: meta('a_2'), others: [{ meta: meta('a_1'), markdown: 'Hidden alternative.' }] })
+    const text = `---\ntitle: Memo\n---\n\nBefore.\n\n\`\`\`occam:alternatives {#g}\n${opener}\n\`\`\`\n\nShown way.\n\n\`\`\`occam:end {#g}\n\`\`\`\n`
+    expect((await A.docs('PUT', '', { id: 'doc_3', name: 'Memo', text, baseRev: 0, workspaceId: ws })).status).toBe(200)
+    const { share } = await json<{ share: string }>(A.share('POST', '?doc=doc_3'))
+    const shared = await json<{ text: string }>(A.share('GET', `?s=${share}`))
+    expect(shared.text).toContain('Shown way.')
+    expect(shared.text).not.toMatch(/Hidden alternative|occam:alternatives|occam:end/)
+  })
+
+  it('a doc viewer reads only the shown way of a group, in the doc and in its history; an editor reads all (spec 003)', async () => {
+    const { as } = world(), A = as(ann), C = as(cy)
+    const ws = await personal(A)
+    const meta = (id: string) => ({ id, axis: 'form', label: 'L', why: 'w', by: 'Occam', trigger: 'asked', at: 1, warnings: [] })
+    const opener = JSON.stringify({ shown: meta('a_2'), others: [{ meta: meta('a_1'), markdown: 'Hidden alternative.' }] })
+    const text = `---\ntitle: Memo\n---\n\n\`\`\`occam:alternatives {#g}\n${opener}\n\`\`\`\n\nShown way.\n\n\`\`\`occam:end {#g}\n\`\`\`\n`
+    expect((await A.docs('PUT', '', { id: 'doc_4', name: 'Memo', text, baseRev: 0, workspaceId: ws })).status).toBe(200)
+    await C.ws('POST', `?accept=${await invite(A, ws, cy.email, 'viewer')}`)
+    expect((await json<{ text: string }>(A.docs('GET', '?id=doc_4'))).text).toContain('Hidden alternative.')
+    const seen = (await json<{ text: string }>(C.docs('GET', '?id=doc_4'))).text
+    expect(seen).toContain('Shown way.')
+    expect(seen).not.toMatch(/Hidden alternative|occam:alternatives/)
+    const [v] = await json<{ tree: { blocks: string[] } }[]>(C.docs('GET', '?id=doc_4&versions'))
+    const blobs = JSON.stringify(await json(C.docs('GET', `?id=doc_4&blobs=${v.tree.blocks.join(',')}`)))
+    expect(blobs).toContain('Shown way.')
+    expect(blobs).not.toContain('Hidden alternative')
+    expect(JSON.stringify(await json(A.docs('GET', `?id=doc_4&blobs=${v.tree.blocks.join(',')}`)))).toContain('Hidden alternative')
   })
 
   it('revision, presence, versions and comments: viewers comment and read, never write', async () => {

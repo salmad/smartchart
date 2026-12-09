@@ -15,11 +15,20 @@ export type PreChoice = Pick<Pre, "intent" | "p" | "template" | "after">;
 export interface FirstCall { name: "create_slide" | "read_slide"; args: Record<string, string> }
 
 export const P_ACT = 0.7, P_LEAD = 0.6;
+/** A close call (spec 003, research R6): the top two templates are within CLOSE_DELTA, and the runner-up is at least
+    P_RUNNER likely. Set from the harness requests by docs/temp/close-calls.mjs (about 10–15% of new slides). */
+export const CLOSE_DELTA = 0.15, P_RUNNER = 0.25;
+/** The runner-up template when the template choice was a close call, else null. */
+export function closeCall(probabilities: Record<string, number> | null | undefined): { template: string; p: number } | null {
+  const [first, second] = Object.entries(probabilities ?? {}).sort((a, b) => b[1] - a[1]);
+  return first && second && second[1] >= P_RUNNER && first[1] - second[1] <= CLOSE_DELTA ? { template: second[0], p: second[1] } : null;
+}
 
 const INTENTS: Record<string, string> = {
   new_slide: "Add one new slide with this content.",
   edit_selected: "Change something on the selected slide: wording, numbers, a series, a choice such as bar or line, a card, the focus.",
   change_template: "Show the selected slide as another kind of slide (as a table, as a chart, as cards).",
+  alternatives: "See alternatives to the selected slide (other templates or depths), to choose between them (no particular template named).",
   several_slides: "Add or change several slides in one request.",
   ask: "Too unclear to act on: the agent must ask one question first.",
   other: "A question, a comment, thanks, or anything that does not change the deck.",

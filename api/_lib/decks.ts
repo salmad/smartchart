@@ -8,6 +8,17 @@ const ID = /^[\w-]{1,64}$/
 const MAX_BYTES = 2_000_000
 const NO_DECK = () => Response.json({ error: 'No such deck.' }, { status: 404 })
 
+/** A deck's data with only the selected alternative of each slide: what a viewer may receive (spec 003). */
+export function selectedOnly(data: unknown): unknown {
+  const d = (data && typeof data === 'object' ? data : {}) as { items?: unknown }
+  if (!Array.isArray(d.items)) return data
+  return { ...d, items: d.items.map((i: unknown) => {
+    if (!i || typeof i !== 'object' || !('alts' in i)) return i
+    const { alts: _alts, ...rest } = i as Record<string, unknown>
+    return rest
+  }) }
+}
+
 /** A refused write on a deck: a viewer is told they can only view it; anyone else hears it doesn't exist. */
 export async function refusedDeck(db: Db, userId: string, id: string): Promise<Response> {
   return await db.deckRole(userId, id) === 'viewer' ? Response.json({ error: 'You can view this deck, not edit it.' }, { status: 403 }) : NO_DECK()
@@ -38,7 +49,12 @@ export function decksHandler(deps: { userFrom: UserFrom; db: () => Db | null }) 
       return Response.json(ID.test(id) ? await db.listVersions(user.id, id) : [], { headers: { 'Cache-Control': 'no-store' } })
     if (request.method === 'GET' && id && q.get('blobs') !== null) {
       const hashes = (q.get('blobs') ?? '').split(',').filter((h) => /^[a-z0-9]{1,24}$/.test(h)).slice(0, 500)
-      return Response.json(ID.test(id) ? await db.blobs(user.id, id, hashes) : [])
+      if (!ID.test(id)) return Response.json([])
+      const blobs = await db.blobs(user.id, id, hashes)
+      // A viewer reads a version's slides as they were shown, never the alternatives beside them (spec 003).
+      if (blobs.length && await db.deckRole(user.id, id) === 'viewer')
+        return Response.json(blobs.map((b) => ({ hash: b.hash, slide: 'template' in b.slide ? b.slide : b.slide.slide })))
+      return Response.json(blobs)
     }
     // The page tree: how many pages sit below this deck, and moving it (a PUT, as the function exports only GET, PUT and DELETE).
     if (request.method === 'GET' && id && q.get('subpages') !== null)
@@ -60,7 +76,8 @@ export function decksHandler(deps: { userFrom: UserFrom; db: () => Db | null }) 
     }
     if (request.method === 'GET') {
       const d = ID.test(id ?? '') ? await db.getDeck(user.id, id ?? '') : null
-      return d ? Response.json(d) : Response.json({ error: 'No such deck.' }, { status: 404 })
+      // A viewer gets each slide's selected alternative only; the choice is the editors' (spec 003).
+      return d ? Response.json(d.role === 'viewer' ? { ...d, data: selectedOnly(d.data) } : d) : Response.json({ error: 'No such deck.' }, { status: 404 })
     }
     if (request.method === 'DELETE') {
       if (!id || !ID.test(id)) return NO_DECK()

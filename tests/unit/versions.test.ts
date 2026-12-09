@@ -128,3 +128,27 @@ describe('grouping window', () => {
     expect(nextStep(head, me, 'k2', 1000 + GROUP_MS)).toBe('add')
   })
 })
+
+describe('trees with alternatives', () => {
+  const alts = { shown: { id: 'a_1', axis: 'original' as const, label: 'Cards', why: 'w', by: 'You', trigger: 'asked' as const, at: 1, warnings: [] },
+    others: [{ meta: { id: 'a_2', axis: 'form' as const, label: 'Table', why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] }, slide: titled('Other') }] }
+  it('a slide without alternatives keeps the hash it always had', () => {
+    // Computed before alternatives existed: existing trees must not change.
+    const { tree, blobs } = treeOf({ style: 'consulting', items: [{ id: 's1', slide: { template: 'section', title: 'Fixed' } }] })
+    expect(tree.slides[0][1]).toBe('1y37kox9dvu12')
+    expect([...blobs.values()][0]).toEqual({ template: 'section', title: 'Fixed' })
+  })
+  it('alternatives are part of the blob, and read back onto the item', () => {
+    const data = { style: 'consulting', items: [{ id: 's1', slide: card, alts }] }
+    const { tree, blobs } = treeOf(data)
+    expect(tree.slides[0][1]).not.toBe(treeOf(deck(['s1', card])).tree.slides[0][1])
+    const back = slidesOf(tree, blobs)
+    expect(back?.[0].slide.title).toBe(card.title)
+    expect(back?.[0].alts?.others[0].slide.title).toBe('Other')
+    expect(slidesOf(treeOf(deck(['s1', card])).tree, treeOf(deck(['s1', card])).blobs)?.[0]).not.toHaveProperty('alts')
+  })
+  it('a change to the alternatives alone shows as a changed slide', () => {
+    const a = treeOf(deck(['s1', card])).tree, b = treeOf({ style: 'consulting', items: [{ id: 's1', slide: card, alts }] }).tree
+    expect(diffTrees(a, b).changed).toEqual(['s1'])
+  })
+})

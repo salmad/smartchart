@@ -11,6 +11,7 @@ import { linkMessages, type LinkedBody } from '../linked.js'
 import { identify } from './ops.js'
 import { readabilityChecks } from './readability.js'
 import type { Doc, FigureBlock } from './types.js'
+import { flatBlocks } from './nest.js'
 
 /** `id` is a slide check's own (R4 R5 R8 R9 R11 R13 R14 R15 S2 S3 S4 S5 J9 J10) or the doc's: D1 a figure has no caption,
     D2 a section is empty, D3 a figure could not be read, D4–D7 readability on prose and exhibits, L1 and L3 a linked
@@ -63,14 +64,14 @@ export function figureSuggestions(doc: Doc, blockIds: readonly string[]): string
 
 /** Every check a doc has. Judgment checks (J9, J10, for tables) need `jev`; without one they are left out. Never throws. */
 export async function checkDoc(doc: Doc, jev?: JevFn): Promise<DocCheck[]> {
-  const out: DocCheck[] = []
-  doc.blocks.forEach((b, i) => {
+  const out: DocCheck[] = [], blocks = flatBlocks(doc.blocks)
+  blocks.forEach((b, i) => {
     if (b.type === 'heading' && b.level === 2) {
-      const next = doc.blocks.slice(i + 1).findIndex((x) => x.type === 'heading' && x.level === 2), body = next < 0 ? doc.blocks.length - i - 1 : next
+      const next = blocks.slice(i + 1).findIndex((x) => x.type === 'heading' && x.level === 2), body = next < 0 ? blocks.length - i - 1 : next
       if (!body) out.push({ blockId: b.id, id: 'D2', ok: false, msg: `The section “${plain(b.text)}” is empty: write it, or remove the heading` })
     }
   })
-  for (const b of doc.blocks) {
+  for (const b of blocks) {
     if (b.type !== 'figure' || b.kind === 'callout') continue
     try {
       if (!captionOf(b)) out.push({ blockId: b.id, id: 'D1', ok: false, msg: 'The figure has no caption: say what it shows' })

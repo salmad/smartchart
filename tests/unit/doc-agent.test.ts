@@ -20,23 +20,25 @@ test('the open doc id goes only to tools that take a docId', async () => {
   ])
 })
 
-test('a propose turn offers only reading tools and propose_block, and refuses a write', async () => {
+test('a fix turn (from the Checks panel) writes directly with the normal tools, and may add alternatives (FR-020)', async () => {
   const llm = await import('../../src/engine/agent/llm')
   steps.push(
     { role: 'assistant', content: '', tool_calls: [
-      { id: 'c', type: 'function', function: { name: 'update_block', arguments: JSON.stringify({ blockId: 'x', patch: [] }) } },
+      { id: 'c', type: 'function', function: { name: 'write_doc_text', arguments: JSON.stringify({ blockId: 'x', markdown: 'y' }) } },
       { id: 'd', type: 'function', function: { name: 'propose_block', arguments: JSON.stringify({ blockIds: ['x'], mode: 'replace', markdown: 'y', label: 'l', why: 'w' }) } },
     ] },
-    { role: 'assistant', content: 'Left a suggestion.' },
+    { role: 'assistant', content: 'Fixed it.' },
   )
   const { runDocTurn } = await import('../../src/engine/agent/doc-agent')
   const calls: string[] = []
-  const r = await runDocTurn({ text: 'Fix it', docId: 'doc_1', history: [], mode: 'propose', runTool: async (name) => { calls.push(name); return {} } })
-  const tools = (vi.mocked(llm.agentStep).mock.calls.at(-1)?.[0].tools ?? []) as { function: { name: string } }[]
-  const offered = tools.map((t) => t.function.name)
-  expect(offered).toContain('propose_block')
-  expect(offered).not.toContain('update_block')
-  expect(offered).not.toContain('write_doc_text')
-  expect(calls).toEqual(['propose_block'])
-  expect(r.reply).toBe('Left a suggestion.')
+  const r = await runDocTurn({ text: 'Fix it', docId: 'doc_1', history: [], mode: 'fix', runTool: async (name) => { calls.push(name); return {} } })
+  const args = vi.mocked(llm.agentStep).mock.calls.at(-1)?.[0]
+  const offered = ((args?.tools ?? []) as { function: { name: string } }[]).map((t) => t.function.name)
+  expect(offered).toEqual(expect.arrayContaining(['write_doc_text', 'update_block', 'create_block', 'add_alternatives']))
+  expect(offered).not.toContain('propose_block')
+  expect(calls).toEqual(['write_doc_text'])
+  const system = String(args?.messages[0].content)
+  expect(system).toMatch(/write the fix/i)
+  expect(system).toMatch(/own words[^.]*add_alternatives|add_alternatives[^.]*own words/i)
+  expect(r.reply).toBe('Fixed it.')
 })

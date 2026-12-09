@@ -1,6 +1,7 @@
 /* The doc tools: list, create, read, change and check a doc. Blocks are addressed by blockId (see docs/ops.ts); every write
    returns the doc's blocks again, because a text block's id changes when its words do. Edits are pure functions of the doc:
    the service saves what they return. */
+import { alternativesLine } from "./doc-alternatives.js";
 import { checkDoc, figureSuggestions } from "../docs/checks.js";
 import { readabilityChecks } from "../docs/readability.js";
 import type { LinkedBody } from "../linked.js";
@@ -25,10 +26,13 @@ const preview = (b: Block): string => {
     case "figure": return plain(String(b.body.caption ?? b.body.text ?? "")).slice(0, 80);
     case "bullets": case "numbered": return plain(textsOf(b).join("; ")).slice(0, 80);
     case "divider": return "";
+    case "alternatives": return "";
     default: return plain(b.text).slice(0, 80);
   }
 };
-export const blocksOf = (doc: Doc) => identify(doc).map(({ id, block }) => ({ blockId: id, type: block.type, ...(block.type === "figure" ? { kind: block.kind } : {}), ...(block.type === "heading" ? { level: block.level } : {}), preview: preview(block) }));
+/** Which group shows each block, by block. */
+const groupOf = (doc: Doc) => new Map(doc.blocks.flatMap((b) => (b.type === "alternatives" ? b.blocks.map((x) => [x, b.id] as const) : [])));
+export const blocksOf = (doc: Doc) => { const g = groupOf(doc); return identify(doc).map(({ id, block }) => ({ blockId: id, type: block.type, ...(g.has(block) ? { group: g.get(block) } : {}), ...(block.type === "figure" ? { kind: block.kind } : {}), ...(block.type === "heading" ? { level: block.level } : {}), preview: preview(block) })); };
 
 /** The blocks a write made or changed, each run of them with the block before and after it, in doc order: enough to
     place the next block, without repeating every untouched block on every write (get_doc has them all). */
@@ -46,7 +50,8 @@ function docView(ctx: ToolContext, file: DocFile, rev: number): Record<string, u
   return { docId: file.id, title: doc.title, ...(doc.subtitle !== undefined ? { subtitle: doc.subtitle } : {}), theme, ...(accent ? { accent } : {}), rev,
     links: { edit: ctx.links?.edit ?? "" }, ...(editing ? { presence: { editing } } : {}),
     outline: outlineOf(doc),
-    blocks: blocksOf(doc), markdown: serializeDoc(doc) };
+    // A group of alternatives reads as its shown blocks, after a line naming its alternatives; the others stay out (spec 003).
+    blocks: blocksOf(doc), markdown: serializeDoc({ ...doc, blocks: doc.blocks.flatMap((b) => (b.type === "alternatives" ? [{ type: "raw" as const, text: alternativesLine(b) }, ...b.blocks] : [b])) }) };
 }
 
 const fileOf = (ctx: ToolContext): DocFile => { if (!ctx.file) throw new ToolError("bad_input", "No doc.", "Pass docId."); return ctx.file; };
@@ -150,7 +155,7 @@ export const docTools = [
       const checks = all.filter((c) => !/^S\d/.test(c.id)).sort((a, b) => rank(a.id) - rank(b.id) || Number(a.ok) - Number(b.ok));
       const wall = checks.some((c) => /^D[4-7]$/.test(c.id) && !c.ok);
       const next = wall
-        ? "Walls of text first: for each D4–D6 block, restructure it (grouped tables where rows fall into categories, steps for sequences, value cards for figures in sentences, bold-label bullets for long paragraphs). Write it yourself, or leave it for the user with propose_block when it replaces their own words."
+        ? "Walls of text first: for each D4–D6 block, restructure it (grouped tables where rows fall into categories, steps for sequences, value cards for figures in sentences, bold-label bullets for long paragraphs). Write it yourself; when it rewrites the user's own words, offer it beside them with add_alternatives instead."
         : undefined;
       return { result: { checks, ...(soft.length ? { suggestions: soft.map((c) => `${c.blockId}: ${c.msg}`) } : {}), ...(next ? { next } : {}) } };
     } }),

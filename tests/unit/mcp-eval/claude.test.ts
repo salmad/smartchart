@@ -26,6 +26,8 @@ describe('Claude Code runner', () => {
     expect(a.join(' ')).toContain('--mcp-config /tmp/mcp.json')
     expect(a).not.toContain('--bare')
     expect(a).not.toContain('--tools')
+    expect(a).not.toContain('--disallowedTools')
+    expect(agentArgs('sonnet', '/tmp/mcp.json', ['Artifact']).join(' ')).toContain('--disallowedTools Artifact')
   })
   it('judge: Read only, structured answer, isolated', () => {
     const a = judgeArgs('opus', { type: 'object' })
@@ -54,6 +56,7 @@ describe('Claude Code runner', () => {
   })
   it('limited: a usage limit from Claude Code, or Occam rate and quota errors', () => {
     expect(isLimited({ ...empty, outcome: { isError: true, numTurns: 1, durationMs: 0, costUsd: 0, denials: [], text: 'Claude usage limit reached', structured: null } }, '')).toBe(true)
+    expect(isLimited({ ...empty, outcome: { isError: true, numTurns: 1, durationMs: 0, costUsd: 0, denials: [], text: "You've hit your 5-hour limit · resets 6pm · out of usage credits", structured: null } }, '')).toBe(true)
     expect(isLimited(empty, 'Error: 429 rate limit')).toBe(true)
     expect(isLimited({ ...empty, calls: [{ name: 'mcp__smartchart__create_slide', input: {}, result: 'quota: You’ve used today’s model calls.', isError: true }] }, '')).toBe(true)
     expect(isLimited({ ...empty, outcome: { isError: false, numTurns: 1, durationMs: 0, costUsd: 0, denials: [], text: 'ok', structured: null } }, '')).toBe(false)

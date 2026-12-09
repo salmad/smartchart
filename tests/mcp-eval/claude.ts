@@ -13,9 +13,11 @@ export function childEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 
 // Isolate the run from this machine (its settings, plugins and MCP servers), never from what Claude Code does.
 const ISOLATE = ['--setting-sources', 'local', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'stream-json', '--verbose']
-/** The agent: default prompt and tools, only the Occam connector, always allowed. The prompt goes on stdin. */
-export const agentArgs = (model: string, mcpConfig: string): string[] =>
-  ['-p', '--model', model, '--mcp-config', mcpConfig, '--allowedTools', 'mcp__smartchart__*', '--max-turns', '40', ...ISOLATE]
+/** The agent: default prompt and tools, only the Occam connector, always allowed. The prompt goes on stdin.
+    `deny` takes built-in tools away: Claude Code's own Artifact tool makes HTML slides, so a run that measures what
+    Occam's slides use (not routing) denies it. */
+export const agentArgs = (model: string, mcpConfig: string, deny: string[] = []): string[] =>
+  ['-p', '--model', model, '--mcp-config', mcpConfig, '--allowedTools', 'mcp__smartchart__*', ...(deny.length ? ['--disallowedTools', deny.join(',')] : []), '--max-turns', '40', ...ISOLATE]
 /** The judge: reads the screenshot, answers in the schema. */
 export const judgeArgs = (model: string, schema: object): string[] =>
   ['-p', '--model', model, '--json-schema', JSON.stringify(schema), '--tools', 'Read', '--allowedTools', 'Read', ...ISOLATE]
@@ -63,7 +65,7 @@ export function guardInit(init: Init | null, servers: string[]): string | null {
   return down ? `MCP server ${down.name} is ${down.status}: is npm run dev running, and is the key in SMARTCHART_EVAL_KEYS valid?` : null
 }
 
-const LIMIT = /usage limit|rate limit|limit reached|overloaded|\b429\b/i
+const LIMIT = /usage limit|rate limit|limit reached|hour limit|weekly limit|out of usage|overloaded|\b429\b/i
 /** Cut off by a limit (Claude's usage limit, Occam's rate or quota): retried later, never scored. */
 export const isLimited = (t: Transcript, stderr: string): boolean =>
   ((!t.outcome || t.outcome.isError) && LIMIT.test(`${t.outcome?.text ?? ''}\n${stderr}`)) || t.calls.some((c) => c.isError && /^(rate|quota):/.test(c.result))

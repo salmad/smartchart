@@ -1,7 +1,8 @@
-/* The open deck merges in writes made elsewhere (an agent over MCP, another tab) when a save of ours is refused as stale:
-   fetch the deck, merge by slide id, and tell the agent which slides changed. Nothing polls and nothing checks on focus; a
-   reload shows the latest. Never while a turn runs or a slide is being edited by hand. */
-import { useCallback, useRef } from 'react'
+/* The open deck merges in writes made elsewhere (an agent over MCP, another tab): it reads the deck's revision every 12 s
+   while the deck is on screen and the tab visible, and at once when the tab comes back; and when a save of ours is refused
+   as stale. A new revision fetches the deck, merges by slide id and tells the agent which slides changed. Never while a
+   turn runs or a slide is being edited by hand. */
+import { useCallback, useEffect, useRef } from 'react'
 import { mergeDecks, type DeckRepo } from './store'
 import { locked, toSaved, type Action, type AppState } from './state'
 
@@ -43,4 +44,21 @@ export function useLiveDeck({ app, repo, onMerged }: { app: AppStore; repo: Deck
   }, [app, repo, onMerged])
 
   return syncNow
+}
+
+export const LIVE_POLL_MS = 12_000
+
+interface Page { hidden: boolean; addEventListener(type: 'visibilitychange', f: () => void): void; removeEventListener(type: 'visibilitychange', f: () => void): void }
+
+/** Calls `tick` every `every` ms while the page is visible, and once when it becomes visible again. Returns stop. */
+export function startPoll({ every, doc, tick }: { every: number; doc: Page; tick: () => void }): () => void {
+  const t = setInterval(() => { if (!doc.hidden) tick() }, every)
+  const shown = () => { if (!doc.hidden) tick() }
+  doc.addEventListener('visibilitychange', shown)
+  return () => { clearInterval(t); doc.removeEventListener('visibilitychange', shown) }
+}
+
+/** Polls the open deck while `on` (the deck is the screen showing). `syncNow` skips while locked or unchanged. */
+export function useDeckPoll(syncNow: () => Promise<unknown>, on: boolean) {
+  useEffect(() => (on ? startPoll({ every: LIVE_POLL_MS, doc: document, tick: () => void syncNow() }) : undefined), [syncNow, on])
 }

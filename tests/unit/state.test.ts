@@ -114,3 +114,36 @@ test('a new deck stays in the workspace that is open', () => {
   const s = reducer({ ...initialState(), workspaceId: 'ws_1', role: 'editor' }, { type: 'new' })
   expect([s.workspaceId, s.role]).toEqual(['ws_1', 'editor'])
 })
+
+const sec = (title: string): Slide => ({ template: 'section', title })
+const meta = (id: string, axis: 'original' | 'form', label: string) => ({ id, axis, label, why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: axis === 'form' ? ['L5 tight'] : [] })
+const withAlts = () => {
+  const s = deckOf3()
+  const items = s.items.map((it) => (it.id === 'b' ? { ...it, errors: ['B overflows'], status: 'draft' as const, checks: [{ id: 'R1', ok: false, msg: 'x' }],
+    alts: { shown: meta('a_1', 'original', 'Cover'), others: [{ meta: meta('a_2', 'form', 'Table'), slide: sec('B table') }, { meta: meta('a_3', 'form', 'Number'), slide: sec('B number') }] } } : it))
+  return reducer(reducer(s, { type: 'items', items }), { type: 'select', index: 1 })
+}
+test('stepping through alternatives swaps the slide in place; its checks are rerun, not carried over (spec 003)', () => {
+  const s = reducer(withAlts(), { type: 'alts', id: 'b', op: { kind: 'step', dir: 1 } })
+  const b = s.items[1]
+  expect(s.items.map((i) => i.id)).toEqual(['a', 'b', 'c'])
+  expect(b.slide.title).toBe('B table')
+  expect(b.errors).toEqual([])
+  expect(b.checks).toEqual([])
+  expect(b.checksPending).toBe(true)
+  expect(b.status).toBe('ok')
+  expect(b.warnings).toEqual(['L5 tight'])
+  expect(s.current).toBe(1)
+})
+test('keep and dismiss settle the choice; a locked deck ignores them', () => {
+  const s = withAlts()
+  const kept = reducer(reducer(s, { type: 'alts', id: 'b', op: { kind: 'step', dir: 1 } }), { type: 'alts', id: 'b', op: { kind: 'keep' } })
+  expect(kept.items[1].slide.title).toBe('B table')
+  expect(kept.items[1].alts).toBeUndefined()
+  const dismissed = reducer(s, { type: 'alts', id: 'b', op: { kind: 'dismiss', altId: 'a_2' } })
+  expect(dismissed.items[1].alts?.others.map((o) => o.slide.title)).toEqual(['B number'])
+  expect(dismissed.items[1].slide.title).toBe('B') // unchanged
+  const busy = { ...s, busy: true }
+  expect(reducer(busy, { type: 'alts', id: 'b', op: { kind: 'keep' } })).toBe(busy)
+  expect(reducer({ ...s, editing: 'b' }, { type: 'alts', id: 'b', op: { kind: 'step', dir: 1 } }).items[1].slide.title).toBe('B')
+})

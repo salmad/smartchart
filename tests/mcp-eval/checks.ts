@@ -78,6 +78,18 @@ export function choiceChecks(c: Case, t: Transcript, deck: Deck | null): Check[]
   return out
 }
 
+/** V1–V2 (SC-007), for "another version of slide X": the other way went in through add_alternatives, and the slide as
+    written was never rewritten for it (no change_template, no update_slide once the alternatives were added). */
+export function alternativeChecks(c: Case, t: Transcript): Check[] {
+  if (c.group !== 'alternatives') return []
+  const calls = t.calls.map((x) => ({ ...x, tool: tool(x.name) })), first = calls.findIndex((x) => x.tool === 'add_alternatives' && !x.isError)
+  const rewrites = calls.filter((x, i) => !x.isError && (x.tool === 'change_template' || (x.tool === 'update_slide' && first >= 0 && i > first)))
+  return [
+    { id: 'V1', ok: first >= 0, msg: first >= 0 ? 'Added the other way with add_alternatives' : 'No add_alternatives call succeeded' },
+    { id: 'V2', ok: !rewrites.length, msg: rewrites.length ? `Rewrote the slide: ${rewrites.map((x) => x.tool).join(', ')}` : 'Left the slide as written' },
+  ]
+}
+
 /** R1–R3: the existing fixture's fit issues and layout lints, and validate(). */
 export function renderChecks(deck: Deck | null, measured: Measured[]): Check[] {
   if (!deck?.slides.length) return []

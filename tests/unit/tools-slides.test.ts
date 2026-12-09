@@ -63,4 +63,12 @@ describe('slide tools', () => {
     const r = (await t('suggest_template').run(ctxFor({ jev }), { deckId: 'd_1', about: 'exact prices by plan' })).result
     expect(r).toMatchObject({ template: 'table', after: 'end', decided: {} })
   })
+  it('suggest_template names the runner-up on a close call, and only then', async () => {
+    const jevOf = (probabilities: Record<string, number>) => (async (_s: string, q: Record<string, unknown>) => Object.assign(Object.fromEntries(Object.keys(q).map((id) =>
+      [id, id === 'template' ? { choice: 'table', p: 0.5, probabilities } : { choice: 'icon', p: 0.4, probabilities: {} }])), { _ms: 0 })) as never
+    const close = (await t('suggest_template').run(ctxFor({ jev: jevOf({ table: 0.5, chart: 0.4, cards: 0.1 }) }), { deckId: 'd_1', about: 'prices by plan' })).result
+    expect(close).toMatchObject({ template: 'table', close: { template: 'chart', p: 0.4 } })
+    const clear = (await t('suggest_template').run(ctxFor({ jev: jevOf({ table: 0.8, chart: 0.2 }) }), { deckId: 'd_1', about: 'prices by plan' })).result
+    expect(clear).not.toHaveProperty('close')
+  })
 })

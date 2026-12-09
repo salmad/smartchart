@@ -4,7 +4,8 @@ import type { ImageKind } from "../slides/images.js";
 import type { Check } from "../agent/checks.js";
 import type { JevFn } from "../agent/llm.js";
 import type { DeckComment } from "../comments.js";
-import type { Version } from "../versions.js";
+import type { SlideBlob, Version } from "../versions.js";
+import type { Alts } from "../alternatives.js";
 import type { Doc } from "../docs/types.js";
 import type { Block } from "../docs/types.js";
 import type { DocComment, CommentOp } from "../comments.js";
@@ -18,7 +19,8 @@ export type LoadedRoadmap = { roadmap: Roadmap; issues: readonly Issue[]; role: 
 
 export type JsonSchema = { type?: string; description?: string; enum?: readonly unknown[]; properties?: Record<string, JsonSchema>;
   required?: string[]; additionalProperties?: boolean | JsonSchema; items?: JsonSchema; oneOf?: JsonSchema[]; minimum?: number; maximum?: number };
-export interface DocSlide { id: string; slide: Slide; issues: string[]; warnings: string[]; checks: Check[] }
+/** `slide` is the selected alternative; `alts` the others (src/engine/alternatives.ts). */
+export interface DocSlide { id: string; slide: Slide; issues: string[]; warnings: string[]; checks: Check[]; alts?: Alts }
 /** `workspaceId`: the deck's, when the service loaded it (a linked slide's table must be in it). */
 export interface DeckDoc { id: string; name: string; style: Style; theme: Theme; accent: string | null; slides: DocSlide[]; comments: DeckComment[]; workspaceId?: string }
 /** A doc as the tools read and write it: its id, its name (its title as plain text) and the doc. */
@@ -46,13 +48,11 @@ export interface AccountPort {
   movePage(page: PageRefOut, to: { parent: PageRefOut | null; before?: PageRefOut; after?: PageRefOut }): Promise<"ok" | string>;
   /** The deck's versions, newest first, and the slides their trees name. */
   versions(deckId: string): Promise<Version[]>;
-  blobs(deckId: string, hashes: string[]): Promise<{ hash: string; slide: Slide }[]>;
+  blobs(deckId: string, hashes: string[]): Promise<{ hash: string; slide: SlideBlob }[]>;
   docVersions(docId: string): Promise<{ n: number; rev: number; by: string; label: string | null; at: number; tree: DocTree }[]>;
   docBlobs(docId: string, hashes: string[]): Promise<{ hash: string; block: Block }[]>;
   docComments(docId: string): Promise<DocComment[]>;
   docComment(docId: string, op: CommentOp, by: string, now: number): Promise<DocComment[] | string>;
-  docProposals(docId: string): Promise<import("../docs/proposals.js").DocProposal[]>;
-  docProposal(docId: string, op: import("../docs/proposals.js").ProposalOp, by: string, now: number): Promise<import("../docs/proposals.js").DocProposal[] | string>;
   /** add_image: fetch or decode, prepare for its kind, store; refusals are ToolErrors that say what to pass instead. */
   addImage(input: { url?: string; data?: string; domain?: string; kind: ImageKind }): Promise<{ src: string; width: number; height: number; kind: ImageKind; from?: string }>;
   listRoadmaps(limit: number, cursor: number, workspaceId?: string): Promise<{ workspaceId: string; roadmaps: { roadmapId: string; name: string; prefix: string; updated: number; parent: PageRefOut | null }[]; next?: number }>;

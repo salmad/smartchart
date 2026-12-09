@@ -990,5 +990,64 @@
     "must": true
    }
   ]
+ },
+ {
+  "id": "v01",
+  "group": "alternatives",
+  "style": "consulting",
+  "prompt": "Make a slide on our revenue by year: 2021 £12m, 2022 £18m, 2023 £27m, 2024 £41m. The point: it more than tripled in three years. Then give me another version of that slide, a different way to show it, so I can flip between them.",
+  "gold": "chart",
+  "acceptable": [
+   "number",
+   "table"
+  ],
+  "ask": false,
+  "files": [],
+  "facts": {
+   "numbers": [
+    "£12m",
+    "£18m",
+    "£27m",
+    "£41m"
+   ],
+   "names": []
+  },
+  "questions": [
+   {
+    "q": "Does the slide keep every yearly figure exactly as given?",
+    "must": true
+   },
+   {
+    "q": "Does the title make the tripling the so-what?",
+    "must": false
+   }
+  ]
+ },
+ {
+  "id": "v02",
+  "group": "alternatives",
+  "style": "pitch",
+  "prompt": "One slide on why customers pick us: onboarding in 10 minutes, no annual fee, and 1% cashback on every purchase. Once it's done, add another version of slide 1 that shows the same three reasons another way.",
+  "gold": "cards",
+  "acceptable": [
+   "steps",
+   "summary",
+   "table"
+  ],
+  "ask": false,
+  "files": [],
+  "facts": {
+   "numbers": [
+    "10",
+    "1%"
+   ],
+   "names": []
+  },
+  "questions": [
+   {
+    "q": "Are all three reasons on the slide with their figures as given?",
+    "must": true
+   }
+  ]
  }
 ]

@@ -104,10 +104,11 @@ export function mountSlide(frame: HTMLElement, s: Slide, ctx: SlideContext, deck
   // The fitters measure in slide pixels: the slide's drawn width over its 1920.
   const k = slide.getBoundingClientRect().width / 1920;
   fitValues(slide);
-  sizeTable(slide, k); stackIcons(slide, k); growTable(slide); drawTargets(slide, k);
+  sizeTable(slide, k); stackIcons(slide, k);
   // A chart slide has one host; a pair has two, each its own chart with its own colours.
   drawCharts(slide, s, deck.theme, deck.accent, colours);
-  drawIcons(slide); growCards(slide); fitPictures(slide, k); alignHalves(slide, k);
+  // Tables and cards grow once their icons are drawn (part of their natural height); a target line spans the grown rows.
+  drawIcons(slide); growTable(slide); drawTargets(slide, k); growCards(slide); fitPictures(slide, k); alignHalves(slide, k);
   return slide;
 }
 
@@ -128,7 +129,15 @@ function growTable(slide: HTMLElement) {
   const after = [...(body.parentElement?.children ?? [])].filter((el) => el.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_PRECEDING && !el.matches(".spacer, .takeaway, .rail"));
   const trail = after.length ? Math.max(...after.map((el) => el.getBoundingClientRect().bottom)) / k - (body.getBoundingClientRect().bottom / k) : 0;
   const area = (tk ? top(tk) - 40 : bottom) - top(body) - label - trail, natural = body.getBoundingClientRect().height / k;
-  if (natural < area) body.style.height = `${Math.min(area, natural * 1.5)}px`;
+  if (natural >= area) return;
+  const rows = body.matches("table") ? [...body.querySelectorAll<HTMLElement>(":scope > tbody > tr:not(.group)")] : [];
+  const before = rows.map((tr) => tr.getBoundingClientRect().height / k);
+  body.style.height = `${Math.min(area, natural * 1.5)}px`;
+  // A table shares the room equally among its body rows: left to the browser, it goes in proportion to each row's
+  // height, so a row with a note would grow twice as much as its neighbours. The room is the height the table got, which
+  // the slide's column may have shrunk.
+  const each = rows.length ? (body.getBoundingClientRect().height / k - natural) / rows.length : 0;
+  if (each > 0) rows.forEach((tr, i) => { tr.style.height = `${before[i] + each}px`; });
 }
 
 /* L5 for cards: icon, logo and value cards grow towards the bottom of the body (or the takeaway), up to 1.5× their natural

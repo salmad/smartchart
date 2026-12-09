@@ -1,8 +1,8 @@
-/* The grip in the left margin of the block under the pointer (or with the cursor): a press opens Move up, Move down and
-   Delete; a drag moves the block, with a line where it will land. Pointer events on the grip itself (captured), never
+/* The grip in the left margin of the block under the pointer (or with the cursor): a press opens Alternatives, Move up,
+   Move down and Delete; a drag moves the block, with a line where it will land. Pointer events on the grip itself (captured), never
    HTML5 drag, which would drag text out of the page. A section's heading is a block like the others: it moves alone. */
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, GripVertical, Layers, Trash2 } from 'lucide-react'
 import { dropIndex, type Box } from '@/app/edit/drag'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/app/components/ui/dropdown-menu'
 import type { Theme } from '@/engine/types'
@@ -11,6 +11,7 @@ import { moveBlockBy, moveBlockTo, removeBlockAt } from './editor/behaviour'
 import { entries } from './editor/structure'
 import { surface, tint, tintOnFocus, tintOnHover } from './chrome'
 import type { DocEdit } from './useDocEdit'
+import type { DocAlternatives } from './useDocAlternatives'
 
 interface Props {
   edit: DocEdit
@@ -19,12 +20,14 @@ interface Props {
   frame: HTMLElement
   /** The page's theme: the menu opens in a portal, outside the page. */
   theme: Theme
+  /** Alternatives for the block (spec 003); absent where Occam cannot make them. */
+  alternatives?: DocAlternatives
 }
 interface At { index: number; x: number; y: number }
 
 const rect = (el: Element): Box => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }
 
-export function BlockHandle({ edit, page, frame, theme }: Props) {
+export function BlockHandle({ edit, page, frame, theme, alternatives }: Props) {
   const { editor } = edit
   const [at, setAt] = useState<At | null>(null), [open, setOpenState] = useState(false), [line, setLine] = useState<{ x: number; y: number; w: number } | null>(null)
   const menuOpen = useRef(false), held = useRef<number | null>(null)
@@ -105,7 +108,12 @@ export function BlockHandle({ edit, page, frame, theme }: Props) {
             <GripVertical className="size-4" strokeWidth={1.75} />
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="bottom" sideOffset={4} onCloseAutoFocus={(e) => e.preventDefault()} data-edit-chrome className={cn(`theme-${theme} min-w-[188px] rounded-[10px] border-0 p-1`, surface)}>
+        <DropdownMenuContent align="start" side="bottom" sideOffset={4} onCloseAutoFocus={(e) => { e.preventDefault(); editor.view.focus() }} data-edit-chrome className={cn(`theme-${theme} min-w-[188px] rounded-[10px] border-0 p-1`, surface)}>
+          {alternatives && open && alternatives.can(here.index) && <>
+            <DropdownMenuItem className={tintOnFocus} disabled={!!alternatives.blocked} title={alternatives.blocked ?? 'Occam makes alternatives to this block; you step through them and keep one'}
+              onSelect={() => alternatives.run(here.index)}><Layers className="size-4" /> Alternatives</DropdownMenuItem>
+            <DropdownMenuSeparator className="bg-[var(--line)]" />
+          </>}
           <DropdownMenuItem className={tintOnFocus} disabled={here.index <= 0} onSelect={() => run(() => moveBlockBy(editor, edit.originals, here.index, -1))}><ArrowUp className="size-4" /> Move up<span className="ml-auto pl-4 font-mono text-[11px] text-[var(--muted)]">⌥⇧↑</span></DropdownMenuItem>
           <DropdownMenuItem className={tintOnFocus} disabled={here.index >= total - 1} onSelect={() => run(() => moveBlockBy(editor, edit.originals, here.index, 1))}><ArrowDown className="size-4" /> Move down<span className="ml-auto pl-4 font-mono text-[11px] text-[var(--muted)]">⌥⇧↓</span></DropdownMenuItem>
           <DropdownMenuSeparator className="bg-[var(--line)]" />

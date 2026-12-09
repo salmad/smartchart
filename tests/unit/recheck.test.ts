@@ -1,6 +1,6 @@
 import { test, expect } from 'vitest'
 import { recheckRules } from '@/app/turn'
-import { recheckInIdle } from '@/app/recheck'
+import { recheckInIdle, recheckShown } from '@/app/recheck'
 import { initialState, reducer as reduce, type Action, type AppState } from '@/app/state'
 import type { Item } from '@/app/store'
 
@@ -60,4 +60,15 @@ test('a slide edited or removed meanwhile is not overwritten, and a busy deck wa
   qb.run()
   expect(mb.seen).toEqual([])
   expect(qb.queue).toHaveLength(0)
+})
+
+test('an alternative just shown is measured and checked as the slide it now is (spec 003)', () => {
+  const app = store([item('a', 'A'), { ...item('b', 'B'), checksPending: true, warnings: ['kept'] }], 1)
+  const m = { ...measurer(), measure: (_s: unknown, _d: unknown, i: number) => (i === 1 ? ['B overflows by 12px'] : []), warnings: ['L5 tight'] }
+  recheckShown('b', { app, measurer: () => m as never })
+  const b = app.getState().items[1]
+  expect(b).toMatchObject({ errors: ['B overflows by 12px'], status: 'draft', checksPending: false })
+  expect(b.warnings).toEqual(['L5 tight'])
+  expect(b.checks.length).toBeGreaterThanOrEqual(0)
+  expect(app.getState().items[0]).toEqual(item('a', 'A'))
 })

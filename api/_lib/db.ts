@@ -1,12 +1,10 @@
 // Postgres on Neon over HTTP (one query per request suits serverless functions). Decks are one JSON
 // document each, so the deck shape can change without a migration; owner, name and time are columns.
 import { neon } from '@neondatabase/serverless'
-import { type Tree, type Version, type VersionHead, type VersionMeta } from '../../src/engine/versions.js'
-import type { Slide } from '../../src/engine/types.js'
+import { type SlideBlob, type Tree, type Version, type VersionHead, type VersionMeta } from '../../src/engine/versions.js'
 import type { Block } from '../../src/engine/docs/types.js'
 import type { DocTree } from '../../src/engine/docs/versions.js'
 import type { CommentOp, DocComment } from '../../src/engine/comments.js'
-import type { DocProposal, ProposalOp } from '../../src/engine/docs/proposals.js'
 import type { QuietOp } from '../../src/engine/docs/checks.js'
 import type { PageRef, PageSummary, Slot } from '../../src/engine/pages/tree.js'
 import type { Issue, IssueComment, IssueEvent, LoadedRoadmap, Changes, IssueDetail } from '../../src/engine/roadmaps/types.js'
@@ -131,10 +129,10 @@ export interface Db {
   /* Versions (src/engine/versions.ts): trees per save, slide blobs stored once per hash. */
   versionHead(userId: string, id: string): Promise<VersionHead | null>
   /** Stores the blobs, then adds a version (or replaces version `replace`) and keeps the newest KEEP. */
-  writeVersion(userId: string, id: string, v: { replace: number | null; rev: number; meta: VersionMeta; tree: Tree; key: string; blobs: Map<string, Slide>; at: number }): Promise<void>
+  writeVersion(userId: string, id: string, v: { replace: number | null; rev: number; meta: VersionMeta; tree: Tree; key: string; blobs: Map<string, SlideBlob>; at: number }): Promise<void>
   /** Newest first. */
   listVersions(userId: string, id: string): Promise<Version[]>
-  blobs(userId: string, id: string, hashes: string[]): Promise<{ hash: string; slide: Slide }[]>
+  blobs(userId: string, id: string, hashes: string[]): Promise<{ hash: string; slide: SlideBlob }[]>
   /* Docs mirror decks. */
   listDocs(userId: string, workspaceId: string): Promise<DocSummary[]>
   getDoc(userId: string, id: string): Promise<DocRow | null>
@@ -174,8 +172,6 @@ export interface Db {
       author. `ctx` is who is asking, when, and the id a new comment takes. Answers the doc's comments, 'foreign' when the
       user may not read the doc, or a sentence saying why not. */
   docComment(userId: string, id: string, op: CommentOp, ctx: { id: string; by: string; now: number }): Promise<DocComment[] | 'foreign' | string>
-  docProposals(userId: string, id: string): Promise<DocProposal[] | null>
-  docProposal(userId: string, id: string, op: ProposalOp, ctx: { id: string }): Promise<DocProposal[] | 'foreign' | string>
   /** The checks a writer dismissed on this doc (checkKey), for everyone who reads it. Null when the user may not read the doc. */
   docQuiet(userId: string, id: string): Promise<string[] | null>
   /** Dismiss a check or bring it back (editors). The doc's dismissed checks after, 'foreign', or why not as a sentence. */

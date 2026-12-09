@@ -2,6 +2,7 @@
    named in the doc's words, and belongs to the section it sits in, so the comments panel can group by section. */
 import { plainOf } from '@/engine/slides/markup'
 import type { Doc } from '@/engine/docs/types'
+import { flatBlocks } from '@/engine/docs/nest'
 
 export const WHOLE_DOC = 'doc'
 export interface Anchor { id: string; label: string; section: string }
@@ -10,7 +11,7 @@ export interface Anchor { id: string; label: string; section: string }
 export function anchorsOf(doc: Doc): Anchor[] {
   const out: Anchor[] = [{ id: WHOLE_DOC, label: 'Whole doc', section: WHOLE_DOC }]
   let section = WHOLE_DOC
-  for (const b of doc.blocks) {
+  for (const b of flatBlocks(doc.blocks)) {
     if (b.type === 'heading') {
       if (b.level === 2) section = b.id
       out.push({ id: b.id, label: plainOf(b.text), section })

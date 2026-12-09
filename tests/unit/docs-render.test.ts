@@ -125,3 +125,24 @@ test('doc paragraphs draw pills; headings do not', () => {
   const h = docHTML({ title: 'T', blocks: [{ type: 'paragraph', text: 'Read https://x.com/r now.' }, { type: 'heading', level: 3, id: 'h', text: 'At https://x.com/h' }] })
   expect(h.match(/class="pill"/g)).toHaveLength(1)
 })
+
+const meta = (id: string, label: string) => ({ id, axis: 'form' as const, label, why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] })
+const grouped: Doc = { title: 'T', blocks: [
+  { type: 'paragraph', text: 'Before' },
+  { type: 'alternatives', id: 'alt_x', shown: meta('a_2', 'Table'), blocks: [{ type: 'paragraph', text: 'Shown words' }, chart],
+    others: [{ meta: meta('a_1', 'Paragraph'), markdown: 'Hidden other way' }] },
+] }
+
+test('a group of alternatives draws only its shown blocks, and nothing for its markers', () => {
+  const html = docHTML(grouped)
+  expect(html).toContain('Shown words')
+  expect(html).toContain('data-block="rev"')
+  expect(html).not.toContain('Hidden other way')
+  expect(html).not.toMatch(/occam:|alt_x|a_1|a_2/)
+})
+
+test('a text block inside a group carries its block id, as one outside does', () => {
+  const html = docHTML(grouped), flat = docHTML({ title: 'T', blocks: [{ type: 'paragraph', text: 'Before' }, { type: 'paragraph', text: 'Shown words' }, chart] })
+  const ids = (h: string) => [...h.matchAll(/<p data-block="([^"]+)"/g)].map((m) => m[1])
+  expect(ids(html)).toEqual(ids(flat))
+})

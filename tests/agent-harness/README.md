@@ -36,10 +36,14 @@ npx vite-node tests/agent-harness/tables-mcp.ts [--steps=60]   # from the repo r
 
 First run (2026-12-08, Haiku 5.5): 13 of 13 checks, 17 calls, 1 refused (`deckId` and `docId` both given), 28 s. Rerun after the wording fixes: 13 of 13, 0 refused. Findings in `docs/temp/tables-pivots-mcp.md`.
 
-## Doc suggestions (`proposeDoc`)
+
+## Other ways (spec 003, T067)
+
+`alternatives.mjs` loads each content starter alone in the app (dev account), asks for other ways, and scores SC-003 (share of generated ways added; form ways in another template) and lists SC-008 candidates (figures, links or capitalised words not on the original) to read by hand. It needs the models ungated, so it runs against `dev-noquota` (port 5198, no database).
 
 ```bash
-npx vite-node tests/agent-harness/doc-suggestions.ts   # needs OPENROUTER_API_KEY in .env
+npm run dev -- --port 5198 --strictPort --mode noquota   # or the dev-noquota entry in .claude/launch.json
+cd tests/agent-harness && node alternatives.mjs [--workers=3] [--only=<starter id>,...] [--url=http://localhost:5198/]
 ```
 
-Runs `proposeDoc` on `wall-of-text.md` and `reels.md`; writes `docs/temp/doc-suggestions-run.md`.
+First run (2026-12-09, Haiku 5.5): 66 of 84 ways added (79%), form ways 37/37 in another template, 2 invented figures. After the figures check and the shortening fix: 43 of 54 on 20 slides (credits ran out). Details in `docs/temp/alternatives-T067.md`. A rerun resumes from `results-alternatives.json`: move it aside first for a fresh run.

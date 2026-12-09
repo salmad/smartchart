@@ -8,7 +8,8 @@ import type { Slide, Theme } from '../types.js'
 import { giveIds, parseBody, parseDoc } from './parse.js'
 import { serializeDoc } from './serialize.js'
 import { validateDoc } from './validate.js'
-import type { Block, Doc, FigureBody, FigureKind } from './types.js'
+import { flatBlocks } from './nest.js'
+import type { AlternativesBlock, Block, Doc, FigureBody, FigureKind } from './types.js'
 
 /** The new doc and the ids of the blocks the edit made or changed, or why not. */
 export type Edit = { doc: Doc; ids: string[] } | string
@@ -17,7 +18,8 @@ export type Edit = { doc: Doc; ids: string[] } | string
     numbered `-2`, `-3` when two blocks are equal. */
 export function identify(doc: Doc): { id: string; block: Block }[] {
   const seen = new Map<string, number>()
-  return doc.blocks.map((block) => {
+  // A group of alternatives reads as its shown blocks, in place; each is addressed like any other block.
+  return flatBlocks(doc.blocks).map((block) => {
     if (block.type === 'heading' || block.type === 'figure') return { id: block.id, block }
     const base = `t_${hash(JSON.stringify(block))}`, n = (seen.get(base) ?? 0) + 1
     seen.set(base, n)
@@ -25,6 +27,7 @@ export function identify(doc: Doc): { id: string; block: Block }[] {
   })
 }
 
+const WHOLE = (id: string) => `${id} is a group of alternatives. Edit the blocks it shows by their own ids (get_doc lists them).`
 const GONE = (id: string) => `No block ${id} in this doc. Read the doc again (get_doc): a text block's id changes when its words do.`
 
 /** The blocks a Markdown fragment is, or why it is not text (an occam: fence). New headings get their ids; a pipe table
@@ -38,13 +41,40 @@ export function parseText(markdown: string): Block[] | string {
   return doc.blocks.map((b) => (b.type === 'figure' ? { ...b, id: '' } : b))
 }
 
-const indexOf = (doc: Doc, id: string) => identify(doc).findIndex((x) => x.id === id)
-const slot = (doc: Doc, after: string): number | string => {
-  if (after === 'start') return 0
-  if (after === 'end') return doc.blocks.length
-  const i = indexOf(doc, after)
-  return i < 0 ? GONE(after) : i + 1
+/** Where a block is: `group` is the top-level index of the group that holds it (null outside one), `index` its place
+    in that list, `flat` its place in identify's order. A group's own id addresses the whole group, at the top level. */
+type Place = { group: number | null; index: number; flat: number; whole?: true }
+function locate(doc: Doc, id: string): Place | null {
+  const ids = identify(doc).map((x) => x.id)
+  let flat = 0
+  for (const [top, b] of doc.blocks.entries()) {
+    if (b.type !== 'alternatives') { if (ids[flat] === id) return { group: null, index: top, flat }; flat++; continue }
+    if (b.id === id) return { group: null, index: top, flat, whole: true }
+    const k = ids.slice(flat, flat + b.blocks.length).indexOf(id)
+    if (k >= 0) return { group: top, index: k, flat: flat + k }
+    flat += b.blocks.length
+  }
+  return null
 }
+/** Where a new block goes after `after`: after a block inside a group is inside that group; after a group's id is
+    after the whole group. */
+function slot(doc: Doc, after: string): Place | string {
+  if (after === 'start') return { group: null, index: 0, flat: 0 }
+  if (after === 'end') return { group: null, index: doc.blocks.length, flat: identify(doc).length }
+  const p = locate(doc, after)
+  if (!p) return GONE(after)
+  const span = p.whole ? (doc.blocks[p.index] as AlternativesBlock).blocks.length : 1
+  return { group: p.group, index: p.index + 1, flat: p.flat + span }
+}
+/** The doc with the list at `group` (the top level when null) changed by `fn`. A group left with no blocks goes,
+    with its alternatives, as the editor drops an emptied one. */
+function within(doc: Doc, group: number | null, fn: (blocks: Block[]) => Block[]): Doc {
+  if (group === null) return { ...doc, blocks: giveIds(fn(doc.blocks)) }
+  const g = doc.blocks[group] as AlternativesBlock, inner = fn(g.blocks)
+  const blocks = [...doc.blocks.slice(0, group), ...(inner.length ? [{ ...g, blocks: inner }] : []), ...doc.blocks.slice(group + 1)]
+  return { ...doc, blocks: giveIds(blocks) }
+}
+const splice = (at: number, remove: number, put: Block[]) => (blocks: Block[]) => [...blocks.slice(0, at), ...put, ...blocks.slice(at + remove)]
 
 export const ROUND_TRIP = 'That text would not survive being saved as written; rewrite it.'
 const TYPE_ERR = 'A figure now holds a value of the wrong type for its fields. Check each value against get_template.'
@@ -142,52 +172,59 @@ function accept(before: Doc, next: Doc, ids: (d: Doc) => string[]): Edit {
 const idsAt = (from: number, n: number) => (d: Doc) => identify(d).slice(from, from + n).map((x) => x.id)
 
 export function writeText(doc: Doc, blockId: string, markdown: string): Edit {
-  const i = indexOf(doc, blockId)
-  if (i < 0) return GONE(blockId)
-  if (doc.blocks[i].type === 'figure') return `${blockId} is a figure. Change it with update_block.`
+  const p = locate(doc, blockId)
+  if (!p) return GONE(blockId)
+  if (p.whole) return WHOLE(blockId)
+  if (identify(doc)[p.flat].block.type === 'figure') return `${blockId} is a figure. Change it with update_block.`
   const blocks = parseText(markdown)
   if (typeof blocks === 'string') return blocks
-  return accept(doc, { ...doc, blocks: giveIds([...doc.blocks.slice(0, i), ...blocks, ...doc.blocks.slice(i + 1)]) }, idsAt(i, blocks.length))
+  return accept(doc, within(doc, p.group, splice(p.index, 1, blocks)), idsAt(p.flat, blocks.length))
 }
 
 export function createText(doc: Doc, after: string, markdown: string): Edit {
   const at = slot(doc, after), blocks = parseText(markdown)
   if (typeof at === 'string') return at
   if (typeof blocks === 'string') return blocks
-  return accept(doc, { ...doc, blocks: giveIds([...doc.blocks.slice(0, at), ...blocks, ...doc.blocks.slice(at)]) }, idsAt(at, blocks.length))
+  return accept(doc, within(doc, at.group, splice(at.index, 0, blocks)), idsAt(at.flat, blocks.length))
 }
 
 export function createFigure(doc: Doc, after: string, kind: FigureKind, body: FigureBody, id?: string): Edit {
   const at = slot(doc, after)
   if (typeof at === 'string') return at
   const block: Block = { type: 'figure', kind, id: id ?? '', body }
-  return accept(doc, { ...doc, blocks: giveIds([...doc.blocks.slice(0, at), block, ...doc.blocks.slice(at)]) }, idsAt(at, 1))
+  return accept(doc, within(doc, at.group, splice(at.index, 0, [block])), idsAt(at.flat, 1))
 }
 
 export function updateFigure(doc: Doc, blockId: string, set: Record<string, unknown>): Edit {
-  const i = indexOf(doc, blockId), b = doc.blocks[i]
-  if (i < 0) return GONE(blockId)
+  const at = locate(doc, blockId)
+  if (!at) return GONE(blockId)
+  if (at.whole) return WHOLE(blockId)
+  const b = identify(doc)[at.flat].block
   if (b.type !== 'figure') return `${blockId} is text. Change it with write_doc_text.`
   const p = applyPatch(b.body as Slide, set)
   if (p.errors) return p.errors.join(' | ')
-  const blocks = doc.blocks.map((x, j) => (j === i ? { ...b, body: p.slide as FigureBody } : x))
-  return accept(doc, { ...doc, blocks }, () => [blockId])
+  return accept(doc, within(doc, at.group, splice(at.index, 1, [{ ...b, body: p.slide as FigureBody }])), () => [blockId])
 }
 
 export function moveBlock(doc: Doc, blockId: string, after: string): Edit {
-  const i = indexOf(doc, blockId)
-  if (i < 0) return GONE(blockId)
+  const p = locate(doc, blockId)
+  if (!p) return GONE(blockId)
   if (after === blockId) return 'after: a block cannot go after itself.'
-  const rest = { ...doc, blocks: doc.blocks.filter((_, j) => j !== i) }, at = after === 'start' ? 0 : after === 'end' ? rest.blocks.length : indexOf(rest, after) + 1
-  if (after !== 'start' && after !== 'end' && at === 0) return GONE(after)
-  const blocks = [...rest.blocks.slice(0, at), doc.blocks[i], ...rest.blocks.slice(at)]
-  return accept(doc, { ...doc, blocks }, idsAt(at, 1))
+  const moved = p.whole ? [doc.blocks[p.index]] : [identify(doc)[p.flat].block]
+  if (p.group !== null && (doc.blocks[p.group] as AlternativesBlock).blocks.length === 1)
+    return `${blockId} is all a group of alternatives shows. Move the group with blockId ${(doc.blocks[p.group] as AlternativesBlock).id}.`
+  const rest = within(doc, p.group, splice(p.index, 1, []))
+  const at = slot(rest, after)
+  if (typeof at === 'string') return at
+  if (p.whole && at.group !== null) return 'after: a group of alternatives cannot go inside another; give a block outside a group, or the group\'s id.'
+  const span = p.whole ? (moved[0] as AlternativesBlock).blocks.length : 1
+  return accept(doc, within(rest, at.group, splice(at.index, 0, moved)), idsAt(at.flat, span))
 }
 
 export function deleteBlock(doc: Doc, blockId: string): Edit {
-  const i = indexOf(doc, blockId)
-  if (i < 0) return GONE(blockId)
-  return accept(doc, { ...doc, blocks: doc.blocks.filter((_, j) => j !== i) }, () => [])
+  const p = locate(doc, blockId)
+  if (!p) return GONE(blockId)
+  return accept(doc, within(doc, p.group, splice(p.index, 1, [])), () => [])
 }
 
 export function setLook(doc: Doc, look: { title?: string; subtitle?: string | null; theme?: Theme; accent?: string | null }): Edit {

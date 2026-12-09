@@ -65,4 +65,8 @@ describe('Undo on an agent turn', () => {
     expect(undoTarget([v(1, 't0', 2)], 't0')).toMatchObject({ before: null, later: 0 })
     expect(undoTarget(list, 'nope')).toBeNull()
   })
+  it('a turn saved twice (its slide, then a close call\'s runner-up) is undone whole', () => {
+    const twice = [v(5, 't3', 4), v(4, 't3', 4), v(3, 't2', 3), v(2, 't1', 2)]
+    expect(undoTarget(twice, 't3')).toMatchObject({ before: twice[2].tree, later: 0, label: 'ask t3' })
+  })
 })

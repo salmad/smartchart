@@ -11,6 +11,7 @@ import { insertIndex, newSlideId } from './doc.js'
 import { linkPort } from './linked-view.js'
 import { ToolError, WRITE, tool, type DeckDoc, type HandlerOut, type ToolContext } from './types.js'
 import { writeSlide } from './write.js'
+import { mapBlocks } from '../docs/nest.js'
 
 const figuresOf = (doc: Doc) => identify(doc).flatMap(({ id, block }) => (block.type === 'figure' ? [{ id, block }] : []))
 const refused = (r: Refused) => new ToolError('refused', r.msg, 'Nothing was changed.')
@@ -108,7 +109,7 @@ export const recalculateTools = [
       const port = linkPort(ctx), ws = file.workspaceId, figures = figuresOf(file.doc)
       const target = figure === undefined ? null : figures.find((f) => f.id === figure)
       if (figure !== undefined && !target) throw new ToolError('not_found', `No figure ${figure}.`, 'get_doc shows the blocks.')
-      const put = (doc: Doc, bodies: Map<FigureBlock, LinkedBody>): Doc => ({ ...doc, blocks: doc.blocks.map((b) => (b.type === 'figure' && bodies.has(b) ? { ...b, body: bodies.get(b) as FigureBody } : b)) })
+      const put = (doc: Doc, bodies: Map<FigureBlock, LinkedBody>): Doc => ({ ...doc, blocks: mapBlocks(doc.blocks, (b) => (b.type === 'figure' && bodies.has(b) ? { ...b, body: bodies.get(b) as FigureBody } : b)) })
 
       // Link: a new figure after a block, or an existing one of the same kind.
       if (from) {

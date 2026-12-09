@@ -40,3 +40,21 @@ describe('describeDocDiff', () => {
     expect(describeDocDiff(tree('a', 'b'), { ...tree('a', 'x', 'y'), title: 'U' })).toBe('Renamed · edited 1 block · added 1 block')
   })
 })
+
+describe('alternatives in history', () => {
+  const meta = (id: string, label: string) => ({ id, axis: 'form' as const, label, why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] })
+  const doc: Doc = { title: 'T', blocks: [
+    { type: 'alternatives', id: 'alt_x', shown: meta('a_2', 'Table'), blocks: [{ type: 'paragraph', text: 'Shown' }],
+      others: [{ meta: meta('a_1', 'Paragraph'), markdown: 'Other' }] },
+  ] }
+  it('restoring a version gives back the group with its others', () => {
+    const { tree, blobs } = docTree(doc)
+    expect(docFrom(tree, blobs)).toEqual(doc)
+  })
+  it('another set of others is another version', () => {
+    const g = doc.blocks[0]
+    if (g.type !== 'alternatives') throw new Error('no group')
+    const changed: Doc = { ...doc, blocks: [{ ...g, others: [{ ...g.others[0], markdown: 'Changed' }] }] }
+    expect(docTree(changed).tree.blocks).not.toEqual(docTree(doc).tree.blocks)
+  })
+})

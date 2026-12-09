@@ -1,8 +1,8 @@
 // The docs API: list a workspace's docs, open, save (with the revision read, 409 when it moved on) and delete.
 // Built from its dependencies so tests run it against a fake database and user. Writing in a doc's editor comes in M4.
+import { selectShown } from '../../src/engine/alternatives.js'
 import type { UserFrom } from './auth.js'
 import { MAX_COMMENT, newCommentId, type CommentOp } from '../../src/engine/comments.js'
-import type { ProposalOp } from '../../src/engine/docs/proposals.js'
 import { MAX_QUIET_KEY, type QuietOp } from '../../src/engine/docs/checks.js'
 import { parseDoc } from '../../src/engine/docs/parse.js'
 import { serializeDoc } from '../../src/engine/docs/serialize.js'
@@ -43,12 +43,6 @@ function commentOp(v: unknown): CommentOp | null {
   return null
 }
 
-/** Dismiss a stored proposal (approval is a normal save, then dismiss). */
-function proposalOp(v: unknown): ProposalOp | null {
-  const d = typeof (v && typeof v === 'object' ? (v as { dismiss?: unknown }).dismiss : null) === 'string' ? (v as { dismiss: string }).dismiss.trim() : ''
-  return d && ID.test(d) ? { dismiss: d } : null
-}
-
 /** Dismiss a check by its key, or bring it back. */
 function quietOp(v: unknown): QuietOp | null {
   const o = v && typeof v === 'object' ? v as { key?: unknown; on?: unknown } : null
@@ -76,16 +70,15 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
     }
     if (request.method === 'GET' && id && q.get('blobs') !== null) {
       const hashes = (q.get('blobs') ?? '').split(',').filter((h) => /^[a-z0-9]{1,24}$/.test(h)).slice(0, 500)
-      if (!ID.test(id) || !await db.getDocMeta(user.id, id)) return NO_DOC()
-      return Response.json(await db.docBlobs(user.id, id, hashes))
+      const m = ID.test(id) ? await db.getDocMeta(user.id, id) : null
+      if (!m) return NO_DOC()
+      const blobs = await db.docBlobs(user.id, id, hashes)
+      // A viewer reads a version's groups as they were shown, never the alternatives beside them (spec 003).
+      return Response.json(m.role === 'viewer' ? blobs.map((x) => (x.block.type === 'alternatives' ? { ...x, block: { ...x.block, others: [] } } : x)) : blobs)
     }
     if (request.method === 'GET' && id && q.get('comments') !== null) {
       const c = ID.test(id) ? await db.docComments(user.id, id) : null
       return c ? Response.json(c, { headers: NO_STORE }) : NO_DOC()
-    }
-    if (request.method === 'GET' && id && q.get('proposals') !== null) {
-      const p = ID.test(id) ? await db.docProposals(user.id, id) : null
-      return p ? Response.json(p, { headers: NO_STORE }) : NO_DOC()
     }
     if (request.method === 'GET' && id && q.get('quiet') !== null) {
       const k = ID.test(id) ? await db.docQuiet(user.id, id) : null
@@ -109,14 +102,6 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
       if (r === 'foreign') return NO_DOC()
       return typeof r === 'string' ? err(r === NO_COMMENT ? 404 : 403, r) : Response.json(r)
     }
-    if (request.method === 'PUT' && id && q.get('proposal')) {
-      if (!ID.test(id)) return NO_DOC()
-      const op = proposalOp(await request.json().catch(() => null))
-      if (!op) return err(400, 'Bad proposal.')
-      const r = await db.docProposal(user.id, id, op, { id: `p_${Date.now().toString(36)}` })
-      if (r === 'foreign') return NO_DOC()
-      return typeof r === 'string' ? err(403, r) : Response.json(r)
-    }
     if (request.method === 'PUT' && id && q.get('quiet')) {
       if (!ID.test(id)) return NO_DOC()
       const op = quietOp(await request.json().catch(() => null))
@@ -129,7 +114,10 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
     if (request.method === 'GET' && !id) return ws && ID.test(ws) ? Response.json(await db.listDocs(user.id, ws)) : err(400, 'Say which workspace.')
     if (request.method === 'GET') {
       const d = id && ID.test(id) ? await db.getDoc(user.id, id) : null
-      return d ? Response.json(d) : NO_DOC()
+      if (!d) return NO_DOC()
+      // A viewer gets each group's shown alternative only; the choice is the editors' (spec 003).
+      const viewer = d.text.includes('occam:alternatives') && (await db.getDocMeta(user.id, d.id))?.role === 'viewer'
+      return Response.json(viewer ? { ...d, text: selectShown(d.text) } : d)
     }
     if (request.method === 'DELETE') {
       if (!id || !ID.test(id)) return NO_DOC()

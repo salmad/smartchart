@@ -5,13 +5,12 @@ import { Sheet } from 'lucide-react'
 import { Button } from '@/app/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/app/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/app/components/ui/select'
-import { MENU, MIXED_HALVES, OFFERED } from '@/engine/slides/schema'
+import { MENU, OFFERED, TEMPLATE_NAME } from '@/engine/slides/schema'
 import { switchTemplate } from '@/engine/slides/edit'
 import type { Style, TemplateId } from '@/engine/types'
 import type { SlideEdit } from './useSlideEdit'
 import { SourceToggle } from '@/app/components/SourceEditor'
 
-const NAME: Record<TemplateId, string> = { chart: 'Chart', pair: MIXED_HALVES ? 'Two halves' : 'Two charts', table: 'Table', number: 'Number', quote: 'Quote', steps: 'Steps', cards: 'Cards', summary: 'Summary', image: 'Picture', team: 'Team', logos: 'Logos', agenda: 'Agenda', cover: 'Cover', section: 'Chapter divider', diagram: 'Diagram' }
 
 interface Props {
   edit: SlideEdit; deckStyle: Style; onDiscard: () => void; onSave: () => void; source: { open: boolean; onToggle: () => void }
@@ -28,7 +27,7 @@ export function EditBar({ edit, deckStyle: style, onDiscard, onSave, source, onF
       <SourceToggle open={source.open} onClick={source.onToggle} />
       <Select disabled={source.open} value={pick ?? edit.draft.template} onValueChange={(v) => setPick(v === edit.draft.template ? null : v as TemplateId)}>
         <SelectTrigger aria-label="Template" className="w-44"><SelectValue /></SelectTrigger>
-        <SelectContent>{OFFERED.map((id) => <SelectItem key={id} value={id} title={MENU[id].summary}>{NAME[id]}</SelectItem>)}</SelectContent>
+        <SelectContent>{OFFERED.map((id) => <SelectItem key={id} value={id} title={MENU[id].summary}>{TEMPLATE_NAME[id]}</SelectItem>)}</SelectContent>
       </Select>
       {preview && pick ? (
         <p className="flex min-w-0 items-center gap-2 text-[13px] text-ink-3">

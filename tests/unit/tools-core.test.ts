@@ -62,3 +62,25 @@ describe('estimate and write', () => {
     await expect(writeSlide(ctx, { template: 'chart' }, '')).rejects.toMatchObject({ code: 'bad_input' })
   })
 })
+
+describe('deck document with alternatives', () => {
+  const slide = starterSlide(STARTERS[0], 'consulting'), other = { ...slide, title: 'Another way' }
+  const alts = { shown: { id: 'a_1', axis: 'original' as const, label: 'Chart', why: 'w', by: 'You', trigger: 'asked' as const, at: 1, warnings: [] },
+    others: [{ meta: { id: 'a_2', axis: 'form' as const, label: 'Table', why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] }, slide: other }] }
+  const data = { style: 'consulting', items: [{ id: 's_a', slide, status: 'ok', errors: [], warnings: [], checks: [], alts }, { id: 's_b', slide, status: 'ok', errors: [], warnings: [], checks: [] }] }
+  it('carries alternatives through the MCP projection and back', () => {
+    const doc = docFromData('d_1', 'Deck', data)
+    expect(doc.slides[0].alts).toEqual(alts)
+    expect(doc.slides[1]).not.toHaveProperty('alts')
+    const saved = dataFromDoc(doc, data) as { items: { alts?: unknown }[] }
+    expect(saved.items[0].alts).toEqual(alts)
+    expect(saved.items[1]).not.toHaveProperty('alts')
+  })
+  it('a tool edit to the slide changes only the shown alternative', () => {
+    const doc = docFromData('d_1', 'Deck', data), { item, index } = slideAt(doc, 's_a')
+    doc.slides[index] = { ...item, slide: { ...item.slide, title: 'Edited' } }
+    const saved = dataFromDoc(doc, data) as { items: { slide: { title: string }; alts?: typeof alts }[] }
+    expect(saved.items[0].slide.title).toBe('Edited')
+    expect(saved.items[0].alts?.others[0].slide.title).toBe('Another way')
+  })
+})

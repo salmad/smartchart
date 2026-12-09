@@ -1,14 +1,15 @@
 /* Export a doc the visitor is reading: markdown from source, HTML from the mounted page, PDF via print. */
 import { esc } from '@/engine/components/text'
+import { selectShown } from '@/engine/alternatives'
 import { downloadText, fileName } from './download'
 
 const STYLES = () => [...document.querySelectorAll('link[rel="stylesheet"]')]
   .map((el) => `<link rel="stylesheet" href="${esc((el as HTMLLinkElement).href)}">`)
   .join('\n')
 
-/** The doc file as saved (front matter and occam blocks). */
+/** The doc file as saved (front matter and occam blocks), with only the shown alternative of each group of alternatives. */
 export function exportDocMarkdown(displayName: string, source: string) {
-  downloadText(`${fileName(displayName)}.md`, source, 'text/markdown;charset=utf-8')
+  downloadText(`${fileName(displayName)}.md`, selectShown(source), 'text/markdown;charset=utf-8')
 }
 
 /** A standalone HTML file: the mounted article and styles from this page (figures stay as drawn SVG). */

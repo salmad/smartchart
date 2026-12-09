@@ -9,20 +9,29 @@ import { checkWrite } from "./write.js";
 import { applyPatch } from "./patch.js";
 import type { Resolved } from "./resolve.js";
 import type { Check } from "./checks.js";
-import { leads, leadQ, P_LEAD, firstCall, isSure, preStep, type Pre, type Selection } from "./pre.js";
+import { closeCall, leads, leadQ, P_LEAD, firstCall, isSure, preStep, type Pre, type Selection } from "./pre.js";
 import { RESOLVE_COMMENT, TOOLS, agentSystem, stateBlock, workingBlock } from "./agent-prompt.js";
 import { openComments, resolveComment, type DeckComment } from "../comments.js";
 import { shorten, targets } from "./shorten.js";
 import { softChecks } from "./soft.js";
 import type { Series, Slide, Style, TemplateId, Theme } from "../types.js";
+import { add, countOf, labelFor, listOf, MAX_ALTS, type Alts, type Candidate } from "../alternatives.js";
+import { makeAlternatives } from "./alternatives.js";
 
-export interface AgentSlide { id: string; slide: Slide | null; pending?: boolean; issues: string[]; warnings: string[]; checks?: Check[] }
+/** `alts`: the slide's other alternatives (src/engine/alternatives.ts); a write changes the shown one only. */
+export interface AgentSlide { id: string; slide: Slide | null; pending?: boolean; issues: string[]; warnings: string[]; checks?: Check[]; alts?: Alts }
 /** `comments`: notes people left on slides; the agent can resolve them (resolve_comment), and the caller takes them back. */
 export interface AgentDeck { style: Style; theme: Theme; slides: AgentSlide[]; comments?: DeckComment[] }
 /** Renders and measures a slide: layout issues, with the title's line count and the L5 warnings set on it. */
 export type MeasureFn = ((slide: Slide, index: number) => string[]) & { lines: number; warnings?: string[] };
 export interface TraceStep { step: string; detail: string; model: string; ms?: number; tokensIn?: number; tokensOut?: number }
-export interface TurnResult { reply: string; pre: Pre; written: string[]; modelCalls: number; toolCalls: number; modelMs: number }
+export interface TurnResult { reply: string; pre: Pre; written: string[]; modelCalls: number; toolCalls: number; modelMs: number; closeCall?: CloseCall }
+/** A close call on the turn's one new slide (spec 003, US4): the caller runs `run` after the reply and adds what it
+    returns beside the slide, as `trigger: "close_call"`, if the slide is still as written. */
+export interface CloseCall { slideId: string; template: TemplateId; p: number; run: () => Promise<Candidate[]> }
+/** The reply when Alternatives finds nothing that passes (spec 003); the app shows it as a toast too. */
+export const NO_ALTERNATIVE = "No alternative fits this slide.";
+
 export interface TurnArgs {
   text: string; deck: AgentDeck; history: ChatMessage[]; working: Set<string>; selection: Selection
   measure: MeasureFn; log: (s: TraceStep) => void; onChange?: (d: AgentDeck, focusId?: string) => void
@@ -33,6 +42,8 @@ export interface TurnArgs {
   ask?: string; brief?: string
   /** Slides the user saved by hand since the last turn; the deck state names them. */
   edited?: string[]
+  /** What the turn is, when the maker said it with a button rather than in words (Alternatives on the toolbar). */
+  intent?: "alternatives"
 }
 
 /* Tool arguments come from the model's JSON; each tool reads the fields it needs. */
@@ -71,7 +82,7 @@ export const touches = (issue: string, paths: string[]) => { const r = String(is
  * history are mutated in place; `working` (a Set of slide ids) is owned by the caller and kept across turns.
  * measure(slide, index) → layout issues, with `.lines` (title lines) and `.warnings` (L5) set on it.
  */
-export async function runTurn({ text, deck, history, working, selection, edited = [], measure, log, onChange, models = {}, ask = text, brief = text }: TurnArgs): Promise<TurnResult> {
+export async function runTurn({ text, deck, history, working, selection, edited = [], measure, log, onChange, models = {}, ask = text, brief = text, intent }: TurnArgs): Promise<TurnResult> {
   const agentStep = models.agentStep || glmStep, jev = models.jev || jevCall;
   const style = deck.style, reserved = new Map<string, TemplateId>(), written = new Set<string>(), read = new Set<string>();
   const trail = { modelCalls: 0, toolCalls: 0, modelMs: 0 };
@@ -82,6 +93,8 @@ export async function runTurn({ text, deck, history, working, selection, edited 
   // Template changes need the user: allowed when this turn's message asks for one (PRE, sure), or when the last
   // turn asked about this slide and the user answered. Otherwise create_slide refuses and the agent asks.
   let turnPre: Pre | null = null;
+  // New slides this turn, with the runner-up when their classified template was a close call.
+  const made = new Map<string, { template: TemplateId; p: number } | null>();
   const confirmable = askedLastTurn(history);
 
   async function classify(about: string): Promise<{ template: TemplateId; probabilities: Record<string, number>; lead: string | null }> {
@@ -92,6 +105,9 @@ export async function runTurn({ text, deck, history, working, selection, edited 
     // Jev answers with one of the options, which are the template ids.
     return { template: r.template.choice as TemplateId, probabilities: r.template.probabilities, lead: r.lead.p >= P_LEAD ? r.lead.choice : null };
   }
+
+  /** Measures a slide in `item`'s place, for the alternatives' checks. */
+  const measuredAt = (item: AgentSlide) => (sl: Slide) => { const issues = measure(sl, deck.slides.indexOf(item)); return { issues, lines: measure.lines, warnings: measure.warnings || [] }; };
 
   async function write(item: AgentSlide, input: unknown, round = 0): Promise<WriteResult> {
     const w = await checkWrite(input, { style, jev, brief, strict: true,
@@ -116,6 +132,26 @@ export async function runTurn({ text, deck, history, working, selection, edited 
     return { ...next, shortened: [...Object.keys(cut.set), ...(next.shortened || [])] };
   }
 
+  /** Alternatives for one slide: generated, checked and added beside it; the reply is one sentence. */
+  async function alternativesFor(item: AgentSlide & { slide: Slide }): Promise<string> {
+    const n = visible().indexOf(item) + 1;
+    if (countOf(item) >= MAX_ALTS) return `Slide ${n} already has ${MAX_ALTS} alternatives; dismiss one to make room.`;
+    const t0 = performance.now(), titles = visible().map((s, i) => `${i + 1}. [${s.slide.template}] ${headline(s.slide)}`).join("\n");
+    const have = [item.slide, ...(item.alts?.others.map((o) => o.slide) ?? [])];
+    const depths = [item.alts?.shown, ...(item.alts?.others.map((o) => o.meta) ?? [])].filter((m) => m?.axis === "depth").map((m) => (m?.label === "Spare" ? "spare" : "fuller") as "spare" | "fuller");
+    const r = await makeAlternatives({ slide: item.slide, style, have, depths, titles, jev, agentStep,
+      measure: measuredAt(item) });
+    trail.modelCalls += r.modelCalls;
+    log({ step: "Alternatives", model: "GLM Flash", ms: Math.round(performance.now() - t0), detail: `${r.candidates.length} added · odds ${Object.entries(r.probabilities ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, p]) => `${t} ${p.toFixed(2)}`).join(", ")}${r.dropped.length ? ` · ${r.dropped.length} dropped: ${r.dropped.map((d) => d.why).join("; ")}` : ""}` });
+    const out = add(item, r.candidates, { by: "Occam", trigger: "asked", at: Date.now() });
+    if (!out.added.length) return NO_ALTERNATIVE;
+    item.alts = out.holder.alts;
+    written.add(item.id);
+    onChange?.(deck, item.id);
+    const names = out.added.map((m) => m.label).join(", ");
+    return `Slide ${n} now has ${countOf(item)} alternatives (${listOf(item)[0]?.label ?? labelFor("original", item.slide.template)}, ${names}): step through them with ↑ ↓ and keep the one that works.`;
+  }
+
   const tools: Record<string, (args: ToolArgs, pre?: Pre) => Promise<ToolOut>> = {
     async create_slide({ about = "", after = "end", template: asked, replace }, pre) {
       if (replace && !find(replace)) return unknown(replace);
@@ -123,6 +159,9 @@ export async function runTurn({ text, deck, history, working, selection, edited 
       // An archived template cannot be named (it is not in the tool's enum); a model that writes it anyway is refused.
       if (isTemplate(asked) && !OFFERED.includes(asked)) return { error: `template: "${asked}" is not available. Use one of: ${OFFERED.join(", ")}, or leave template out.` };
       if (isTemplate(asked)) template = asked; else ({ template, probabilities, lead } = await classify(about));
+      // Named by the maker: the model passes a template only then. Code's first call passes PRE's classification.
+      const named = isTemplate(asked) && !pre, near = named ? null : closeCall(probabilities);
+      const runnerUp = near && isTemplate(near.template) && OFFERED.includes(near.template) ? { template: near.template, p: near.p } : null;
       const current = replace ? find(replace)?.slide?.template : undefined;
       const requested = !!turnPre && turnPre.intent === "change_template" && isSure(turnPre, deck);
       if (replace && current && current !== template && !requested && !confirmable.has(replace)) {
@@ -133,6 +172,7 @@ export async function runTurn({ text, deck, history, working, selection, edited 
         slideId = newId(new Set(deck.slides.map((s) => s.id)));
         const at = after === "end" || !find(after) ? deck.slides.length : deck.slides.findIndex((s) => s.id === after) + 1;
         deck.slides.splice(at, 0, { id: slideId, slide: null, pending: true, issues: [], warnings: [] });
+        made.set(slideId, runnerUp);
       }
       reserved.set(slideId, template);
       // Building a new slide: other slides stay out of view unless read or written this turn, so their
@@ -220,8 +260,18 @@ export async function runTurn({ text, deck, history, working, selection, edited 
   working.clear();
   if (selection?.slideId && find(selection.slideId)?.slide) working.add(selection.slideId);
   history.push({ role: "user", content: `${stateBlock({ style, theme: deck.theme, slides: visible(), selection, edited, comments: deck.comments })}\n\n${text}` });
-  const pre = await preStep({ text: brief, deck, selection, jev });
+  const routed = await preStep({ text: brief, deck, selection, jev });
+  const pre: Pre = intent ? { ...routed, intent, p: 1 } : routed;
   turnPre = pre;
+  // Alternatives (spec 003): code makes the alternatives for the selected slide; the reply is one sentence.
+  const chosen = visible().find((s) => s.id === selection?.slideId);
+  if (pre.intent === "alternatives" && isSure(pre, deck) && chosen) {
+    log({ step: "Pre", model: "Jev", ms: pre.ms, detail: `${pre.intent} · p ${pre.p.toFixed(2)}` });
+    const reply = await alternativesFor(chosen);
+    history.push({ role: "assistant", content: reply });
+    compact(history);
+    return { reply, pre, written: [...written], ...trail };
+  }
   const sure = isSure(pre, deck), first = firstCall(pre, selection, brief, deck);
   log({ step: "Pre", model: "Jev", ms: pre.ms, detail: `${pre.intent} · p ${pre.p.toFixed(2)}${sure ? "" : " · agent decides"}` });
   if (first) await callTool({ id: "pre_1", name: first.name, args: first.args }, pre, true);
@@ -255,7 +305,17 @@ export async function runTurn({ text, deck, history, working, selection, edited 
   }
   deck.slides = deck.slides.filter((s) => !s.pending);
   compact(history);
-  return { reply, pre, written: [...written], ...trail };
+  return { reply, pre, written: [...written], ...trail, ...closing() };
+
+  /** At most one per turn, and only when the turn made exactly one new slide. */
+  function closing(): { closeCall?: CloseCall } {
+    const fresh = [...made].filter(([id]) => written.has(id));
+    const [id, near] = fresh.length === 1 && pre.intent !== "several_slides" ? fresh[0] : [];
+    const item = find(id), slide = item?.slide;
+    if (!id || !near || !item || !slide) return {};
+    return { closeCall: { slideId: id, ...near, run: async () => (await makeAlternatives({ slide, style, have: [slide], forms: [near.template], jev, agentStep,
+      measure: measuredAt(item) })).candidates } };
+  }
 }
 
 /** Slides whose template change the last turn refused and asked the user about: this turn may make it. */

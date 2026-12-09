@@ -9,11 +9,11 @@ const dir = path.resolve(__dirname, '../../mcp-eval')
 const cases = JSON.parse(readFileSync(path.join(dir, 'cases.json'), 'utf8')) as Case[]
 
 describe('eval cases', () => {
-  it('28 cases with unique ids, in the spec’s groups', () => {
-    expect(cases).toHaveLength(28)
+  it('30 cases with unique ids, in the spec’s groups', () => {
+    expect(cases).toHaveLength(30)
     expect(new Set(cases.map((c) => c.id)).size).toBe(cases.length)
     const count = (g: string) => cases.filter((c) => c.group === g).length
-    expect([count('criteria'), count('figures'), count('positions'), count('actions'), count('stress'), count('near-miss'), count('ask'), count('routing')]).toEqual([4, 4, 2, 2, 5, 6, 2, 3])
+    expect([count('criteria'), count('figures'), count('positions'), count('actions'), count('stress'), count('near-miss'), count('ask'), count('routing'), count('alternatives')]).toEqual([4, 4, 2, 2, 5, 6, 2, 3, 2])
   })
   // Claude Code makes a slide when asked for one (2026-10-04 pass 1: never without the word, nearly always with it).
   // Routing cases leave out "slide" and "deck" on purpose: they measure whether Claude reaches for SmartChart unasked.

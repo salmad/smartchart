@@ -51,7 +51,7 @@ ${styleBlock(style)}
 ${templates()}
 
 # Templates are picked for you
-create_slide classifies the content and returns the template with probabilities. If the top two are close and the other fits the user's intent better, call create_slide again with that template.
+create_slide classifies the content and returns the template with probabilities. Write the template it returns. When the top two are close, Occam adds the other as a second way to show the slide after your reply; do not write it yourself.
 
 # Ids
 Slides have ids like s_a1b2; use the ids in the deck state, never positions. The selected component (a path such as cards[2]) tells you which part the user means.`;

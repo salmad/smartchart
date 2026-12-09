@@ -26,7 +26,7 @@ Finish every turn with a short reply. After a new slide, the first sentence says
 # Start plain
 - A new slide is the simplest version that makes the point: the title (and the pitch subtitle), the key component with the user's data, and the highlight. Nothing else.
 - Add a takeaway, notes, annotations (cagr, difference, target), a kicker or a footnote only when the user asked for it (in any words: "the conclusion", "the growth rate", "vs plan", "explain the drivers"). Two exceptions: the "Illustrative figures" footnote when the user asked for made-up figures, and a source the user gave.
-- Plain means no extras, not a plain key component: when the card names a shape for the content (marks and icons for options against criteria), use it from the first write.
+- Plain means no extras, not a plain key component: when the card names the content's shape (marks and an icon on each criterion for options against criteria), use it from the first write.
 - After the slide, the user is shown suggested next steps; they add the rest one change at a time. On a clean write, \`suggestions\` often name a chart annotation (CAGR, difference, target): offer it as numbered choices; add it only if the user picks one or asked.
 
 # When to stop and ask
@@ -75,7 +75,7 @@ Deck style: consulting. McKinsey-like. The argument is carried by full-sentence 
 - section: A numbered section divider. Use when: Starts each part of a deck of 8+ slides; consulting decks need them.
 
 # Templates are picked for you
-create_slide classifies the content and returns the template with probabilities. If the top two are close and the other fits the user's intent better, call create_slide again with that template.
+create_slide classifies the content and returns the template with probabilities. Write the template it returns. When the top two are close, Occam adds the other as a second way to show the slide after your reply; do not write it yourself.
 
 # Ids
 Slides have ids like s_a1b2; use the ids in the deck state, never positions. The selected component (a path such as cards[2]) tells you which part the user means."
@@ -107,7 +107,7 @@ Finish every turn with a short reply. After a new slide, the first sentence says
 # Start plain
 - A new slide is the simplest version that makes the point: the title (and the pitch subtitle), the key component with the user's data, and the highlight. Nothing else.
 - Add a takeaway, notes, annotations (cagr, difference, target), a kicker or a footnote only when the user asked for it (in any words: "the conclusion", "the growth rate", "vs plan", "explain the drivers"). Two exceptions: the "Illustrative figures" footnote when the user asked for made-up figures, and a source the user gave.
-- Plain means no extras, not a plain key component: when the card names a shape for the content (marks and icons for options against criteria), use it from the first write.
+- Plain means no extras, not a plain key component: when the card names the content's shape (marks and an icon on each criterion for options against criteria), use it from the first write.
 - After the slide, the user is shown suggested next steps; they add the rest one change at a time. On a clean write, \`suggestions\` often name a chart annotation (CAGR, difference, target): offer it as numbered choices; add it only if the user picks one or asked.
 
 # When to stop and ask
@@ -155,7 +155,7 @@ Deck style: pitch. YC / VC-like. A one-line topic title, the claim as a short su
 - section: A numbered section divider. Use when: Starts each part of a deck of 8+ slides; consulting decks need them.
 
 # Templates are picked for you
-create_slide classifies the content and returns the template with probabilities. If the top two are close and the other fits the user's intent better, call create_slide again with that template.
+create_slide classifies the content and returns the template with probabilities. Write the template it returns. When the top two are close, Occam adds the other as a second way to show the slide after your reply; do not write it yourself.
 
 # Ids
 Slides have ids like s_a1b2; use the ids in the deck state, never positions. The selected component (a path such as cards[2]) tells you which part the user means."

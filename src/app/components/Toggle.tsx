@@ -3,7 +3,8 @@ import { MessageSquare } from 'lucide-react'
 import { cn } from '@/app/lib/utils'
 
 interface Props {
-  open: boolean
+  /** Pressed while its panel is open. Leave out for an action (it runs once and is never pressed). */
+  open?: boolean
   onClick: () => void
   /** The name a screen reader hears; also the tooltip unless `title` says more. */
   label: string
@@ -16,14 +17,15 @@ interface Props {
   dot?: boolean
   /** The tour's anchor. */
   tour?: string
+  disabled?: boolean
   children: ReactNode
 }
 
-/** A panel's toggle in a bar: pressed while its panel is open. */
-export function Toggle({ open, onClick, label, title, keys, count = 0, dot = false, tour, children }: Props) {
+/** A panel's toggle in a bar, pressed while its panel is open; without `open`, an icon action of the same look. */
+export function Toggle({ open, onClick, label, title, keys, count = 0, dot = false, tour, disabled, children }: Props) {
   return (
-    <button type="button" data-tour={tour} onClick={onClick} aria-label={label} aria-pressed={open} title={title ?? (keys ? `${label} (${keys})` : label)}
-      className={cn('relative flex h-8 flex-none cursor-pointer items-center justify-center gap-1.5 rounded-lg text-ink-3 outline-none transition-[color,background-color,transform] duration-150 ease-out-strong hover:bg-panel hover:text-ink focus-visible:ring-1 focus-visible:ring-ring active:scale-[.94] aria-pressed:bg-panel aria-pressed:text-ink motion-reduce:transition-none', count > 0 ? 'px-2' : 'w-8')}>
+    <button type="button" data-tour={tour} onClick={onClick} disabled={disabled} aria-label={label} aria-pressed={open} title={title ?? (keys ? `${label} (${keys})` : label)}
+      className={cn('relative flex h-8 flex-none cursor-pointer items-center justify-center gap-1.5 rounded-lg text-ink-3 outline-none transition-[color,background-color,transform] duration-150 ease-out-strong hover:bg-panel hover:text-ink focus-visible:ring-1 focus-visible:ring-ring active:scale-[.94] disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-panel aria-pressed:text-ink motion-reduce:transition-none', count > 0 ? 'px-2' : 'w-8')}>
       {children}
       {dot && <i aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-gold" />}
       {count > 0 && <span className="font-mono text-[11px] tabular-nums text-ink-2">{count}</span>}

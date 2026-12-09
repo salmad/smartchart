@@ -6,6 +6,7 @@ import { outlineTree, type OutlineSection } from './parse.js'
 import { codeFigureHTML, figureHTML } from './figure.js'
 import { checkKey, figureChecks } from './checks.js'
 import { identify } from './ops.js'
+import { flatBlocks } from './nest.js'
 import type { Block, Doc, ListBlock } from './types.js'
 
 /** A doc's theme when it names none: paper suits long reading (M3 swaps in the workspace's brand). */
@@ -46,6 +47,7 @@ export function blockHTML(b: Block, theme: Theme, at?: string): string {
     case 'code': return codeFigureHTML(b, theme)
     case 'figure': return figureHTML(b, theme, true, badgeHTML(b))
     case 'raw': return `<pre class="doc-raw">${esc(b.text)}</pre>`
+    case 'alternatives': return b.blocks.map((x) => blockHTML(x, theme)).join('')
   }
 }
 
@@ -64,7 +66,8 @@ export function docHTML(doc: Doc): string {
   const theme = doc.theme ?? DEFAULT_THEME, tree = outlineTree(doc)
   const list = tocList(tree)
   let body = '', open = false
-  for (const { id, block: b } of identify(doc)) {
+  // A group of alternatives draws its shown blocks in place, each with the id it would have outside the group.
+  for (const { id, block: b } of identify({ ...doc, blocks: flatBlocks(doc.blocks) })) {
     if (b.type === 'heading' && b.level === 2) { body += `${open ? '</div></section>' : ''}${sectionOpen(b.id, b.text)}`; open = true; continue }
     body += blockHTML(b, theme, id)
   }

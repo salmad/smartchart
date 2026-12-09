@@ -3,6 +3,7 @@
 import type { UserFrom } from './auth.js'
 import type { Db } from './db.js'
 import { refusedDeck } from './decks.js'
+import { selectShown } from '../../src/engine/alternatives.js'
 
 const ID = /^[\w-]{1,64}$/
 
@@ -29,7 +30,7 @@ export function shareHandler(deps: { userFrom: UserFrom; db: () => Db | null }) 
       const deck = await db.sharedDeck(token)
       if (deck) return Response.json({ kind: 'deck', ...publicDeck(deck.name, deck.data, deck.rev) }, { headers: { 'Cache-Control': 'no-store' } })
       const doc = await db.sharedDoc(token)
-      return doc ? Response.json({ kind: 'doc', name: doc.name, text: doc.text, rev: doc.rev }, { headers: { 'Cache-Control': 'no-store' } })
+      return doc ? Response.json({ kind: 'doc', name: doc.name, text: selectShown(doc.text), rev: doc.rev }, { headers: { 'Cache-Control': 'no-store' } })
         : Response.json({ error: 'This link was turned off, or never existed.' }, { status: 404 })
     }
 

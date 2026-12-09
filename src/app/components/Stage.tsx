@@ -37,10 +37,12 @@ interface Props {
   slideId: string | undefined
   /** While a turn runs: what is happening, in plain words, as lines that take turns. */
   phase: string[] | null
+  /** The slide holds a choice (spec 003): which alternative is shown, of how many. Editors only. */
+  alts?: { at: number; count: number } | null
 }
 
 /** The current slide at the largest size that leaves room for the checks and the strip; a click presents. */
-export function Stage({ deck, current, onPresent, onGo, pick, slideId, phase }: Props) {
+export function Stage({ deck, current, onPresent, onGo, pick, slideId, phase, alts }: Props) {
   const slide = deck.slides[current]
   const frame = useRef<HTMLDivElement>(null), mark = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<string | null>(null), [label, setLabel] = useState<string | null>(null)
@@ -83,6 +85,11 @@ export function Stage({ deck, current, onPresent, onGo, pick, slideId, phase }: 
           )}
         {slide && phase !== null && <div aria-hidden className="absolute inset-0 bg-[rgba(10,10,11,.45)] transition-opacity" />}
         {phase !== null && <Stars />}
+        {alts && alts.count > 1 && (
+          <span aria-hidden data-alt-rail className="pointer-events-none absolute right-[1.2%] top-1/2 flex -translate-y-1/2 flex-col items-center gap-1">
+            {Array.from({ length: alts.count }, (_, i) => <i key={i} className={cn('w-[3px] rounded-full bg-ink-3/70 transition-[height] duration-150', i + 1 === alts.at ? 'h-3 bg-ink-2' : 'h-[3px]')} />)}
+          </span>
+        )}
         {pick && (
           <div ref={mark} aria-hidden className={cn('pointer-events-none absolute left-[var(--x)] top-[var(--y)] h-[var(--h)] w-[var(--w)] rounded-[4px] border border-[rgb(var(--mark)/.6)] bg-[rgb(var(--mark)/.06)]', !label && 'hidden')}>
             <span className="absolute -top-5 left-0 whitespace-nowrap rounded bg-raise px-1.5 py-0.5 text-[11px] leading-none text-ink-2 shadow-[0_0_0_1px_theme(colors.line-2)]">{label}</span>

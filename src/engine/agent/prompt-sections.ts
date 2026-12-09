@@ -9,7 +9,7 @@ export const HARD_RULES = `- Use every figure the user gave, exactly as given.
 
 export const START_PLAIN = `- A new slide is the simplest version that makes the point: the title (and the pitch subtitle), the key component with the user's data, and the highlight. Nothing else.
 - Add a takeaway, notes, annotations (cagr, difference, target), a kicker or a footnote only when the user asked for it (in any words: "the conclusion", "the growth rate", "vs plan", "explain the drivers"). Two exceptions: the "Illustrative figures" footnote when the user asked for made-up figures, and a source the user gave.
-- Plain means no extras, not a plain key component: when the card names a shape for the content (marks and icons for options against criteria), use it from the first write.`;
+- Plain means no extras, not a plain key component: when the card names the content's shape (marks and an icon on each criterion for options against criteria), use it from the first write.`;
 
 export const OFFER_SUGGESTIONS = `On a clean write, \`suggestions\` often name a chart annotation (CAGR, difference, target): offer it as numbered choices; add it only if the user picks one or asked.`;
 

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { LayoutGrid, ListOrdered, Pencil, Play, RectangleHorizontal, type LucideIcon } from 'lucide-react'
+import { GalleryVerticalEnd, LayoutGrid, ListOrdered, Pencil, Play, RectangleHorizontal, type LucideIcon } from 'lucide-react'
 import type { Style } from '@/engine/types'
 import type { Account } from '@/app/auth'
 import { Button } from '@/app/components/ui/button'
@@ -12,7 +12,7 @@ import { DeckTitle } from './DeckTitle'
 import { deckDownloads } from './Downloads'
 import { Seg, SEG_TRACK } from './Seg'
 import { ShareMenu } from './ShareMenu'
-import { CommentsToggle } from './Toggle'
+import { CommentsToggle, Toggle } from './Toggle'
 
 /** How the stage shows the deck: one slide to work on, every slide to order, or the titles to read the story. */
 export type DeckView = 'slide' | 'grid' | 'story'
@@ -36,6 +36,8 @@ export interface BarProps {
   comments: { open: boolean; count: number; onToggle: () => void } | null
   /** Edit the open slide; null with no slide or while it is being edited. */
   onEdit: (() => void) | null
+  /** Alternatives to the open slide (spec 003); null where it has none (no slide, a cover, section or agenda, edit mode). */
+  onAlternatives: (() => void) | null
   /** The view switch; null when the stage shows something else (the starter picker, edit mode). */
   view: DeckView | null; onView: (v: DeckView) => void
   onPresent: () => void
@@ -80,6 +82,9 @@ export function Bar(p: BarProps) {
       </>}
       badge={!p.live && <span className="whitespace-nowrap text-[12.5px] text-ink-3 max-[900px]:hidden">Offline</span>}
       center={<div data-tour="views" className="max-[900px]:hidden">{p.view && <Seg label="View" value={p.view} onChange={p.onView} options={views} className={SEG_TRACK} />}</div>}>
+      {p.onAlternatives && <Toggle label="Alternatives" keys="A" onClick={p.onAlternatives} disabled={p.busy || !p.live}>
+        <GalleryVerticalEnd aria-hidden className="size-[17px]" strokeWidth={1.75} />
+      </Toggle>}
       {p.comments && <CommentsToggle tour="comments" keys="C" open={p.comments.open} count={p.comments.count} onClick={p.comments.onToggle} />}
       <BarDivider />
       {p.onEdit && <Button variant="outline" onClick={p.onEdit} disabled={p.busy} title="Edit this slide (E)"><Pencil aria-hidden className="!size-3.5" strokeWidth={1.75} />Edit</Button>}

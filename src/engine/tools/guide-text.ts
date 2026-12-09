@@ -25,6 +25,7 @@ const SLIDE_STEPS = `- Start: list_decks, or create_deck if the user has none. g
 - Loop: choose a template (list_templates yourself, or suggest_template) → create_slide with the whole slide → fix every issue it returns with the smallest edit → check_slide when the slide is done → check_storyline when the deck is.
 - Diagrams (how parts connect): get_template diagram first; its rules say how to draw.
 - Write "auto" where the card allows it; code decides. Never set style, layout, colours, page numbers or the footer. Change a slide's template only when the user asked.
+- "Another version of slide X": add_alternatives (another template, or fuller or spare), never change_template; the maker picks. Also when suggest_template returns \`close\`: the runner-up. choose_alternative only when asked.
 - Only when asked: fix the slide, then resolve_comment; undo with list_versions and restore_version.`;
 
 export function guideText(style: Style): string {
@@ -46,8 +47,8 @@ A doc is a title, an optional subtitle, and blocks in order: headings (\`##\` se
 - Only when asked: fix the block, then resolve_doc_comment (list_doc_comments shows them); undo with list_doc_versions and restore_doc_version.
 - Write short, argued paragraphs, one idea per section, opening with its answer; put evidence in figures.
 - A doc should read through its exhibits; a wall of text fails check_doc (D7).
-- Prefer grouped tables (group rows) to flat ones whenever rows fall into categories.
-- propose_block leaves a suggestion on a block for the user to approve in place; use it when the change replaces the user's own words.`,
+- Prefer grouped tables (group rows) when rows fall into categories.
+- Alternatives: add_alternatives { docId, blockIds } (replaces propose_block); the user picks. get_doc marks a group \`<!-- {#id} N alternatives -->\`.`,
   `# Figures
 - Give every figure a caption that says what it shows, and a source in \`source\` (or a \`footnote\`) when it shows figures. Link the source: \`[FCA report](https://…)\`.
 - A chart, table or number figure carries the user's figures exactly as given. Never invent a figure or a source; leave \`source\` out and tell the user instead.

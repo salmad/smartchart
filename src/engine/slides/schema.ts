@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 import { timelineLines } from "../components/charts/timeline-rows.js";
 import { waterfall } from "../components/charts/chart-math.js";
-import { markKinds, markOf } from "./marks.js";
+import { markKinds, markOf, verdictColumns } from "./marks.js";
 import { emphasis, stripEmphasis } from "./emphasis.js";
 import { groupLayout, roomOf } from "./groups.js";
 import { noteLines, notedRowPx, oneLineChars, ROW_PX } from "./table-space.js";
@@ -639,6 +639,9 @@ const isStyleMap = <T>(v: ByStyle<T>): v is Partial<Record<Style, T>> =>
 const byStyle = <T>(v: ByStyle<T> | undefined, style: Style): T | undefined => (v !== undefined && isStyleMap(v) ? v[style] : (v as T | undefined));
 const inStyle = (def: FieldDef, style: Style) => !def.styles || def.styles.includes(style);
 
+/** What the app's template menu calls each template; alternatives are labelled with it too. */
+export const TEMPLATE_NAME: Record<TemplateId, string> = { chart: "Chart", pair: MIXED_HALVES ? "Two halves" : "Two charts", table: "Table", number: "Number", quote: "Quote", steps: "Steps", cards: "Cards", summary: "Summary", image: "Picture", team: "Team", logos: "Logos", agenda: "Agenda", cover: "Cover", section: "Chapter divider", diagram: "Diagram" };
+
 /** Own keys only, so "constructor" or "toString" is never a template. */
 export const isTemplate = (id: unknown): id is TemplateId => typeof id === "string" && Object.hasOwn(MENU, id);
 
@@ -1145,6 +1148,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       }));
       // Short group headings sit in a first column beside their rows and cost no height; long ones are heading rows.
       const byColumn = groupLayout(t, roomOf(t, hasSide(s))) === "column";
+      const verdict = verdictColumns(t as Table);
       const rowCost = (r: Table["rows"][number]) => {
         if (r.style === "group") return byColumn ? 0 : 1;
         if (style === "pitch") return 1;
@@ -1154,9 +1158,11 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
         const perLine = n <= 3 ? 48 : 34;
         const lines = Math.max(0, ...cells.map((c) => (c && typeof c === "object" && Array.isArray(c.bullets) ? c.bullets.reduce((k, b) => k + Math.max(1, Math.ceil(plain(String(b)).length / perLine)), 0) : 0)));
         if (lines) return 1.2 + 0.75 * lines;
-        // A note under text is priced by its lines in its column's room (table-space.ts); under a number or a mark, 1.5.
+        // A note under text is priced by its lines in its column's room (table-space.ts); under a mark that stacks over it
+        // 2.25 (measured 97–114px); under a number, or beside its mark in a verdict column, 1.5 (73px, 56px).
         const noted = whole ? notedRowPx(t as Table, side, (t.rows || []).indexOf(r)) : null;
         if (noted) return noted / ROW_PX;
+        if (cells.some((c, j) => c && typeof c === "object" && c.note && !verdict[j] && markOf(String(c.value ?? "")))) return 2.25;
         if (cells.some((c) => c && typeof c === "object" && c.note)) return 1.5;
         // A row holding a mark is taller: 59px against 51px for a row of words (1.16). Rounded so the budget never lets an
         // overflow through; a wrong refusal is cheaper than a slide that runs into its footnote.
@@ -1164,7 +1170,7 @@ function checkRules(s: Slide, style: Style, out: Out, limits: Limits = SLIDE_LIM
       };
       const key = style === "consulting" && markKinds(t).has("balls") ? 1 : 0, icons = iconsMayStack(t, roomOf(t, hasSide(s))) ? 1 : 0;
       const cost = Math.round((rows.reduce((sum, r) => sum + rowCost(r), 0) + (s.takeaway ? 1.5 : 0) + (s.caption ? 1 : 0) + key + icons + ((t.columns || []).some((c) => c?.target) ? 0.5 : 0) + (t.key && Object.values(t.key).some(Boolean) ? 1 : 0)) * 100) / 100, budget = style === "pitch" ? 7 : 10.5;
-      if (limits.fixedHeight && cost > budget) out.errors.push(`table: this table costs ${cost} rows, budget ${budget} for ${style} (row = 1, row with a mark = 1.15, row with a note under a number or mark = 1.5, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.${groupLayout(t, roomOf(t, hasSide(s))) === "rows" ? ` Or shorten every group heading to ${roomOf(t, hasSide(s)) === "full" ? 18 : 12} characters: short headings sit in a first column and cost nothing.` : ""}`);
+      if (limits.fixedHeight && cost > budget) out.errors.push(`table: this table costs ${cost} rows, budget ${budget} for ${style} (row = 1, row with a mark = 1.15, row with a note under a number = 1.5, under a mark 2.25, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.${groupLayout(t, roomOf(t, hasSide(s))) === "rows" ? ` Or shorten every group heading to ${roomOf(t, hasSide(s)) === "full" ? 18 : 12} characters: short headings sit in a first column and cost nothing.` : ""}`);
       checkSide(s, style, out, limits);
       if (s.notes?.length && s.notes.length > 3) out.errors.push(`notes: ${s.notes.length} notes; beside a table at most 3.`);
       // A 6th column fits only a grid of short figures (prices × limits); beside a side column, which leaves the table two

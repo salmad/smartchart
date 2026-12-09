@@ -10,7 +10,6 @@ import { serializeDoc } from '@/engine/docs/serialize'
 import { describeDocDiff, docFrom } from '@/engine/docs/versions'
 import { plainOf } from '@/engine/slides/markup'
 import type { Block, Doc } from '@/engine/docs/types'
-import type { DocProposal } from '@/engine/docs/proposals'
 import type { Theme } from '@/engine/types'
 import type { Account } from '@/app/auth'
 import { DOC_STALE, type Doc as DocRecord, type DocRepo, type DocVersionRow } from '@/app/docs'
@@ -34,8 +33,7 @@ import { CommentTriggers } from './docs/CommentTriggers'
 import { DocComments, type CommentTarget } from './docs/DocComments'
 import { DocChecks } from './docs/DocChecks'
 import { Presence, ReadBar } from './docs/DocBar'
-import { useDocChecks } from './docs/useDocChecks'
-import { countText } from './docs/useDocProposals'
+import { countText, useDocChecks } from './docs/useDocChecks'
 import { ShareMenu } from './ShareMenu'
 import { docDownloads } from './Downloads'
 import { PrintDoc } from './PrintDoc'
@@ -106,7 +104,6 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
   const [side, setSide] = useState<'comments' | 'checks' | 'versions' | null>(null), [saves, setSaves] = useState(0), [refused, setRefused] = useState(false)
   const [preview, setPreview] = useState<{ v: DocVersionRow; before: DocVersionRow | null; current: boolean; doc: Doc | 'missing' | null } | null>(null), [restoring, setRestoring] = useState(false)
   const [comments, setComments] = useState<DocComment[]>(() => docs.peek?.(id)?.comments ?? []), [target, setTarget] = useState<CommentTarget | null>(null), [ring, setRing] = useState<string | null>(null), [commentError, setCommentError] = useState<string | null>(null)
-  const [activeProposal, setActiveProposal] = useState<DocProposal | null>(null)
   const [printing, setPrinting] = useState(false)
   const blocks = useRef(new Map<string, Block>())
   const shown = preview?.doc && preview.doc !== 'missing' && !preview.current ? preview.doc : parsed
@@ -117,7 +114,7 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
   const [openId, setOpenId] = useState(id)
   if (openId !== id) {
     const kept = docs.peek?.(id)
-    setOpenId(id); setEditing(false); setState(kept?.doc ?? null); setPreview(null); setSide(null); setComments(kept?.comments ?? []); setActiveProposal(null)
+    setOpenId(id); setEditing(false); setState(kept?.doc ?? null); setPreview(null); setSide(null); setComments(kept?.comments ?? [])
   }
   useEffect(() => {
     if (canEdit) whenIdle(() => void docEditing.preload())
@@ -170,14 +167,6 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     return () => on?.classList.remove('doc-ring')
   }, [ring, mainEl, pageEl, drawn, editing])
 
-  useEffect(() => {
-    if (!pageEl || editing || !activeProposal) return
-    const id = activeProposal.blockIds[0]
-    const el = pageEl.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"], [data-block="${CSS.escape(id)}"]`)
-    el?.classList.add('doc-proposal-marked')
-    return () => el?.classList.remove('doc-proposal-marked')
-  }, [pageEl, activeProposal, editing, drawn])
-
   const save = useCallback(async (doc: Doc, opts?: { label?: string }) => {
     if (!record) return 'This doc is gone.'
     const next = { id: record.id, name: plainOf(doc.title).trim(), text: serializeDoc(doc), workspaceId: record.workspaceId }
@@ -216,7 +205,6 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     el?.scrollIntoView({ block: window.matchMedia('(max-width: 900px)').matches ? 'start' : 'center' })
   }, [mainEl])
   const showBlock = useCallback((blockId: string | null) => { setRing(blockId); if (blockId) reveal(blockId) }, [reveal])
-  const review = (p: DocProposal) => { setActiveProposal(p); if (canEdit && !editing && !preview && record) startEditing() }
   const openChecks = useCallback(() => setSide('checks'), [])
   // A linked figure's report dismissed: cleared in the draft while editing, otherwise saved as a version of its own.
   const reports = useRef<((blockId: string) => boolean) | null>(null)
@@ -226,10 +214,8 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     return next ? save(next) : null
   }, [editing, parsed, save])
   const checks = useDocChecks({ docs, id, doc: parsed, canEdit, root: mainEl, gate: { editing, live: modelsLive && !offline, busy: chatBusy },
-    chat: { history: historyRef, setMessages, setBusy: setChatBusy }, show: showBlock, openPanel: openChecks, onReview: (p) => review(p), clearReport })
+    chat: { history: historyRef, setMessages, setBusy: setChatBusy, reload: () => setReload((n) => n + 1) }, show: showBlock, openPanel: openChecks, clearReport })
   const checksState = checks.state
-  // The panel opened (from the bar or a figure's badge): suggestions are read again, and Occam's asked for once per revision.
-  useEffect(() => { if (side === 'checks') void checksState.openPanel() }, [side]) // eslint-disable-line react-hooks/exhaustive-deps
   const pick = useCallback((t: CommentTarget) => { setTarget(t); setSide('comments') }, [])
   const toggleComments = () => setSide((s) => (s === 'comments' ? null : 'comments'))
   const toggleChecks = () => {
@@ -311,9 +297,8 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
         onAdd={(text) => { void comment({ add: { text, anchor: target?.anchor ?? 'doc', ...(target?.quote ? { quote: target.quote } : {}) } }); setTarget(null) }}
         onResolve={(cid) => void comment({ resolve: { id: cid } })} onDelete={(cid) => void comment({ remove: { id: cid } })} />}
       {side === 'checks' && parsed && (
-        <DocChecks doc={parsed} checks={checksState.checks} count={checksState.badge.count} countLabel={countText(checksState.badge)} quiet={checks.quiet} proposals={checksState.proposals}
-          loading={checksState.occamOn && checksState.loading} canEdit={canEdit} actions={checks.actions} error={checks.error} onPick={review}
-          onDismiss={canEdit ? (pid) => void checksState.dismiss(pid) : undefined}
+        <DocChecks doc={parsed} checks={checksState.checks} count={checksState.badge.count} countLabel={countText(checksState.badge)} quiet={checks.quiet}
+          canEdit={canEdit} actions={checks.actions} error={checks.error}
           onClose={() => { setSide(null); checks.reset() }} />
       )}
     </ScreenBody>
@@ -329,8 +314,7 @@ export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOp
     return (
       <Suspense fallback={<>{header(null)}{body(null)}</>}>
         <DocEditing doc={parsed} docId={id} look={{ theme: look.theme, accent: look.accent ?? undefined }} save={save} onDone={() => setEditing(false)} comments={commenting} checks={checking}
-          proposals={checksState.proposals} activeProposal={activeProposal} onActiveProposal={setActiveProposal}
-          onDismissProposal={async (pid) => { await checksState.dismiss(pid) }} tables={docTables} reports={reports}
+          tables={docTables} reports={reports} models={modelsLive && !offline}
           stale={refused || live.newer ? { by: live.others[0] ?? null, refused, onReload: () => { setEditing(false); setReload((n) => n + 1) } } : null}>
           {(bar, editor) => <>{header(bar)}{body(editor)}</>}
         </DocEditing>

@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { runTurn } from "../../src/engine/agent/agent";
 import type { AgentDeck, AgentSlide, MeasureFn } from "../../src/engine/agent/agent";
-import type { ChatMessage } from "../../src/engine/agent/llm";
+import type { ChatMessage, JevFn } from "../../src/engine/agent/llm";
 import type { Slide } from "../../src/engine/types";
 import { fakeAgent, fakeJev, say, toolCall } from "./fakes";
 import { must } from "./must";
@@ -304,4 +304,91 @@ test("comments: a sure edit on a slide with open comments does not end the turn 
   const r = await runTurn({ ...ctx, text: "Address the open comment on slide 1.", selection: { slideId: "s_ab12" }, models: { agentStep, jev: fakeJev({ intent: ["edit_selected", 0.95] }) } });
   assert.equal(r.reply, "Updated the title and resolved Sam's comment.");
   assert.ok(ctx.deck.comments?.[0].done);
+});
+
+/* Alternatives (spec 003): the selected slide gains alternatives; the reply is one sentence, written by code. */
+const TABLE: Slide = { template: "table", title: "Revenue grew [[4.5×]] from £2.1m to £9.4m", source: "Company accounts",
+  table: { columns: [{ label: "Year" }, { label: "Revenue", align: "right" }], rows: [["2022", "£2.1m"], ["2023", "£4.8m"], ["2024", "£7.2m"], ["2025", "£9.4m"]].map((r) => ({ cells: r.map((value) => ({ value })) })) } } as unknown as Slide;
+const spreadJev = (intent: [string, number]) => Object.assign(async (_s: string, q: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { _ms: 0 }
+  for (const id of Object.keys(q)) out[id] = id === "intent" ? { choice: intent[0], p: intent[1], probabilities: {} }
+    : id === "template" ? { choice: "chart", p: 0.6, probabilities: { chart: 0.6, table: 0.4 } } : { choice: "end", p: 0.9, probabilities: {} };
+  return out;
+}, {}) as unknown as JevFn;
+
+test("alternatives: the selected slide gains alternatives and the reply is one sentence", async () => {
+  const ctx = setup([{ id: "s_1", slide: structuredClone(CHART), issues: [], warnings: [] }]);
+  const asked = (m: ChatMessage[]) => /Write it as a (\w+) slide/.exec(m.map((x) => x.content ?? "").join("\n"))?.[1];
+  const step = (m: ChatMessage[]) => toolCall("write_alternative", asked(m) === "table" ? { slide: TABLE, why: "the same figures as a table" } : { slide: { ...CHART, footnote: "Audited accounts." }, why: "with its source noted", depth: "fuller" });
+  const agentStep = fakeAgent([step, step]);
+  const r = await runTurn({ ...ctx, text: "show me other ways to show this", selection: { slideId: "s_1" }, models: { agentStep, jev: spreadJev(["alternatives", 0.9]) } });
+  const s = must(ctx.deck.slides[0], "slide");
+  assert.equal(s.slide?.title, CHART.title, "the shown slide is unchanged");
+  assert.deepEqual(s.alts?.others.map((o) => o.meta.label), ["Table", "Chart · fuller"]);
+  assert.equal(s.alts?.others[0].meta.trigger, "asked");
+  assert.equal(r.reply.split(/(?<=[.!?])\s+/).filter(Boolean).length, 1, r.reply);
+  assert.match(r.reply, /3 alternatives/);
+  assert.deepEqual(r.written, ["s_1"]);
+});
+
+test("alternatives: nothing passes → no alternatives, and the reply says so", async () => {
+  const ctx = setup([{ id: "s_1", slide: structuredClone(CHART), issues: [], warnings: [] }]);
+  const agentStep = fakeAgent([say("no"), say("no"), say("no"), say("no")]);
+  const r = await runTurn({ ...ctx, text: "alternatives please", selection: { slideId: "s_1" }, models: { agentStep, jev: spreadJev(["alternatives", 0.9]) } });
+  assert.equal(ctx.deck.slides[0].alts, undefined);
+  assert.equal(r.reply, "No alternative fits this slide.");
+});
+
+/* Close calls (spec 003, US4): a new, classified slide whose top two templates are close gets the runner-up as a
+   second way after the reply. Code makes it; the turn's reply does not wait for it. */
+const closeJev = (probabilities: Record<string, number>, intent: [string, number] = ["new_slide", 0.95]) => Object.assign(async (_s: string, q: Record<string, unknown>) => {
+  const top = Object.entries(probabilities).sort((a, b) => b[1] - a[1])[0];
+  const out: Record<string, unknown> = { _ms: 0 };
+  for (const id of Object.keys(q)) out[id] = id === "intent" ? { choice: intent[0], p: intent[1], probabilities: {} }
+    : id === "template" ? { choice: top[0], p: top[1], probabilities } : { choice: id === "after" ? "end" : "icon", p: 0.9, probabilities: {} };
+  return out;
+}, {}) as unknown as JevFn;
+const writesChart = (m: ChatMessage[]) => toolCall("edit_slide", { slideId: reservedId(m), slide: CHART, reply: "Revenue grew 4.5× in three years." });
+
+test("close call: the top pick is written, and the runner-up comes after the reply as a second way", async () => {
+  const ctx = setup();
+  const agentStep = fakeAgent([writesChart, toolCall("write_alternative", { slide: TABLE, why: "exact figures by year" })]);
+  const r = await runTurn({ ...ctx, text: "Revenue £2.1m, 4.8, 7.2, 9.4 for 2022–25", selection: null, models: { agentStep, jev: closeJev({ chart: 0.52, table: 0.41, cards: 0.07 }) } });
+  assert.equal(r.reply, "Revenue grew 4.5× in three years.");
+  const id = must(ctx.deck.slides[0], "slide").id;
+  assert.deepEqual(r.closeCall && { slideId: r.closeCall.slideId, template: r.closeCall.template }, { slideId: id, template: "table" });
+  assert.equal(ctx.deck.slides[0].alts, undefined, "nothing is added before the reply");
+  const alts = await must(r.closeCall, "closeCall").run();
+  assert.deepEqual(alts.map((c) => [c.axis, c.slide.template]), [["form", "table"]]);
+  assert.equal(slideAt(ctx.deck, 0).template, "chart", "the top pick stays shown");
+});
+
+test("close call: not when one template clearly wins, or the runner-up is unlikely", async () => {
+  const cases: Record<string, number>[] = [{ chart: 0.8, table: 0.2 }, { chart: 0.4, table: 0.24, cards: 0.2, number: 0.16 }];
+  for (const probabilities of cases) {
+    const ctx = setup();
+    const r = await runTurn({ ...ctx, text: "Revenue £2.1m, 4.8, 7.2, 9.4 for 2022–25", selection: null, models: { agentStep: fakeAgent([writesChart]), jev: closeJev(probabilities) } });
+    assert.equal(r.closeCall, undefined, JSON.stringify(probabilities));
+  }
+});
+
+test("close call: not when the maker named the template", async () => {
+  const ctx = setup([{ id: "s_1", slide: structuredClone(CHART), issues: [], warnings: [] }]);
+  const agentStep = fakeAgent([toolCall("create_slide", { about: "Revenue by year", template: "chart" }), writesChart]);
+  const r = await runTurn({ ...ctx, text: "A bar chart of revenue by year", selection: null, models: { agentStep, jev: closeJev({ chart: 0.52, table: 0.41 }, ["new_slide", 0.5]) } });
+  assert.equal(ctx.deck.slides.length, 2);
+  assert.equal(r.closeCall, undefined);
+});
+
+test("close call: not on a turn that made several slides", async () => {
+  const ctx = setup();
+  const agentStep = fakeAgent([
+    toolCall("create_slide", { about: "Revenue by year" }), toolCall("create_slide", { about: "Costs by year" }),
+    (m) => { const ids = ctx.deck.slides.filter((s) => s.pending).map((s) => s.id); void m;
+      return { role: "assistant", content: "", tool_calls: ids.map((slideId, i) => ({ id: `w_${i}`, type: "function", function: { name: "edit_slide", arguments: JSON.stringify({ slideId, slide: CHART }) } })) }; },
+    say("Added both."),
+  ]);
+  const r = await runTurn({ ...ctx, text: "Two slides: revenue and costs by year", selection: null, models: { agentStep, jev: closeJev({ chart: 0.52, table: 0.41 }, ["several_slides", 0.9]) } });
+  assert.equal(ctx.deck.slides.length, 2);
+  assert.equal(r.closeCall, undefined);
 });

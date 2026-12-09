@@ -51,3 +51,14 @@ test('the deck name reads as the title does on the slide, even with a sign insid
   expect(named('Churn cost [-£1.4m-] while [+pricing+] added [[£0.8m]]')).toBe('Churn cost £1.4m while pricing added £0.8m')
   expect(named('[[ ]]')).toBe('Untitled deck')
 })
+
+test('alternatives survive saving, and a change to them is an edit', () => {
+  const alts = { shown: { id: 'a_1', axis: 'original' as const, label: 'Chapter divider', why: 'w', by: 'You', trigger: 'asked' as const, at: 1, warnings: [] },
+    others: [{ meta: { id: 'a_2', axis: 'form' as const, label: 'Table', why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] }, slide: { template: 'section' as const, title: 'Other' } }] }
+  const one = { id: 's1', slide: { template: 'section' as const, title: 'One' }, status: 'ok' as const, errors: [], warnings: [], checks: [] }
+  const s = reducer(initialState(), { type: 'set', patch: { deckId: 'd_alt', items: [one] } })
+  const withAlts = reducer(s, { type: 'items', items: [{ ...one, alts }] })
+  const a = toSaved(s), b = toSaved(withAlts)
+  expect(b?.items[0].alts).toEqual(alts)
+  expect(a && b && editKey(a) !== editKey(b)).toBe(true)
+})
