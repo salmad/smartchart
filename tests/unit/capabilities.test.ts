@@ -64,3 +64,9 @@ test('a cell note also says why a value is missing (spec 003, T064)', () => {
   const note = (MENU.table.capabilities ?? []).find((c) => c.name === 'Cell note')
   expect(note?.use).toMatch(/not applicable|missing/)
 })
+
+test('bullets in a cell: two or more points, never joined by semicolons (spec 003, T064)', () => {
+  const bullets = (MENU.table.capabilities ?? []).find((c) => c.name === 'Bullets in a cell')
+  expect(bullets?.use).toMatch(/two or more points/)
+  expect(bullets?.use).toMatch(/semicolon/)
+})

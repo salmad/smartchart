@@ -301,7 +301,7 @@ the reply.
 
 **Independent test**: quickstart §8.
 
-- [ ] T063 [US6] Write docs/temp/capability-use.mjs: per-template use of each capability (notes, marks, logos, icons,
+- [x] T063 [US6] Write docs/temp/capability-use.mjs: per-template use of each capability (notes, marks, logos, icons,
   side diagram, cell notes, status labels) on the agent's slides against src/engine/starters/starters.json; record the
   "before" table in docs/temp/. (The agent's slides come from the MCP eval, tests/mcp-eval, run with `--occam --no-judge
   --n=2` on the 23 non-routing cases: Claude Code on Sonnet, the owner's subscription. The September
@@ -309,18 +309,22 @@ the reply.
   script counts use where the content calls for an option, from a fit map written from the requests before any run was
   read, and the per-template rate against the gallery. Each option's detector trips on its own capability sample.
   Amended after the first runs: f01's "Scale payback is inflated" fits a side note as well as a cell note, as the card
-  allows; it is counted under side notes.)
+  allows; it is counted under side notes. Before, run 2026-12-09-p5-before, 45 slides from 46 runs: marks 9/10, icons
+  0/10, cell notes 1/2, status labels 2/2, bullets in cells 0/2, side notes 7/11; table in
+  docs/temp/capability-use-before.md.)
 - [x] T063a [US6] Make the MCP eval measure Occam's slides: `--occam` denies Claude Code's own Artifact tool (it makes
   HTML slides) and opens each request with "Make this in Occam (the smartchart connector)."; the limit check reads the
   subscription's "5-hour limit" message, so cut-off runs are retried, not scored (tests/mcp-eval/claude.ts, eval.ts,
   README, tests/unit/mcp-eval). Routing is not measured with the flag.
-- [ ] T064 [US6] Write failing assertions in tests/unit/agent-prompt.test.ts and tests/unit/capabilities.test.ts for the
+- [x] T064 [US6] Write failing assertions in tests/unit/agent-prompt.test.ts and tests/unit/capabilities.test.ts for the
   guidance the biggest gaps need, then close them in src/engine/slides/capabilities.ts, the template section of
-  `agentSystem` (src/engine/agent/agent-prompt.ts), the `exampleFor` picks and the MCP deck guide. (Started on the first
-  16 runs: icons 0/8, cell notes 1/4. Done so far: the "Options against criteria" shape and the Icons entry name an icon
-  on each criterion, row icons or header icons by which way the criteria run, with the sizing left to code; a cell note
-  also says why a value is missing; start plain says "marks and an icon on each criterion". The consulting table
-  example already shows row icons and cell notes. Finish once the full "before" table is in.)
+  `agentSystem` (src/engine/agent/agent-prompt.ts), the `exampleFor` picks and the MCP deck guide. (Icons: the "Options
+  against criteria" shape and the Icons entry name an icon on each criterion, row or header icons by which way the
+  criteria run, sizing left to code; start plain says "marks and an icon on each criterion". Cell notes: also why a
+  value is missing. Bullets in a cell: two or more points, never joined by semicolons (p01 wrote "Branch network; loans
+  bundled…"). The consulting table example already shows row icons and cell notes, so `exampleFor` is unchanged. Left
+  alone: n01 is a line chart with two things to explain, and notes are 3 or none (R10), so the reasons went to the
+  takeaway rather than an invented third note; t04 showed the size trade-off in cell notes or the title.)
 - [x] T064a [US6] FR-024, test first: S6 in src/engine/agent/soft.ts (a table mostly scored in marks, at most 6
   criteria on either side, no icons or logos: suggest an icon on each criterion, naming both row and header icons);
   J3 in src/engine/agent/checks.ts asks whether a consulting table's criteria are MECE (J8 stays on cards, steps and
