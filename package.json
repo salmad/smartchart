@@ -14,8 +14,7 @@
     "generate:og": "node scripts/generate-og.mjs",
     "eval:mcp": "vite-node --config vitest.config.ts tests/mcp-eval/eval.ts --",
     "film:upload": "node scripts/film-upload.mjs",
-    "db:strip-palette": "vite-node --config vitest.config.ts scripts/strip-stored-palette.ts",
-    "db:carry-proposals": "vite-node --config vitest.config.ts scripts/carry-proposals.ts"
+    "db:strip-palette": "vite-node --config vitest.config.ts scripts/strip-stored-palette.ts"
   },
   "dependencies": {
     "@neondatabase/auth": "^0.5.0-beta",
