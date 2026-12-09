@@ -67,6 +67,10 @@ temporary strip.
 - Q: Is guidance in the prompt enough? → A: No. Where code can tell for certain that a fitting option is missing, a
   suggestion says so on the write (an icon on each criterion when options are scored against at most 6 criteria).
   Where it is a judgement, a judgment check asks (are a table's criteria MECE). Both advise; neither changes the slide.
+- Q: p01 never used bullets in cells, even with suggestion S7 on the write: is the fit map wrong there? → A: Yes. Each
+  bank has one or two short points, which read as phrases; bullets in one cell among phrases would look out of place.
+  Bullets in cells is dropped from p01's fit after the runs were read: the one amendment to the pre-registered map,
+  made by the owner on the evidence. No case in the set now calls for bullets in cells, so SC-009 does not measure it.
 - Q: What colour is the marker? → A: Quiet grey, not gold. The deck should look finished even while a choice is open.
 - Q: What are they called in code and tools? → A: **Alternatives** (round 4). "Versions" stays the word for page
   history; the app shows Other ways and "k of N".
