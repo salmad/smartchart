@@ -379,7 +379,8 @@ the reply.
   limit. Rerun: on the 20 slides both runs finished (credits ran out after 20 of 33), ways added went from 75% to 80%.
   The check now also names a link the original lacks and a small whole number in the data, missed in the rerun.
   Owner: a way may show a total or a part's share of it when code recomputes it from the original's figures in the same
-  table or chart (src/engine/derived-figures.ts). Nothing else is worked out. A full rerun is still needed.)
+  table or chart (src/engine/derived-figures.ts). Nothing else is worked out. Owner, 2026-12-09: no full rerun on Haiku; the in-app
+  model is a quick-test path, and alternatives that matter come over MCP from a strong model, which the same checks guard.)
 - [x] T068 [P] Run `/speckit-analyze` and the architecture-validator on the changed files; fix findings
   (2026-12-09. Analyze: no critical findings; every FR and SC maps to a task; T069 lacked its precondition, now added.
   Architecture: no high or medium findings. Fixed: `settleGroups` deleted with its test, since the editor turns an

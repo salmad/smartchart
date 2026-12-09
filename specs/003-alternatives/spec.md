@@ -60,6 +60,8 @@ temporary strip.
   history and live updates include them. Share links and the Markdown export show only the selected version.
 
 ### Session 2026-12-09 (design review, owner)
+- Q: Must SC-003 be re-measured on the in-app model (Haiku) after the fixes? → A: No. Haiku is a quick-test path;
+  the 20-slide rerun (80%) stands, and the figures and length checks guard every path, MCP included.
 - Q: How does a maker ask for alternatives on a slide? → A: An icon button with the agent and Comments in the deck
   bar, key A, not a labelled button beside Edit (contracts/ui.md, Entry points).
 
