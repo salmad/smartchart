@@ -1,20 +1,19 @@
 /* Versions in the app: a version's slides back as items (fetching only the blobs not seen yet), and which version
    Undo on an agent turn goes back to. The rule for recording versions lives in src/engine/versions.ts. */
-import type { Slide } from '@/engine/types'
-import { missingBlobs, slidesOf, type Tree, type Version } from '@/engine/versions'
+import { missingBlobs, slidesOf, type SlideBlob, type Tree, type Version } from '@/engine/versions'
 import type { DeckRepo, Item } from './store'
 
 /** Blobs seen per deck: a slide's JSON never changes under its hash, so they are kept for the session. */
-const seen = new Map<string, Map<string, Slide>>()
+const seen = new Map<string, Map<string, SlideBlob>>()
 
 /** A tree's slides as items, ready for the stage; null when the server no longer has a slide it names. */
 export async function itemsOf(repo: DeckRepo, deckId: string, tree: Tree): Promise<Item[] | null> {
-  const known = seen.get(deckId) ?? new Map<string, Slide>()
+  const known = seen.get(deckId) ?? new Map<string, SlideBlob>()
   seen.set(deckId, known)
   const want = missingBlobs(tree, known)
   if (want.length && repo.blobs) for (const b of await repo.blobs(deckId, want)) known.set(b.hash, b.slide)
   const slides = slidesOf(tree, known)
-  return slides && slides.map(({ id, slide }) => ({ id, slide, status: 'ok', errors: [], warnings: [], checks: [] }))
+  return slides && slides.map(({ id, slide, alts }) => ({ id, slide, status: 'ok', errors: [], warnings: [], checks: [], ...(alts ? { alts } : {}) }))
 }
 
 /** Undo for an agent turn: the version just before the turn's (newest first), and how many versions came after the

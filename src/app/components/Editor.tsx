@@ -8,7 +8,9 @@ import { getAt } from '@/engine/slides/edit'
 import type { Item } from '@/app/store'
 import type { Pill } from '@/engine/agent/suggest'
 import type { Deck, Slide, Style } from '@/engine/types'
-import { locked, type AppState } from '@/app/state'
+import { locked, type AltOp, type AppState } from '@/app/state'
+import { canHaveAlts, countOf, listOf, positionOf } from '@/engine/alternatives'
+import { AlternativesBar } from './AlternativesBar'
 import type { Measurer } from '@/app/measure'
 import { EditMode } from '@/app/edit/EditMode'
 import type { Attached } from '@/app/files'
@@ -32,7 +34,7 @@ import type { PageTables } from './TablePicker'
 
 export interface EditorProps {
   state: AppState; healthKnown: boolean; deck: Deck; chips: Pill[] | null
-  bar: Omit<BarProps, 'title' | 'hasSlides' | 'busy' | 'live' | 'view' | 'onView' | 'onVersions' | 'deckStyle' | 'onSource' | 'comments' | 'onEdit'> & { onAdd: () => void }
+  bar: Omit<BarProps, 'title' | 'hasSlides' | 'busy' | 'live' | 'view' | 'onView' | 'onVersions' | 'deckStyle' | 'onSource' | 'comments' | 'onEdit' | 'onOtherWays'> & { onAdd: () => void; onOtherWays: () => void }
   onSend: (text: string, files?: Attached[]) => void; onClear: () => void; onSelect: (index: number) => void
   onMove: (id: string, to: number) => void; onTalk: (id: string, talk: string) => void; onRemove: (id: string) => void; onRestore: () => void
   /** Replaces the slide, checks and strip: the starter picker (a new deck, or Add slide). */
@@ -51,14 +53,18 @@ export interface EditorProps {
   tourShow: TourShow | null
   /** Rebuild in Occam: a new deck, written from a reviewed deck's text. */
   onRebuild: (brief: string, file: File, style: Style) => void
+  /** Step, Keep or Dismiss one of a slide's alternatives (spec 003). */
+  onAlts: (id: string, op: AltOp) => void
 }
 
 type Preview = { v: Version; diff: TreeDiff; current: boolean; items: Item[] | null | 'missing' }
 
 /** The editor screen: the bar, the chat, and the deck in one of three views (one slide, every slide, the storyline),
     with its versions or the open slide's comments as a panel on the right while one is open. */
-export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClear, onSelect, onMove, onTalk, onRemove, onRestore, stage, decks, edit, tables, onEdit, versions, onUndo, comments, tourShow, onRebuild }: EditorProps) {
-  const { items, current } = s
+export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClear, onSelect, onMove, onTalk, onRemove, onRestore, stage, decks, edit, tables, onEdit, versions, onUndo, comments, tourShow, onRebuild, onAlts }: EditorProps) {
+  const { items, current } = s, cur = items[current] as Item | undefined
+  // The open slide's alternatives, when it holds a choice (spec 003): which is shown, and its label.
+  const shownAlt = cur?.alts ? listOf(cur)[positionOf(cur) - 1] : null
   const lock = locked(s), editing = s.editing !== null && items[current]?.id === s.editing
   const [view, setView] = useState<DeckView>('slide')
   // The right panel: the deck's versions, or the open slide's comments (one at a time).
@@ -111,15 +117,19 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
       if (e.key === 'f') bar.onPresent()
       if (e.key === 'ArrowRight' && current < items.length - 1) onSelect(current + 1)
       if (e.key === 'ArrowLeft' && current > 0) onSelect(current - 1)
+      // ↑ ↓ step through the open slide's alternatives, in the slide view only; ← → stay for slides.
+      const it = items[current]
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && it?.alts && view === 'slide' && !lock) { e.preventDefault(); onAlts(it.id, { kind: 'step', dir: e.key === 'ArrowUp' ? -1 : 1 }) }
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bar, current, items, onSelect, onEdit, stage, preview, s.editing, lock, side])
+  }, [bar, current, items, onSelect, onEdit, stage, preview, s.editing, lock, side, view, onAlts])
 
   const strip = (layout: 'row' | 'grid') => (
     <Strip key={s.deckId ?? 'new'} items={items} current={current} deck={deck} busy={lock} noted={noted} onSelect={onSelect} onAdd={bar.onAdd} layout={layout}
-      onOpen={layout === 'grid' ? open : undefined} onMove={onMove} onRemove={onRemove} removed={s.removed?.item ?? null} onRestore={onRestore} />
+      onOpen={layout === 'grid' ? open : undefined} onMove={onMove} onRemove={onRemove} removed={s.removed?.item ?? null} onRestore={onRestore}
+      onNextAlt={(id) => onAlts(id, { kind: 'step', dir: 1 })} />
   )
 
   return (
@@ -128,6 +138,7 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
         view={shown || null} onView={setView} deckStyle={s.style} onSource={() => setSource(true)}
         comments={items[current] && !editing ? { open: side === 'comments', count: openComments(s.comments, items[current].id).length, onToggle: toggleComments } : null}
         onEdit={items[current] && !editing && !stage ? () => onEdit(items[current].id) : null}
+        onOtherWays={cur && canHaveAlts(cur.slide) && !editing && !stage && !preview ? bar.onOtherWays : null}
         onVersions={versions && (() => { if (side === 'versions') closeVersions(); else setSide('versions') })} onReview={() => setReviewing(true)} />
       <SourceDialog title="Deck source" text={source ? deckSource(s.style, items) : ''} open={source} onOpenChange={setSource} />
       <ScreenBody>
@@ -151,11 +162,18 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
                 onMove={(id, to) => { onMove(id, to); onSelect(to) }} onAsk={(prompt) => onSend(prompt)} onTalk={onTalk} />
             </main>
           : <main key="slide" className="flex min-h-0 min-w-0 flex-1 animate-in fade-in-0 flex-col justify-center duration-200 max-[900px]:contents">
-              <Stage deck={deck} current={current} onGo={(id) => { const i = items.findIndex((it) => it.id === id); if (i >= 0) onSelect(i) }} pick={side === 'comments' && !lock && items[current] ? { target, ring, onPick: setTarget } : undefined} slideId={items[current]?.id} phase={s.busy ? phaseLinesOf(s.messages.at(-1)?.trace) : null} onPresent={bar.onPresent} />
+              <Stage deck={deck} current={current} onGo={(id) => { const i = items.findIndex((it) => it.id === id); if (i >= 0) onSelect(i) }} pick={side === 'comments' && !lock && items[current] ? { target, ring, onPick: setTarget } : undefined} slideId={items[current]?.id} phase={s.busy ? phaseLinesOf(s.messages.at(-1)?.trace) : null} onPresent={bar.onPresent}
+                alts={cur?.alts ? { at: positionOf(cur), count: countOf(cur) } : null} />
               {/* Under the slide and as wide as it: how its checks stand, then the deck as a filmstrip. */}
               <section className={`mx-auto flex min-w-0 max-w-[calc(100%-4rem)] flex-col gap-2 pb-5 max-[900px]:contents ${SLIDE_W} ${UNDER_SLIDE}`}>
                 <div className="flex h-7 items-center justify-between gap-4 max-[900px]:order-1 max-[900px]:px-4">
-                  <div data-tour="checks"><Checks item={items[current]} /></div>
+                  <div data-tour="checks" className="min-w-0 flex-none"><Checks item={items[current]} /></div>
+                  {cur?.alts && shownAlt && (
+                    <AlternativesBar className="max-w-[min(100%,640px)]" at={positionOf(cur)} count={countOf(cur)} label={shownAlt.label} why={shownAlt.why}
+                      name={`Versions of slide ${current + 1}`} keys="↑↓ versions · ←→ slides" disabled={lock}
+                      onStep={(dir) => onAlts(cur.id, { kind: 'step', dir })} onKeep={() => onAlts(cur.id, { kind: 'keep' })}
+                      onDismiss={() => onAlts(cur.id, { kind: 'dismiss', altId: cur.alts?.shown.id ?? '' })} />
+                  )}
                 </div>
                 {strip('row')}
               </section>

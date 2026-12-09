@@ -26,7 +26,7 @@ export const versionTools = [
       const slides = slidesOf(v.tree, new Map((await ctx.port.blobs(deckId, hashes)).map((b) => [b.hash, b.slide])));
       if (!slides) throw new ToolError("not_found", `Version ${version}'s slides are no longer stored.`, "Pick another version.");
       const doc: DeckDoc = { ...structuredClone(ctx.deck as DeckDoc), style: v.tree.style,
-        slides: slides.map((s) => ({ id: s.id, slide: s.slide, issues: [], warnings: [], checks: [] })) };
+        slides: slides.map((s) => ({ id: s.id, slide: s.slide, issues: [], warnings: [], checks: [], ...(s.alts ? { alts: s.alts } : {}) })) };
       return { result: { restored: version, slides: storylineRows(doc), rev: ctx.rev }, deck: doc, label: `Restored version ${version}`, events: [{ slideId: null, what: "deck", paths: ["restored"] }] };
     } }),
 ];

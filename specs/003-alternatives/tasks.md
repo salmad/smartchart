@@ -1,0 +1,327 @@
+---
+description: "Tasks for Versions of a slide or doc block (Other ways)"
+---
+
+# Tasks: Versions of a slide or doc block ("Other ways")
+
+**Input**: `specs/003-alternatives/` — [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md),
+[data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md)
+
+**Tests**: Required. Constitution VII: every behaviour change starts with a failing test. Each test task below is written
+first, run, and seen to fail before the task after it starts. Vitest lives in `tests/unit`, Playwright in
+`tests/browser`.
+
+**Organisation**: The five phases of plan.md, in build order (round 4: slides, then live decks and MCP, then docs).
+Each phase ends shippable and is a stop point for review. Story labels map to spec.md: US1 slides on demand, US2 doc
+blocks, US3 the room sees one slide, US4 close calls, US5 MCP, US6 richer default.
+
+**Format**: `- [ ] T### [P?] [US?] Description with file path`. [P] = different files and no dependency on an
+unfinished task.
+
+**Naming**: the app says **Other ways** and "k of N"; code and tools say **alternatives** (`alts`). "Versions" stays page
+history.
+
+---
+
+## Phase 1: Engine and slides on demand (US1, US3) — MVP
+
+**Goal**: a maker presses Other ways on a content slide, steps through up to 4 alternatives in place with ↑ ↓, keeps or
+dismisses them; present, share and PDF show only the selected one.
+
+**Independent test**: quickstart §1 and §2. On any content slide: Other ways → marker "1 of N" → ↓ ↑ → Dismiss → Keep →
+one "Kept: <label>" version; deck count unchanged; present and share link show the selected alternative with no `alts`
+in the response.
+
+### 1a. Foundation (blocks every later phase)
+
+- [X] T001 [P] Write failing tests for the alternatives model in tests/unit/alternatives.test.ts: `Meta` shape and
+  limits (data-model.md `Meta.id` "a_" prefix and unique, `Meta.axis`, `Meta.label` ≤ 40, `Meta.why` ≤ 120, `Meta.by`,
+  `Meta.trigger`, `Meta.at`, `Meta.warnings`); `labelFor(axis, template)` gives the menu name for form, "<name> ·
+  fuller" / "Spare" for depth; `add` creates `alts` with an `original` meta on first use, refuses past 4 in all
+  (data-model.md `Alts.others` 1–3), refuses a candidate whose slide hash matches an existing one, refuses cover /
+  section / agenda slides; `show` swaps `item.slide` and meta with the chosen other; `keep` removes `alts` and leaves
+  the slide; `dismiss` removes one, shows the next when the shown one goes, and removes `alts` when one is left
+- [X] T002 Implement src/engine/alternatives.ts (framework-free): types `Meta`, `Alts`, `Axis`, `Trigger`; `labelFor`;
+  pure ops `add`, `show`, `keep`, `dismiss`, `countOf`; `alts` absent when only one alternative
+  (data-model.md `Item.alts` invariants). Make T001 pass
+- [X] T003 [P] Write failing tests in tests/unit/store.test.ts and tests/unit/merge.test.ts: `Item.alts` survives
+  `deckBody` / `toSaved` round trip; `mergeDecks` treats an item whose `alts` changed as changed (`same()` compares
+  `slide` and `alts`); an edit to `item.slide` leaves `alts.others` untouched
+- [X] T004 Add `alts?: Alts` to `Item` in src/app/state.ts (data-model.md `Item.alts`) and make `same()` in
+  src/app/store.ts compare `alts`. Duplicate slide keeps only the selected alternative (spec edge case). Make T003 pass
+- [X] T005 [P] Write failing tests in tests/unit/versions.test.ts and tests/unit/versions-app.test.ts: `treeOf` hashes
+  `item.slide` alone when there are no `alts` (existing hashes unchanged, checked against a fixture hash) and
+  `{slide, alts}` when there are; `slidesOf` / `itemsOf` read both blob shapes back into items; `diffTrees` marks an
+  alternatives-only change as a slide change
+- [X] T006 Implement the two blob shapes in src/engine/versions.ts and src/app/versions.ts (research.md R3). Make T005
+  pass
+- [X] T007 [P] Write failing tests in tests/unit/tools-core.test.ts: `docFromData` / `dataFromDoc` in
+  src/engine/tools/doc.ts carry `alts` on `DocSlide` (data-model.md `DocSlide.alts`) instead of dropping them;
+  `update_slide` on a slide with alternatives changes only the shown one
+- [X] T008 Carry `alts` through `docFromData` / `dataFromDoc` in src/engine/tools/doc.ts and the `DocSlide` type in
+  src/engine/tools/types.ts. Make T007 pass
+
+### 1b. The room sees one slide (US3)
+
+- [X] T009 [P] [US3] Write failing tests in tests/unit/state.test.ts and a new case in tests/unit/rest.test.ts (or the
+  share test beside `publicDeck`): `deckOf` and `publicDeck` in api/_lib/share.ts return the selected slide only and
+  the response JSON contains no `alts` key
+- [X] T010 [US3] Make `publicDeck` in api/_lib/share.ts strip `alts` from items it returns (it already maps to
+  `i.slide`; ensure nothing else leaks). Make T009 pass
+- [X] T011 [P] [US3] Write failing Playwright tests in tests/browser/alternatives-room.spec.ts: a seeded deck with slide
+  2 holding 3 alternatives and #3 selected; present (F), presenter (P), PDF print view, share link and a viewer account
+  each show #3 with no chip, rail or bar (SC-005)
+- [X] T012 [US3] (No change needed: T011 passed on its first run, as every reader takes `item.slide`; the viewer GET and blob routes did leak and are fixed under T010.) Fix any reader that T011 shows leaking (src/app/components/Present.tsx, Presenter.tsx, PrintDeck.tsx,
+  ViewDeck.tsx, Shared.tsx): they read `item.slide` only and render no marker. Make T011 pass
+
+### 1c. The marker, ↑ ↓, Keep and Dismiss in the editor (US1)
+
+- [X] T013 [P] [US1] (Done as reducer actions tested in tests/unit/state.test.ts, plus the keys in tests/browser/alternatives.spec.ts.) Write failing tests for keys in tests/unit/keys.test.ts: ↑ ↓ map to show previous / next
+  alternative of the selected slide, are inert with none, are inactive in editable fields; ← → unchanged
+- [X] T014 [P] [US1] Write failing Playwright tests in tests/browser/alternatives.spec.ts (seeded deck, no model calls):
+  strip tile shows grey "k/N" chip and stack edges; stage shows the dot rail; `AlternativesBar` shows "k of N", label,
+  why, Dismiss, Keep under the stage; ↓ ↑ swap in place and ← → still change slide; deck numbering unchanged; nothing
+  shifts when the bar appears (bounding boxes of stage and strip equal before and after); Dismiss drops one; Keep
+  removes the marker and the Versions panel shows one "Kept: <label>" version; Undo (restore previous version) brings
+  the alternatives back (FR-007)
+- [X] T015 [US1] Create src/app/components/AlternativesBar.tsx per contracts/ui.md: shadcn `Button`s, raise colour pill
+  with line-2 ring (same parts as the strip's Undo toast, no copied class strings), `role="group"`, aria-labels,
+  generating state "Finding other ways…" with Keep and Dismiss disabled. No inline styles
+- [X] T016 [US1] Add the grey chip and stacked edges to src/app/components/Strip.tsx (Tile.tsx is the gallery's starter tile) (chip click steps
+  down), and the decorative dot rail to src/app/components/Stage.tsx, in already-reserved space
+- [X] T017 [US1] Wire state in src/app/components/Editor.tsx (and src/app/useAppState.ts if state lives there): ↑ ↓
+  call `show`; Keep / Dismiss call `keep` / `dismiss` and save with history label "Kept: <label>"; `show` folds into
+  the next autosave. Make T013 and T014 pass
+
+### 1d. Generating other ways: toolbar and chat (US1)
+
+- [X] T018 [P] [US1] Write failing tests in tests/unit/agent-alternatives.test.ts for `otherWays()` with stubbed Jev,
+  `agentStep` and `measure`: form candidates come from runner-up templates with p ≥ 0.15, excluding templates already
+  present and cover / section / agenda, at most 2; one depth candidate (fuller, or spare when already full); every
+  candidate runs `checkWrite` strict plus at most 2 shorten rounds; failures and hash duplicates are dropped with
+  reasons; labels come from `labelFor`, the model writes only `why` (data-model.md `Meta.label`, `Meta.why`); model
+  calls run in parallel, measuring one at a time; all fail → empty result with reasons
+- [X] T019 [US1] Implement `otherWays()` in src/engine/agent/alternatives.ts (research.md R5), reusing template cards,
+  `exampleFor`, `CAPABILITIES` (src/engine/slides/capabilities.ts), `checkWrite` (src/engine/agent/write.ts) and the
+  shorten loop. Prompt: same message, every figure kept, nothing invented (FR-013). Make T018 pass
+- [X] T020 [P] [US1] Write failing tests in tests/unit/pre.test.ts and tests/unit/agent.test.ts: intent `other_ways` is
+  classified from "show me other ways to show this"; the turn calls `otherWays` on the selected slide, adds results via
+  `add` with `trigger: 'asked'`, and the reply is one sentence; no candidate → reply says no other way fits and no
+  `alts` are added
+- [X] T021 [US1] Add intent `other_ways` to src/engine/agent/pre.ts and handle it in src/engine/agent/agent.ts. Make
+  T020 pass
+- [X] T022 [US1] Add the **Other ways** button to the stage toolbar beside Edit and Comment (src/app/components/Stage.tsx
+  or its toolbar part): hidden on cover / section / agenda, disabled while a turn runs, shows the generating state,
+  toast "No other way fits this slide." on empty result. Extend tests/browser/alternatives.spec.ts with a stubbed
+  model route to cover it (test first)
+- [X] T023 (Build, unit 2324 passed, browser 355 passed; 3 roadmap-gantt/settings-menu failures also fail without this work. Lint: 12 problems, all in files this phase did not touch, same count before. Real-model check run on 2026-12-09 signed in on localhost: it found that Jev is near one-hot on the slide's own template, so form runner-ups now come from asking Jev over the templates not already there; drafts that fail checks go back to their writer once; each depth is made once; Other ways skips the re-check and nudge. Routing: 'as a table' stays change_template 0.99, open asks go to other_ways 0.94-0.97.) [US1] Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser`; then quickstart §1–§2 by hand
+  with real models, and render each alternative type (big number, table, fuller chart, spare) at full size in both
+  styles and both themes (`/src/dev/review.html?only=<i>&full=1`); log findings in docs/temp/apple-bar-review.md.
+  **Stop for review.**
+
+**Checkpoint**: Phase 1 shippable. US1 and US3 work; doc proposals still exist untouched.
+
+---
+
+## Phase 2: Live decks and MCP (US5)
+
+**Goal**: an agent adds alternatives over MCP and the open deck shows them within about 12 seconds; agents read and,
+when asked, choose alternatives.
+
+**Independent test**: quickstart §4.
+
+- [ ] T024 [P] [US5] Write failing tests in tests/unit/live-deck.test.ts: `useLiveDeck` polls `repo.rev(id)` every 12 s
+  while visible and open, calls `syncLiveDeck` on a new rev, pauses when hidden, skips while `locked`, and keeps the
+  maker's selected alternative when the merged item gained others
+- [ ] T025 [US5] Implement the 12-second poll in src/app/live.ts (and mount it in src/app/components/Editor.tsx).
+  Make T024 pass
+- [ ] T026 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `add_alternatives` (deck target):
+  input validation (exactly one target, 1–3 items, `slide` on decks); each candidate through `writeSlide`; failures in
+  `dropped` with the check's message; label set by code; the selected slide never changes; refusals as `ToolError`
+  with a fix for >4 in all, cover / section / agenda, a missing target, all dropped; result shape per
+  contracts/mcp-tools.md
+- [ ] T027 [US5] Implement `add_alternatives` (deck part) in src/engine/tools/alternatives.ts, `trigger: 'agent'`,
+  `by` = client name (data-model.md `Meta.by`, `Meta.trigger`). Register it in src/engine/tools/index.ts. Make T026
+  pass
+- [ ] T028 [P] [US5] Write failing tests in tests/unit/tools-alternatives.test.ts for `choose_alternative` on decks:
+  show / keep / dismiss run the same pure ops; `altId` required for show and dismiss; keep records "Kept: <label>";
+  result `{ alternatives: {count, shown} | null, links.edit }`
+- [ ] T029 [US5] Implement `choose_alternative` (deck part) in src/engine/tools/alternatives.ts with the description
+  "only when the user asked". Make T028 pass
+- [ ] T030 [P] [US5] Write failing tests in tests/unit/tools-decks.test.ts and tests/unit/tools-slides.test.ts:
+  `get_deck` rows carry `alternatives: {count, shown, labels}`; `read_slide` lists each alternative with id, label,
+  axis, why, by, slide; `update_slide` / `change_template` on a slide with alternatives say in `next` that only the
+  shown one changed; `restore_version` reads both blob shapes
+- [ ] T031 [US5] Implement the reads and `next` text in src/engine/tools/decks.ts, src/engine/tools/slides.ts and
+  src/engine/tools/versions.ts. Make T030 pass
+- [ ] T032 [US5] Update the registry snapshot on purpose in tests/unit/tools-registry.test.ts for the two new tools;
+  update the deck guide in src/engine/tools/guide-text.ts: "another version of slide X" → `add_alternatives`, never
+  change the template directly (US5 scenario 4)
+- [ ] T033 [P] [US5] Add MCP eval cases "another version of slide X" to tests/mcp-eval/cases.json with a check in
+  tests/mcp-eval/checks.ts that `add_alternatives` was called and the slide was not overwritten (SC-007)
+- [ ] T034 [US5] Write a failing Playwright test in tests/browser/live.spec.ts: with the deck open, a server-side
+  `add_alternatives` call makes the marker appear within 15 s and the selected slide is unchanged; then make it pass
+- [ ] T035 [US5] Run all automated checks and `npm run eval:mcp -- --only=alternatives`; quickstart §4 by hand.
+  **Stop for review.**
+
+**Checkpoint**: Phase 2 shippable. Every agent edit, not only alternatives, now shows live in open decks.
+
+---
+
+## Phase 3: Docs (US2) and removing proposals
+
+**Goal**: doc blocks get alternatives in place, stored in the doc's text; proposals and Occam's automatic doc
+suggestions are gone, with stored proposals carried over.
+
+**Independent test**: quickstart §3 and §6.
+
+### 3a. The doc format
+
+- [ ] T036 [P] [US2] Write failing tests in tests/unit/docs-format.test.ts per contracts/doc-format.md: parse an
+  `occam:alternatives {#id}` … `occam:end {#id}` group into an `alternatives` block (data-model.md Block
+  `alternatives.id`, `.shown`, `.blocks`, `.others`) with ordinary inner blocks keeping their ids; round trip
+  parse(serialize(doc)) = doc; malformed cases keep every block (opener without end, end without opener, bad JSON →
+  `raw`); a nested opener is `raw`; `others` outside 1–3 is rejected by validate
+- [ ] T037 [US2] Implement the block in src/engine/docs/types.ts, parse.ts, serialize.ts and validate.ts. Make T036
+  pass
+- [ ] T038 [P] [US2] Write failing tests in tests/unit/docs-render.test.ts and tests/unit/docs-versions.test.ts:
+  `render` and `mountDoc` draw only the shown blocks and nothing for the markers; `docTree` hashes the opener with its
+  others, so restoring an old version restores alternatives
+- [ ] T039 [US2] Update src/engine/docs/render.ts, mount.ts and versions.ts. Make T038 pass
+- [ ] T040 [P] [US2] Write failing tests in tests/unit/alternatives.test.ts for doc ops and `selectShown(text)`: show
+  moves the current blocks to `others` as Markdown and the chosen Markdown into the container (one edit); keep removes
+  the markers; dismiss as on slides; deleting every shown block counts as dismiss; `selectShown` drops opener and end
+  lines; `keepCheck` (moved) fills data-model.md `Meta.keeps`
+- [ ] T041 [US2] Add doc ops, `selectShown` and the moved `keepCheck` to src/engine/alternatives.ts (and
+  src/engine/docs/ops.ts where block ops live). Make T040 pass
+- [ ] T042 [P] [US2] Write failing tests in tests/unit/rest.test.ts and tests/unit/doc-service.test.ts: the doc share
+  API and the Markdown export (src/app/doc-export.ts) send `selectShown` text, with no `occam:alternatives` fence
+- [ ] T043 [US2] Pass doc text through `selectShown` in api/_lib/share.ts and src/app/doc-export.ts. Make T042 pass
+
+### 3b. The doc editor
+
+- [ ] T044 [P] [US2] Write failing tests in tests/unit/docs-alternatives-node.test.ts: the Tiptap container node
+  (content `block+`, attrs shown + others) round-trips through the editor schema; typing, splitting and deleting
+  inside change only the shown blocks; switching is one Undo step
+- [ ] T045 [US2] Create src/app/components/docs/editor/alternatives.ts and register it in editor/index.ts and
+  editor/schema.ts. Make T044 pass
+- [ ] T046 [P] [US2] Write failing Playwright tests in tests/browser/doc-alternatives.spec.ts (seeded doc, stubbed
+  model): grey "k/N" margin chip and hairline ring; the same `AlternativesBar` floats bottom centre; ↑ ↓ swap in place
+  with the rest of the page not moving; Keep and Dismiss as on slides; Other ways from the block handle; Download →
+  Markdown and share link show only the shown blocks
+- [ ] T047 [US2] Show the chip and ring, reuse `AlternativesBar` unchanged, wire ↑ ↓ for the focused block and add
+  Other ways to src/app/components/docs/BlockHandle.tsx, in src/app/components/docs/DocEditing.tsx and DocScreen.tsx.
+  Make T046 pass
+
+### 3c. Generating doc alternatives and "Ask Occam to fix"
+
+- [ ] T048 [P] [US2] Extend tests/unit/agent-alternatives.test.ts with doc mode: form switches prose ↔ figure kinds;
+  spare keeps every figure, name and date and lists what it drops (FR-014); candidates validated with the doc checks
+  and `keepCheck`
+- [ ] T049 [US2] Add doc mode to `otherWays()` in src/engine/agent/alternatives.ts. Make T048 pass
+- [ ] T050 [P] [US5] Extend tests/unit/tools-alternatives.test.ts for doc targets of `add_alternatives` and
+  `choose_alternative` (adjacent `blockIds` only, `markdown` or `figure` items) and tests/unit/doc-tools.test.ts for
+  `get_doc` showing the `<!-- 3 ways: … -->` line
+- [ ] T051 [US5] Implement the doc parts in src/engine/tools/alternatives.ts and the `get_doc` line in
+  src/engine/tools/docs.ts. Make T050 pass
+- [ ] T052 [P] [US2] Write failing tests in tests/unit/doc-agent.test.ts: mode `fix` gets the normal write tools plus
+  `add_alternatives`; the prompt says to write directly and use alternatives only when the fix rewrites the maker's own
+  words (FR-020); `PROPOSE_ONLY` / `PROPOSE_TOOLS` are gone
+- [ ] T053 [US2] Replace mode `propose` with `fix` in src/engine/agent/doc-agent.ts and rewire "Ask Occam to fix" in
+  src/app/components/docs/useDocChecks.ts. Make T052 pass
+
+### 3d. Carry proposals over, then delete them
+
+- [ ] T054 [P] [US2] Write failing tests in tests/unit/carry-proposals.test.ts against the fake db
+  (tests/unit/fake-db.ts): each stored proposal becomes an `alternatives` group with the original shown and the
+  proposal as `others[0]`; each doc saved once with label "Proposals carried over"; running twice changes nothing
+  (SC-010)
+- [ ] T055 [US2] Write the one-off carry-over script in scripts/carry-proposals.ts (research.md R8). Make T054 pass
+- [ ] T056 [US2] Delete proposal code outright, no shims: src/engine/tools/doc-proposals.ts, src/engine/docs/proposals.ts,
+  src/engine/agent/propose.ts, src/app/components/docs/ProposalBar.tsx, proposal-preview.ts, useDocProposals.ts,
+  occamCache.ts, suggestionMarks.ts, editor/proposal.ts, `docBlockSuggestionsEnabled` in src/app/features.ts, the
+  `docProposal*` methods in api/_lib/db.ts, db-docs.ts, docs.ts, deck-service.ts, rest routes, and the proposal props in
+  CheckList.tsx and DocChecks.tsx. Delete their tests (tests/unit/propose.test.ts, docs-proposals.test.ts,
+  doc-proposals-hook.test.ts, docs-proposal-plugin.test.ts, tests/browser/doc-suggestions.spec.ts,
+  doc-suggestions-flag.spec.ts) and tests/agent-harness/doc-suggestions.ts
+- [ ] T057 [US5] Remove `propose_block`: update tests/unit/tools-registry.test.ts snapshot on purpose; replace the line
+  in src/engine/tools/guide-text.ts with "propose_block is gone; use add_alternatives to offer other ways to show a
+  block" and add the same to the change notes the guide carries (FR-021)
+- [ ] T058 Run all automated checks; quickstart §3 and §6 (script on a copy of the database). Leave the `proposals`
+  column for the next deploy and note it in docs/temp/. **Stop for review.**
+
+**Checkpoint**: Phase 3 shippable. Docs have alternatives; proposals are gone.
+
+---
+
+## Phase 4: Close calls (US4)
+
+**Goal**: on a close call for a new chat slide, the top pick is written and the runner-up joins as alternative 2 after
+the reply.
+
+**Independent test**: quickstart §5.
+
+- [ ] T059 [P] [US4] Write failing tests in tests/unit/agent.test.ts: after `create_slide` on a new, classified (not
+  named) slide with p1 − p2 ≤ Δ and p2 ≥ 0.25, the runner-up is generated after the reply as `trigger: 'close_call'`
+  and saved as an ordinary save; not when the maker named the template, one template clearly wins, or the turn made
+  several slides; at most once per turn; Undo still undoes the turn's slide
+- [ ] T060 [US4] Add `CLOSE_DELTA` beside `P_ACT` in src/engine/agent/pre.ts and the background runner-up in
+  src/engine/agent/agent.ts (via `otherWays` with the given probabilities). Replace line 54 of
+  src/engine/agent/agent-prompt.ts. Make T059 pass
+- [ ] T061 [P] [US4] Write failing tests in tests/unit/tools-core.test.ts (or the `suggest_template` test) that the
+  result carries `close: {template, p}` within Δ; add the deck guide line in src/engine/tools/guide-text.ts; implement
+  in src/engine/tools/choice.ts (FR-017)
+- [ ] T062 [US4] Write docs/temp/close-calls.mjs to compute the fire rate over tests/agent-harness/requests.json; set
+  `CLOSE_DELTA` so 10–15% of new-slide turns fire and 0% of named-template ones (SC-006). **Stop for review.**
+
+---
+
+## Phase 5: Richer default (US6, Part 2)
+
+**Goal**: agent-made slides use fitting template options at least half as often as the gallery.
+
+**Independent test**: quickstart §8.
+
+- [ ] T063 [US6] Write docs/temp/capability-use.mjs: per-template use of each capability (notes, marks, logos, icons,
+  side diagram, cell notes, status labels) in tests/agent-harness/results.json against src/engine/starters/starters.json;
+  record the "before" table in docs/temp/
+- [ ] T064 [US6] Write failing assertions in tests/unit/agent-prompt.test.ts and tests/unit/capabilities.test.ts for the
+  guidance the biggest gaps need, then close them in src/engine/slides/capabilities.ts, the template section of
+  `agentSystem` (src/engine/agent/agent-prompt.ts), the `exampleFor` picks and the MCP deck guide
+- [ ] T065 [US6] For any capability that renders wrong when used: add a fixture to the review page or lint fixture
+  first, then fix it in the slide engine (render / CSS / fitters), never per deck (FR-023)
+- [ ] T066 [US6] Re-run the agent harness and capability-use.mjs; confirm ≥ 50% of gallery rate and no rise in check
+  failures (SC-009); review changed slides at full size in both styles and themes; log in
+  docs/temp/apple-bar-review.md. **Stop for review.**
+
+---
+
+## Final phase: Polish
+
+- [ ] T067 [P] Run the agent harness for SC-003 (≥ 80% of generated alternatives pass, ≥ 90% of form ones differ in
+  template or kind) and SC-008 (nothing invented); record results in docs/temp/
+- [ ] T068 [P] Run `/speckit-analyze` and the architecture-validator on the changed files; fix findings
+- [ ] T069 Drop the `docs.proposals` column in the deploy after Phase 3 is live (migration in api/_lib/db.ts)
+
+---
+
+## Dependencies
+
+- **1a (T001–T008)** blocks everything else.
+- **1b (US3)** and **1c (US1 UI)** can run side by side after 1a; **1d** needs 1c's state wiring (T017) for the button.
+- **Phase 2** needs Phase 1. **Phase 3** needs Phase 1 (engine ops, `AlternativesBar`) and Phase 2 for the MCP doc
+  parts (T050–T051, T057).
+- **Phase 4** needs `otherWays()` (T019). **Phase 5** is independent of 2–4 but runs last so its harness run sees the
+  final prompt.
+- Inside each pair, the test task comes first and must fail before its implementation starts.
+
+## Parallel examples
+
+- Phase 1a: T001, T003, T005, T007 (four test files) together; then T002, T004, T006, T008.
+- Phase 1b/1c: T009, T011, T013, T014 together once 1a is done.
+- Phase 3a: T036, T038, T040, T042 together.
+
+## Implementation strategy
+
+- **MVP**: Phase 1 (US1 + US3). Stop there for the owner to look, as agreed.
+- Then one phase at a time, stopping at each phase end. Each phase leaves the app shippable.

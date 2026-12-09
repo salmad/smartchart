@@ -91,3 +91,33 @@ test('judgment checks land on the slide written this turn and the pending flag c
   expect(it.checks.map((c) => c.id)).toContain('J2')
   expect(it.checksPending).toBe(false)
 })
+
+test('a chat edit to a slide with alternatives changes the shown one and keeps the others, on it and on other slides (spec 003)', async () => {
+  const sec = (title: string) => ({ template: 'section' as const, title })
+  const meta = (id: string, axis: 'original' | 'form') => ({ id, axis, label: 'Chapter divider', why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] })
+  const alts = (other: string) => ({ shown: meta('a_1', 'original'), others: [{ meta: meta('a_2', 'form'), slide: sec(other) }] })
+  const agentStep = fakeAgent([() => toolCall('patch_slide', { slideId: 's1', set: { title: 'Edited' }, reply: 'Done.' })])
+  const h = harness({ agentStep, jev: fakeJev({ intent: ['other', 0.9] }) })
+  h.deps.dispatch({ type: 'items', items: [
+    { id: 's1', slide: sec('One'), status: 'ok', errors: [], warnings: [], checks: [], alts: alts('One other') },
+    { id: 's2', slide: sec('Two'), status: 'ok', errors: [], warnings: [], checks: [], alts: alts('Two other') }] })
+  await sendTurn('Retitle slide 1 to Edited', h.deps)
+  const [a, b] = h.state().items
+  expect(a.slide.title).toBe('Edited')
+  expect(a.alts?.others[0].slide.title).toBe('One other')
+  expect(b.alts?.others[0].slide.title).toBe('Two other')
+})
+
+test('Other ways adds alternatives without re-checking the shown slide or nudging in the reply', async () => {
+  const CHART = { template: 'chart', title: 'Revenue grew [[4.5×]] from £2.1m to £9.4m', source: 'Company accounts',
+    chart: { categories: ['2022', '2023', '2024', '2025'], format: '£{v}m', series: [{ name: 'Revenue', mark: 'bar', color: 'focus', values: [2.1, 4.8, 7.2, 9.4] }] } }
+  const agentStep = fakeAgent([() => toolCall('write_alternative', { slide: { ...CHART, footnote: 'Audited accounts.' }, why: 'with its source noted', depth: 'fuller' })])
+  const h = harness({ agentStep, jev: fakeJev({ template: ['quote', 0.05] }) })
+  let judged = 0
+  h.deps.judge = async () => { judged++; return { checks: [{ id: 'J1', ok: false, msg: 'Body supports the claim only partly' }], ms: 0 } }
+  h.deps.dispatch({ type: 'set', patch: { items: [{ id: 's1', slide: CHART as never, status: 'ok', errors: [], warnings: [], checks: [] }], current: 0 } })
+  const r = await sendTurn('Other ways to show slide 1', h.deps, [], 'other_ways')
+  expect(h.state().items[0].alts?.others.map((o) => o.meta.label)).toEqual(['Chart · fuller'])
+  expect(judged).toBe(0)
+  expect(r.reply).not.toMatch(/Worth a look/)
+})

@@ -7,6 +7,7 @@ import { commentsOf, type DeckComment } from '@/engine/comments'
 import type { PageRef } from '@/engine/pages/tree'
 import { newDeckId, type Item, type Message, type SavedDeck } from './store'
 import type { Role } from './workspaces'
+import { dismiss, keep, show, step } from '@/engine/alternatives'
 
 export type View = 'landing' | 'editor' | 'add'
 export interface AppState {
@@ -37,6 +38,10 @@ export type Action =
   | { type: 'pickStarter'; slide: Slide; id: string } | { type: 'insertStarter'; slide: Slide; id: string }
   | { type: 'removeSlide'; id: string } | { type: 'restoreSlide' } | { type: 'moveSlide'; id: string; to: number }
   | { type: 'edit'; id: string | null }
+  | { type: 'alts'; id: string; op: AltOp }
+
+/** What the maker does with a slide's alternatives (spec 003): step with ↑ ↓, show one, Keep, Dismiss. */
+export type AltOp = { kind: 'step'; dir: -1 | 1 } | { kind: 'show'; altId: string } | { kind: 'keep' } | { kind: 'dismiss'; altId: string }
 
 const PICKED = "Here's your slide. Tell me what to change: your numbers, your words, a different chart."
 
@@ -53,6 +58,12 @@ export function initialState(): AppState {
 export const locked = (s: Pick<AppState, 'busy' | 'editing'>) => s.busy || s.editing !== null
 
 const clamp = (i: number, items: Item[]) => Math.max(0, Math.min(i, items.length - 1))
+/** A different alternative is now the slide: the checks of the one before don't describe it, so they are cleared and
+    rerun (checksPending); its warnings are those it was added with. The one leaving keeps its warnings on its label. */
+function swapped(before: Item, after: Item): Item {
+  const others = after.alts?.others.map((o) => (o.slide === before.slide ? { ...o, meta: { ...o.meta, warnings: before.warnings } } : o))
+  return { ...after, ...(after.alts && others ? { alts: { ...after.alts, others } } : {}), status: 'ok', errors: [], checks: [], checksPending: true, warnings: after.alts?.shown.warnings ?? [] }
+}
 const starterItem = (id: string, slide: Slide): Item => ({ id, slide, status: 'ok', errors: [], warnings: [], checks: [] })
 
 export function reducer(s: AppState, a: Action): AppState {
@@ -112,6 +123,16 @@ export function reducer(s: AppState, a: Action): AppState {
       items.splice(at, 0, s.removed.item)
       return { ...s, items, current: at, removed: null }
     }
+    case 'alts': {
+      const at = s.items.findIndex((it) => it.id === a.id), it = s.items[at]
+      if (locked(s) || !it?.alts) return s
+      const op = a.op
+      const next = op.kind === 'step' ? step(it, op.dir) : op.kind === 'show' ? show(it, op.altId) : op.kind === 'keep' ? keep(it) : dismiss(it, op.altId)
+      if (next === it) return s
+      const items = s.items.slice()
+      items[at] = next.slide === it.slide ? next : swapped(it, next)
+      return { ...s, items }
+    }
     case 'moveSlide': {
       const from = s.items.findIndex((it) => it.id === a.id), to = Math.max(0, Math.min(a.to, s.items.length - 1))
       if (locked(s) || from < 0 || from === to) return s
@@ -137,7 +158,7 @@ export function toSaved(s: AppState): SavedDeck | null {
 
 /** What counts as an edit: the slides and their order, the name, the style, and the chat. Palette is a user preference. */
 export const editKey = (d: SavedDeck): string =>
-  JSON.stringify([d.name ?? null, d.style, d.items.map((it) => [it.id, it.slide]), (d.messages ?? []).map((m) => [m.kind, m.text]), d.history.length, d.comments ?? []])
+  JSON.stringify([d.name ?? null, d.style, d.items.map((it) => [it.id, it.slide, it.alts ?? null]), (d.messages ?? []).map((m) => [m.kind, m.text]), d.history.length, d.comments ?? []])
 
 /** The engine's deck: the footer is the cover title; with no cover, only the page number. */
 export function deckOf(s: AppState): Deck {

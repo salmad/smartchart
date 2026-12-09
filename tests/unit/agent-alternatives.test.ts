@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { otherWays } from '../../src/engine/agent/alternatives'
+import type { ChatMessage, JevFn } from '../../src/engine/agent/llm'
+import { STARTERS, starterSlide } from '../../src/engine/starters'
+import type { Slide, TemplateId } from '../../src/engine/types'
+import { fakeAgent, fakeJev, toolCall } from './fakes'
+
+const slideOf = (t: TemplateId): Slide => {
+  const s = STARTERS.find((x) => x.consulting.template === t)
+  if (!s) throw new Error(`no starter for ${t}`)
+  return starterSlide(s, 'consulting')
+}
+const chart = slideOf('chart'), table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
+/** A Jev double whose template answer spreads probability over several templates. */
+const spread = (p: Record<string, number>): JevFn & { calls: number } => {
+  const f = Object.assign(async (_state: string, questions: Record<string, unknown>) => {
+    f.calls++
+    const top = Object.entries(p).sort((a, b) => b[1] - a[1])[0][0]
+    const out: Record<string, unknown> = { _ms: 0 }
+    for (const id of Object.keys(questions)) out[id] = id === 'template' ? { choice: top, p: p[top], probabilities: p } : { choice: 'auto', p: 0.9, probabilities: {} }
+    return out
+  }, { calls: 0 })
+  return f as unknown as JevFn & { calls: number }
+}
+/** The template a writer call was asked for, from its prompt. */
+const asked = (m: ChatMessage[]) => /Write it as a (\w+) slide/.exec(m.map((x) => x.content ?? '').join('\n'))?.[1]
+const writes = (by: Record<string, Slide>, why = 'same figures, another form', depth: 'fuller' | 'spare' = 'fuller') =>
+  (m: ChatMessage[]) => {
+    const t = asked(m) ?? 'chart'
+    return toolCall('write_alternative', { slide: by[t], why, ...(t === 'chart' ? { depth } : {}) })
+  }
+const ok = () => ({ issues: [], lines: 1, warnings: [] })
+
+describe('otherWays', () => {
+  it('makes form alternatives from the runner-up templates and one depth alternative, labelled by code', async () => {
+    const jev = spread({ chart: 0.5, table: 0.25, number: 0.18, cards: 0.05, cover: 0.02 })
+    const fuller: Slide = { ...chart, title: `${chart.title}, marked` }
+    const agentStep = fakeAgent([writes({ table, number, chart: fuller }), writes({ table, number, chart: fuller }), writes({ table, number, chart: fuller })])
+    const r = await otherWays({ slide: chart, style: 'consulting', have: [chart], jev, agentStep, measure: ok })
+    expect(r.candidates.map((c) => [c.axis, c.slide.template, c.depth ?? null])).toEqual([['form', 'table', null], ['form', 'number', null], ['depth', 'chart', 'fuller']])
+    expect(r.candidates.every((c) => c.why === 'same figures, another form')).toBe(true)
+    expect(r.dropped).toEqual([])
+    expect(jev.calls).toBe(1)
+    // The prompt names the rules: same message, every figure, nothing invented.
+    const prompt = agentStep.calls[0].map((x) => x.content ?? '').join('\n')
+    expect(prompt).toMatch(/every figure/i)
+    expect(prompt).toMatch(/invent/i)
+  })
+  it('asks the router only over templates not already there, and leaves out those below 0.15', async () => {
+    const jev = fakeJev({ template: ['cards', 0.6] })
+    const spreadOver = Object.assign(async (state: string, questions: Parameters<JevFn>[1]) => {
+      const r = await jev(state, questions)
+      return Object.assign(r, { template: { ...r.template, probabilities: { cards: 0.6, number: 0.1, quote: 0.3 } } })
+    }, {}) as JevFn
+    const agentStep = fakeAgent([writes({ cards, chart }), writes({ cards, chart }), writes({ cards, chart })])
+    const r = await otherWays({ slide: chart, style: 'consulting', have: [chart, table], jev: spreadOver, agentStep, measure: ok, repairs: 0 })
+    const offered = Object.keys(jev.calls[0].questions.template.options)
+    expect(offered).not.toContain('chart'); expect(offered).not.toContain('table'); expect(offered).not.toContain('section')
+    expect(offered).toContain('cards')
+    expect(agentStep.calls.map(asked)).toEqual(['cards', 'quote', 'chart'])
+    expect(r.candidates.filter((c) => c.axis === 'form').map((c) => c.slide.template)).toEqual(['cards'])
+  })
+  it('makes each depth once: spare after fuller, none after both', async () => {
+    const jev = spread({ table: 0.9 })
+    const spare: Slide = { ...chart, title: `${chart.title}, plainly` }
+    const one = fakeAgent([writes({ table, chart: spare }), writes({ table, chart: spare }, 'only what carries it', 'spare')])
+    const r = await otherWays({ slide: chart, style: 'consulting', have: [chart], depths: ['fuller'], jev, agentStep: one, measure: ok })
+    expect(one.calls[1].map((x) => x.content ?? '').join('\n')).toMatch(/spare/)
+    expect(r.candidates.find((c) => c.axis === 'depth')?.depth).toBe('spare')
+    const two = fakeAgent([writes({ table, chart })])
+    await otherWays({ slide: chart, style: 'consulting', have: [chart], depths: ['fuller', 'spare'], jev, agentStep: two, measure: ok })
+    expect(two.calls.map(asked)).toEqual(['table'])
+  })
+  it('drops a candidate that fails its checks or repeats one already there, with the reason', async () => {
+    const jev = spread({ chart: 0.5, table: 0.3, number: 0.2 })
+    const agentStep = fakeAgent([writes({ table, number, chart }), writes({ table, number, chart }), writes({ table, number, chart })])
+    const measure = (s: Slide) => (s.template === 'number' ? { issues: ['number.caption overflows by 40px'], lines: 1, warnings: [] } : ok())
+    const r = await otherWays({ slide: chart, style: 'consulting', have: [chart], jev, agentStep, measure, shortenRounds: 0, repairs: 0 })
+    expect(r.candidates.map((c) => c.slide.template)).toEqual(['table'])
+    expect(r.dropped.map((d) => [d.axis, d.why])).toEqual([['form', expect.stringMatching(/overflows/)], ['depth', expect.stringMatching(/same as/)]])
+  })
+  it('a draft that fails its checks goes back to its writer with the issues, once', async () => {
+    const jev = spread({ table: 1 })
+    const bad = { ...table, halves: [] }
+    const first = writes({ table: bad, chart: { ...chart, source: 'Company accounts, audited' } })
+    const agentStep = fakeAgent([first, first, (m) => {
+      expect(m.at(-1)?.role).toBe('tool')
+      expect(m.at(-1)?.content).toMatch(/halves/)
+      return toolCall('write_alternative', { slide: table, why: 'ranked' })
+    }])
+    const r = await otherWays({ slide: chart, style: 'consulting', have: [chart], jev, agentStep, measure: ok })
+    expect(r.candidates.map((c) => c.slide.template)).toEqual(['table', 'chart'])
+    expect(agentStep.calls).toHaveLength(3)
+  })
+  it('a writer that answers without the tool is dropped, not guessed at', async () => {
+    const jev = spread({ chart: 0.6, table: 0.4 })
+    const agentStep = fakeAgent([{ role: 'assistant', content: 'I cannot' }, { role: 'assistant', content: 'nope' }, { role: 'assistant', content: 'no' }, { role: 'assistant', content: 'no' }])
+    const r = await otherWays({ slide: chart, style: 'consulting', have: [chart], jev, agentStep, measure: ok })
+    expect(r.candidates).toEqual([])
+    expect(r.dropped).toHaveLength(2)
+  })
+  it('a cover slide gets no other ways', async () => {
+    const r = await otherWays({ slide: slideOf('cover'), style: 'consulting', have: [], jev: fakeJev(), agentStep: fakeAgent([]), measure: ok })
+    expect(r.candidates).toEqual([])
+    expect(r.dropped[0].why).toMatch(/cover/i)
+  })
+})

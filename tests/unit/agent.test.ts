@@ -2,7 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { runTurn } from "../../src/engine/agent/agent";
 import type { AgentDeck, AgentSlide, MeasureFn } from "../../src/engine/agent/agent";
-import type { ChatMessage } from "../../src/engine/agent/llm";
+import type { ChatMessage, JevFn } from "../../src/engine/agent/llm";
 import type { Slide } from "../../src/engine/types";
 import { fakeAgent, fakeJev, say, toolCall } from "./fakes";
 import { must } from "./must";
@@ -304,4 +304,37 @@ test("comments: a sure edit on a slide with open comments does not end the turn 
   const r = await runTurn({ ...ctx, text: "Address the open comment on slide 1.", selection: { slideId: "s_ab12" }, models: { agentStep, jev: fakeJev({ intent: ["edit_selected", 0.95] }) } });
   assert.equal(r.reply, "Updated the title and resolved Sam's comment.");
   assert.ok(ctx.deck.comments?.[0].done);
+});
+
+/* Other ways (spec 003): the selected slide gains alternatives; the reply is one sentence, written by code. */
+const TABLE: Slide = { template: "table", title: "Revenue grew [[4.5×]] from £2.1m to £9.4m", source: "Company accounts",
+  table: { columns: [{ label: "Year" }, { label: "Revenue", align: "right" }], rows: [["2022", "£2.1m"], ["2023", "£4.8m"], ["2024", "£7.2m"], ["2025", "£9.4m"]].map((r) => ({ cells: r.map((value) => ({ value })) })) } } as unknown as Slide;
+const spreadJev = (intent: [string, number]) => Object.assign(async (_s: string, q: Record<string, unknown>) => {
+  const out: Record<string, unknown> = { _ms: 0 }
+  for (const id of Object.keys(q)) out[id] = id === "intent" ? { choice: intent[0], p: intent[1], probabilities: {} }
+    : id === "template" ? { choice: "chart", p: 0.6, probabilities: { chart: 0.6, table: 0.4 } } : { choice: "end", p: 0.9, probabilities: {} };
+  return out;
+}, {}) as unknown as JevFn;
+
+test("other ways: the selected slide gains alternatives and the reply is one sentence", async () => {
+  const ctx = setup([{ id: "s_1", slide: structuredClone(CHART), issues: [], warnings: [] }]);
+  const asked = (m: ChatMessage[]) => /Write it as a (\w+) slide/.exec(m.map((x) => x.content ?? "").join("\n"))?.[1];
+  const step = (m: ChatMessage[]) => toolCall("write_alternative", asked(m) === "table" ? { slide: TABLE, why: "the same figures as a table" } : { slide: { ...CHART, footnote: "Audited accounts." }, why: "with its source noted", depth: "fuller" });
+  const agentStep = fakeAgent([step, step]);
+  const r = await runTurn({ ...ctx, text: "show me other ways to show this", selection: { slideId: "s_1" }, models: { agentStep, jev: spreadJev(["other_ways", 0.9]) } });
+  const s = must(ctx.deck.slides[0], "slide");
+  assert.equal(s.slide?.title, CHART.title, "the shown slide is unchanged");
+  assert.deepEqual(s.alts?.others.map((o) => o.meta.label), ["Table", "Chart · fuller"]);
+  assert.equal(s.alts?.others[0].meta.trigger, "asked");
+  assert.equal(r.reply.split(/(?<=[.!?])\s+/).filter(Boolean).length, 1, r.reply);
+  assert.match(r.reply, /3 ways/);
+  assert.deepEqual(r.written, ["s_1"]);
+});
+
+test("other ways: nothing passes → no alternatives, and the reply says so", async () => {
+  const ctx = setup([{ id: "s_1", slide: structuredClone(CHART), issues: [], warnings: [] }]);
+  const agentStep = fakeAgent([say("no"), say("no"), say("no"), say("no")]);
+  const r = await runTurn({ ...ctx, text: "other ways please", selection: { slideId: "s_1" }, models: { agentStep, jev: spreadJev(["other_ways", 0.9]) } });
+  assert.equal(ctx.deck.slides[0].alts, undefined);
+  assert.equal(r.reply, "No other way fits this slide.");
 });

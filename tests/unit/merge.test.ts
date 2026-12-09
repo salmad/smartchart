@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { mergeDecks, type SavedDeck } from '../../src/app/store'
+import { mergeDecks, type Item, type SavedDeck } from '../../src/app/store'
 
-const item = (id: string, title: string) => ({ id, slide: { template: 'section' as const, title }, status: 'ok' as const, errors: [], warnings: [], checks: [] })
-const deck = (items: ReturnType<typeof item>[], history: { role: 'user'; content: string }[] = []): SavedDeck =>
+const item = (id: string, title: string): Item => ({ id, slide: { template: 'section' as const, title }, status: 'ok' as const, errors: [], warnings: [], checks: [] })
+const deck = (items: Item[], history: { role: 'user'; content: string }[] = []): SavedDeck =>
   ({ id: 'd', style: 'consulting', theme: 'ink', accent: null, current: 0, items, history, working: [], messages: [], updated: 1 })
 
 describe('mergeDecks', () => {
@@ -36,5 +36,21 @@ describe('mergeDecks', () => {
     const local = deck([item('b', 'B'), item('a', 'A')])
     expect(mergeDecks(local, deck([item('a', 'A'), item('b', 'B')]), base).deck.items.map((i) => i.id)).toEqual(['b', 'a'])
     expect(mergeDecks(local, deck([item('a', 'A'), item('b', 'B'), item('c', 'C')]), base).deck.items.map((i) => i.id)).toEqual(['b', 'c', 'a'])
+  })
+})
+
+describe('mergeDecks with alternatives', () => {
+  const alts = (other: string) => ({ shown: { id: 'a_1', axis: 'original' as const, label: 'Chapter divider', why: 'w', by: 'You', trigger: 'asked' as const, at: 1, warnings: [] },
+    others: [{ meta: { id: 'a_2', axis: 'form' as const, label: 'Table', why: 'w', by: 'Occam', trigger: 'asked' as const, at: 1, warnings: [] }, slide: { template: 'section' as const, title: other } }] })
+  const base = deck([item('a', 'A'), item('b', 'B')])
+  it('an item that gained alternatives on the server counts as changed and is taken', () => {
+    const server = deck([{ ...item('a', 'A'), alts: alts('A2') }, item('b', 'B')])
+    const m = mergeDecks(base, server, base)
+    expect(m.changed).toEqual(['a'])
+    expect(m.deck.items[0].alts?.others[0].slide.title).toBe('A2')
+  })
+  it('alternatives changed here are kept over an unchanged server item', () => {
+    const local = deck([{ ...item('a', 'A'), alts: alts('mine') }, item('b', 'B')])
+    expect(mergeDecks(local, base, base).deck.items[0].alts?.others[0].slide.title).toBe('mine')
   })
 })

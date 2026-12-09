@@ -20,6 +20,7 @@ const INTENTS: Record<string, string> = {
   new_slide: "Add one new slide with this content.",
   edit_selected: "Change something on the selected slide: wording, numbers, a series, a choice such as bar or line, a card, the focus.",
   change_template: "Show the selected slide as another kind of slide (as a table, as a chart, as cards).",
+  other_ways: "See other ways to show the selected slide, to choose between them (no particular template named).",
   several_slides: "Add or change several slides in one request.",
   ask: "Too unclear to act on: the agent must ask one question first.",
   other: "A question, a comment, thanks, or anything that does not change the deck.",

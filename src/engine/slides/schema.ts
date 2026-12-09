@@ -639,6 +639,9 @@ const isStyleMap = <T>(v: ByStyle<T>): v is Partial<Record<Style, T>> =>
 const byStyle = <T>(v: ByStyle<T> | undefined, style: Style): T | undefined => (v !== undefined && isStyleMap(v) ? v[style] : (v as T | undefined));
 const inStyle = (def: FieldDef, style: Style) => !def.styles || def.styles.includes(style);
 
+/** What the app's template menu calls each template; alternatives are labelled with it too. */
+export const TEMPLATE_NAME: Record<TemplateId, string> = { chart: "Chart", pair: MIXED_HALVES ? "Two halves" : "Two charts", table: "Table", number: "Number", quote: "Quote", steps: "Steps", cards: "Cards", summary: "Summary", image: "Picture", team: "Team", logos: "Logos", agenda: "Agenda", cover: "Cover", section: "Chapter divider", diagram: "Diagram" };
+
 /** Own keys only, so "constructor" or "toString" is never a template. */
 export const isTemplate = (id: unknown): id is TemplateId => typeof id === "string" && Object.hasOwn(MENU, id);
 

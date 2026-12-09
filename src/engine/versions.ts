@@ -4,6 +4,12 @@
    blobs; there is no patch chain to replay. Framework-free: the server and the in-browser dev account share it. */
 import { DEFAULT_USER_LOOK } from './look.js'
 import type { Slide, Style, Theme } from "./types.js";
+import type { Alts } from "./alternatives.js";
+
+/** What a blob holds: the slide alone, as always, or the slide with its alternatives (spec 003), so restoring a
+    version brings them back. A deck without alternatives keeps every hash it had. */
+export type SlideBlob = Slide | { slide: Slide; alts: Alts };
+const isWrapped = (b: SlideBlob): b is { slide: Slide; alts: Alts } => "alts" in b && "slide" in b && !("template" in b);
 
 export interface Tree { style: Style; theme: Theme; accent: string | null; slides: [id: string, hash: string][] }
 /** A version as a list shows it. `by` is who wrote it (You, Occam, or an agent's client name); `turn` groups the
@@ -33,14 +39,15 @@ export function hash(s: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + s.length.toString(36);
 }
 
-interface SavedData { style?: Style; items?: { id: string; slide: Slide }[] }
+interface SavedData { style?: Style; items?: { id: string; slide: Slide; alts?: Alts }[] }
 
 /** A saved deck as a tree, its blobs (hash → slide) and its key (the tree's own hash: equal keys, equal decks). */
-export function treeOf(data: unknown): { tree: Tree; blobs: Map<string, Slide>; key: string } {
-  const d = (data && typeof data === "object" ? data : {}) as SavedData, blobs = new Map<string, Slide>();
+export function treeOf(data: unknown): { tree: Tree; blobs: Map<string, SlideBlob>; key: string } {
+  const d = (data && typeof data === "object" ? data : {}) as SavedData, blobs = new Map<string, SlideBlob>();
   const slides = (d.items ?? []).map((it): [string, string] => {
-    const h = hash(JSON.stringify(it.slide));
-    blobs.set(h, it.slide);
+    const blob: SlideBlob = it.alts ? { slide: it.slide, alts: it.alts } : it.slide;
+    const h = hash(JSON.stringify(blob));
+    blobs.set(h, blob);
     return [it.id, h];
   });
   const tree: Tree = { style: d.style === "pitch" ? "pitch" : "consulting", theme: DEFAULT_USER_LOOK.theme, accent: DEFAULT_USER_LOOK.accent, slides };
@@ -85,15 +92,16 @@ export function describeDiff(d: TreeDiff): string {
 }
 
 /** The hashes a tree needs that are not already known. */
-export const missingBlobs = (tree: Tree, known: Map<string, Slide>) => [...new Set(tree.slides.map(([, h]) => h))].filter((h) => !known.has(h));
+export const missingBlobs = (tree: Tree, known: Map<string, SlideBlob>) => [...new Set(tree.slides.map(([, h]) => h))].filter((h) => !known.has(h));
 
 /** A tree and its blobs back as slides, in order; null when a blob is missing. */
-export function slidesOf(tree: Tree, blobs: Map<string, Slide>): { id: string; slide: Slide }[] | null {
-  const out: { id: string; slide: Slide }[] = [];
+export function slidesOf(tree: Tree, blobs: Map<string, SlideBlob>): { id: string; slide: Slide; alts?: Alts }[] | null {
+  const out: { id: string; slide: Slide; alts?: Alts }[] = [];
   for (const [id, h] of tree.slides) {
-    const slide = blobs.get(h);
-    if (!slide) return null;
-    out.push({ id, slide: structuredClone(slide) });
+    const blob = blobs.get(h);
+    if (!blob) return null;
+    const b = structuredClone(blob);
+    out.push(isWrapped(b) ? { id, slide: b.slide, alts: b.alts } : { id, slide: b });
   }
   return out;
 }
@@ -101,7 +109,7 @@ export function slidesOf(tree: Tree, blobs: Map<string, Slide>): { id: string; s
 /** The one rule every store follows: given the head, write a save's version (or skip it). */
 export interface VersionStore {
   head(): Promise<VersionHead | null>;
-  write(step: "replace" | "add", v: { replace: number | null; rev: number; meta: VersionMeta; tree: Tree; key: string; blobs: Map<string, Slide>; at: number }): Promise<void>;
+  write(step: "replace" | "add", v: { replace: number | null; rev: number; meta: VersionMeta; tree: Tree; key: string; blobs: Map<string, SlideBlob>; at: number }): Promise<void>;
 }
 export async function record(store: VersionStore, data: unknown, meta: VersionMeta, rev: number, now: number): Promise<"skip" | "replace" | "add"> {
   const head = await store.head(), { tree, blobs, key } = treeOf(data), step = nextStep(head, meta, key, now);

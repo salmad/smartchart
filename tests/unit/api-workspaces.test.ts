@@ -66,6 +66,34 @@ describe('workspaces API', () => {
     expect((await D.ws('GET', `?id=${ws}&members`)).status).toBe(404)
   })
 
+  it('viewers and share links get the selected alternative only, never the others (spec 003)', async () => {
+    const { as } = world(), A = as(ann), C = as(cy)
+    const shown = { template: 'section', title: 'Shown' }, other = { template: 'section', title: 'Hidden other' }
+    const alts = { shown: { id: 'a_1', axis: 'original', label: 'Chapter divider', why: 'w', by: 'You', trigger: 'asked', at: 1, warnings: [] },
+      others: [{ meta: { id: 'a_2', axis: 'form', label: 'Table', why: 'w', by: 'Occam', trigger: 'asked', at: 1, warnings: [] }, slide: other }] }
+    expect((await A.decks('PUT', '', { ...deck('d_9'), data: { items: [{ id: 's_1', slide: shown, alts }] } })).status).toBe(200)
+    const ws = await personal(A)
+    await C.ws('POST', `?accept=${await invite(A, ws, cy.email, 'viewer')}`)
+    expect(JSON.stringify(await json(A.decks('GET', '?id=d_9')))).toContain('Hidden other')
+    const seen = JSON.stringify(await json(C.decks('GET', '?id=d_9')))
+    expect(seen).toContain('Shown')
+    expect(seen).not.toContain('Hidden other')
+    expect(seen).not.toContain('"alts"')
+    // History too: a version's blob holds the alternatives, and a viewer reads it as the shown slide only.
+    const versions = await json<{ tree: { slides: [string, string][] } }[]>(C.decks('GET', '?id=d_9&versions'))
+    const hashes = versions.flatMap((v) => v.tree.slides.map(([, h]) => h))
+    expect(hashes.length).toBeGreaterThan(0)
+    const blobs = JSON.stringify(await json(C.decks('GET', `?id=d_9&blobs=${hashes.join(',')}`)))
+    expect(blobs).toContain('Shown')
+    expect(blobs).not.toContain('Hidden other')
+    expect(JSON.stringify(await json(A.decks('GET', `?id=d_9&blobs=${hashes.join(',')}`)))).toContain('Hidden other')
+    const token = (await json<{ token?: string; share?: string }>(A.share('POST', '?id=d_9')))
+    const t = token.token ?? token.share ?? ''
+    const shared = JSON.stringify(await json(A.share('GET', `?s=${t}`)))
+    expect(shared).toContain('Shown')
+    expect(shared).not.toContain('Hidden other')
+  })
+
   it('a new deck goes into the workspace asked for, only where the writer may edit', async () => {
     const { as, db } = world(), A = as(ann), C = as(cy)
     const ws = await personal(A), acme = (await json<{ id: string }>(A.ws('POST', '', { name: 'Acme' }))).id

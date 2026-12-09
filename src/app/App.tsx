@@ -16,7 +16,7 @@ import { config } from './config'
 import { installDebug } from './debug'
 import { createMeasurer, type Measurer } from './measure'
 import { chipsFor, refreshPills } from './pills'
-import { deckOf, editKey, locked, toSaved } from './state'
+import { deckOf, editKey, locked, toSaved, type AltOp } from './state'
 import type { PageRef } from '@/engine/pages/tree'
 import { addLinked, saveEdit } from './edit/save'
 import type { PageTables } from './components/TablePicker'
@@ -42,7 +42,10 @@ import { bootDone } from './boot'
 import { forgetCachedDeck, touchLastDeckInWorkspace } from './cached-decks'
 import { keptDeck, openDeckFromServer, openKeptDeck } from './open-kept-deck'
 import { findDeck } from './remote'
-import { recheckInIdle } from './recheck'
+import { recheckInIdle, recheckShown } from './recheck'
+import { canHaveAlts, listOf, positionOf } from '@/engine/alternatives'
+import { NO_OTHER_WAY } from '@/engine/agent/agent'
+import { toast } from 'sonner'
 import { useWorkspace } from './components/sidebar/useWorkspace'
 import { useRowActions } from './components/sidebar/useRowActions'
 import type { DocRepo } from './docs'
@@ -341,8 +344,8 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const { live, busy, current, items } = s
   useEffect(() => refreshPills(app), [live, busy, current, items, app])
 
-  const send = useCallback(async (text: string, files: Attached[] = []) => {
-    const r = await sendTurn(text, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }, files)
+  const send = useCallback(async (text: string, files: Attached[] = [], intent?: 'other_ways') => {
+    const r = await sendTurn(text, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }, files, intent)
     // The save after the turn is the agent's: its version carries the turn and the request in the user's words.
     if (r.turn) author.current = { by: 'agent', turn: r.turn, label: text.trim().slice(0, 300) || 'Files' }
     if (r.written?.length) offerTour()
@@ -372,6 +375,12 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const bar = {
     onStyle: (style: Style) => { if (!locked(app.getState())) setStyle(style) },
     onPresent: present,
+    // Other ways (spec 003): a turn like any other, so it locks the deck and shows its progress in the chat.
+    onOtherWays: () => {
+      const st = app.getState(), it = st.items[st.current]
+      if (locked(st) || !st.live || !it || !canHaveAlts(it.slide)) return
+      void send(`Other ways to show slide ${st.current + 1}`, [], 'other_ways').then((r) => { if (r.reply === NO_OTHER_WAY) toast(NO_OTHER_WAY) })
+    },
     onAdd: () => { if (!locked(app.getState()) && app.getState().items.length) app.dispatch({ type: 'set', patch: { view: 'add' } }) },
     decksOpen, onToggleDecks: toggleDecks, chatOpen, onToggleChat: toggleChat,
     onSite: () => leaveTo('/home'),
@@ -412,6 +421,18 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const onSelect = useCallback((index: number) => app.dispatch({ type: 'select', index }), [app])
   const onMove = useCallback((id: string, to: number) => app.dispatch({ type: 'moveSlide', id, to }), [app])
   // Speaker notes change nothing on the slide, so they are written straight to it: no checks or measuring to rerun.
+  // Alternatives (spec 003): ↑ ↓ fold into the next save; Keep and Dismiss each record a version of their own.
+  const onAlts = useCallback((id: string, op: AltOp) => {
+    const it = app.getState().items.find((x) => x.id === id)
+    if (!it?.alts) return
+    const label = listOf(it)[positionOf(it) - 1]?.label ?? ''
+    if (op.kind === 'keep' || op.kind === 'dismiss') author.current = { by: 'you', turn: `alt_${Date.now().toString(36)}`, label: `${op.kind === 'keep' ? 'Kept' : 'Dismissed'}: ${label}` }
+    app.dispatch({ type: 'alts', id, op })
+    if (app.getState().items.find((x) => x.id === id)?.checksPending) recheckShown(id, { app, measurer })
+    // Saved at once, not after the autosave's pause, so a Dismiss then a quick Keep stay two versions.
+    const saved = (op.kind === 'keep' || op.kind === 'dismiss') && toSaved(app.getState())
+    if (saved && !viewOnly) void persist(saved)
+  }, [app, measurer, persist, viewOnly])
   const onTalk = useCallback((id: string, talk: string) => app.dispatch({ type: 'items', items: app.getState().items.map((it) => (it.id === id && it.slide ? { ...it, slide: { ...it.slide, talk } } : it)) }), [app])
   const onRemove = useCallback((id: string) => app.dispatch({ type: 'removeSlide', id }), [app])
   const onRestore = useCallback(() => app.dispatch({ type: 'restoreSlide' }), [app])
@@ -471,7 +492,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
         ? <Suspense fallback={<div className="h-full bg-app-bg" />}><DocScreen id={docOnScreen} docs={docs} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
           look={{ theme: userLook.theme, accent: userLook.accent }} tables={tables}
           shareId={backup ? docOnScreen : null} /></Suspense>
-        : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} tables={deckTables} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} decks={sidebar} />}
+        : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} tables={deckTables} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} onAlts={onAlts} decks={sidebar} />}
       {/* The tour ends at Connect an agent, so taking it answers the agent nudge too. */}
       {tour.touring && <Tour onClose={() => { tour.stop(); void agentConnect.dismiss() }} onShow={setTourShow} />}
       {tour.nudge && !tour.touring && <TourNudge onStart={tour.start} onDismiss={tour.dismiss} />}

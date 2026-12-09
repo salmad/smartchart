@@ -1,7 +1,6 @@
 import { keyId, MAX_KEYS, NO_COMMENT, type Db, type DeckEventRow, type DeckRow, type DocPresence, type DocVersion, type KeyRow, type Presence } from '../../api/_lib/db'
 import { can, type Action, type Role } from '../../api/_lib/access'
-import { KEEP, type Version } from '../../src/engine/versions'
-import type { Slide } from '../../src/engine/types'
+import { KEEP, type SlideBlob, type Version } from '../../src/engine/versions'
 import type { Block } from '../../src/engine/docs/types'
 import { MAX_DOC_COMMENTS, type DocComment } from '../../src/engine/comments'
 import { MAX_DOC_PROPOSALS, type DocProposal, type ProposalOp } from '../../src/engine/docs/proposals'
@@ -26,7 +25,7 @@ export type FakeDb = Db & FakeWorkspaces & {
   rate: Map<string, number>
   calls: Map<string, number>
   versions: (Version & { user: string; deck: string; key: string })[]
-  blobStore: Map<string, Slide>
+  blobStore: Map<string, SlideBlob>
   docVersions: (DocVersion & { user: string; doc: string; key: string })[]
   docBlobStore: Map<string, Block>
 }
@@ -44,7 +43,7 @@ export function fakeDb(): FakeDb {
   const rate = new Map<string, number>()
   const calls = new Map<string, number>()
   const versions: FakeDb['versions'] = []
-  const blobStore = new Map<string, Slide>()
+  const blobStore = new Map<string, SlideBlob>()
   const docVersions: FakeDb['docVersions'] = []
   const docBlobStore = new Map<string, Block>()
   let n = 0, clock = 0
@@ -132,7 +131,7 @@ export function fakeDb(): FakeDb {
     listVersions: async (u, id) => deckIf(u, id, 'read')
       ? versions.filter((x) => x.deck === id).map(({ user: _u, deck: _d, key: _k, ...v }) => structuredClone(v)).reverse() : [],
     blobs: async (u, id, hashes) => deckIf(u, id, 'read') && versions.some((x) => x.deck === id)
-      ? hashes.filter((h) => blobStore.has(`${id}:${h}`)).map((h) => ({ hash: h, slide: structuredClone(blobStore.get(`${id}:${h}`) as Slide) })) : [],
+      ? hashes.filter((h) => blobStore.has(`${id}:${h}`)).map((h) => ({ hash: h, slide: structuredClone(blobStore.get(`${id}:${h}`) as SlideBlob) })) : [],
     listDecks: async (u, w) => [...rows.values()].filter((r) => (w === undefined || r.ws === w) && can(role(u, r), 'read'))
       .sort((a, b) => b.updated - a.updated).map(summary),
     getDeck: async (u, id) => { const r = deckIf(u, id, 'read'); return r ? { ...structuredClone(r), workspaceId: r.ws, role: role(u, r) as Role } : null },

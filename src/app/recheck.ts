@@ -30,3 +30,14 @@ export function recheckInIdle({ app, measurer, deckId, skip, idle = later, batch
   }
   idle(step)
 }
+
+/** An alternative just shown in a slide's place (spec 003): measured and rule-checked as the slide it now is. Judgment
+    checks wait for the maker's next edit or turn, so stepping through alternatives costs no model call. */
+export function recheckShown(id: string, { app, measurer }: { app: Store; measurer: () => Measurer }): void {
+  const s = app.getState(), i = s.items.findIndex((it) => it.id === id), it = s.items[i]
+  if (!it) return
+  const m = measurer(), errors = m.measure(it.slide, deckOf(s), i)
+  const done: Partial<typeof it> = { errors, warnings: m.warnings ?? [], status: errors.length ? 'draft' : 'ok', checks: ruleChecks(it.slide, s.style, m.lines), checksPending: false }
+  // Only if the same slide is still shown: a further step reruns this for the next one.
+  app.dispatch({ type: 'items', items: app.getState().items.map((x) => (x.id === id && x.slide === it.slide ? { ...x, ...done } : x)) })
+}

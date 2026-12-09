@@ -1,7 +1,6 @@
 /* Decks on the server for a signed-in user (/api/decks). The session cookie authenticates each call;
    a 401 means the session ended, and `onSignedOut` hears about it. */
-import type { Slide } from '@/engine/types'
-import type { Version } from '@/engine/versions'
+import type { SlideBlob, Version } from '@/engine/versions'
 import { refOf } from './pages-wire'
 import type { Role } from './workspaces'
 import { deckBody, deckName, localDeckRepo, type DeckEvent, type DeckRepo, type DeckSummary, type Presence, type SavedDeck } from './store'
@@ -103,7 +102,7 @@ export function remoteDeckRepo({ fetcher = (...a) => fetch(...a), onSignedOut, w
     blobs: async (id, hashes) => {
       if (!hashes.length) return []
       const r = await call(`?id=${encodeURIComponent(id)}&blobs=${hashes.map(encodeURIComponent).join(',')}`)
-      return r.ok ? ((await r.json()) as { hash: string; slide: Slide }[]) : []
+      return r.ok ? ((await r.json()) as { hash: string; slide: SlideBlob }[]) : []
     },
     seed: (deck, rev, role) => { revs.set(deck.id, rev); bases.set(deck.id, structuredClone(deck)); if (role) roles.set(deck.id, role) },
     base: (id) => bases.get(id) ?? null,

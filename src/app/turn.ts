@@ -27,7 +27,7 @@ function readable(msg: string): string {
 }
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] = []): Promise<TurnRecord> {
+export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] = [], intent?: 'other_ways'): Promise<TurnRecord> {
   const { measurer, dispatch, getState, models, judge = judgmentChecks } = deps
   // Attached files go to the agent in full; the chat shows them as chips, and routing reads only their start.
   const ask = input.trim(), text = withFiles(ask, files), brief = briefOf(ask, files)
@@ -42,11 +42,11 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
   const setBot = (m: Message) => { const messages = getState().messages.slice(); messages[botAt] = m; dispatch({ type: 'set', patch: { messages } }) }
   const log = (step: TraceStep) => { trace.push(step); setBot({ kind: 'bot', text: '', sub: WORKING, trace: trace.slice() }) }
 
-  const adeck: AgentDeck = { style: start.style, theme: start.theme, comments: structuredClone(start.comments), slides: start.items.map((it) => ({ id: it.id, slide: it.slide, issues: it.errors || [], warnings: it.warnings || [], checks: it.checks || [] })) }
+  const adeck: AgentDeck = { style: start.style, theme: start.theme, comments: structuredClone(start.comments), slides: start.items.map((it) => ({ id: it.id, slide: it.slide, issues: it.errors || [], warnings: it.warnings || [], checks: it.checks || [], ...(it.alts ? { alts: it.alts } : {}) })) }
   const cur = start.items[start.current]
   const sync = (d: AgentDeck, focusId?: string) => {
     const items: Item[] = d.slides.filter((s): s is typeof s & { slide: Slide } => !!s.slide)
-      .map((s) => ({ id: s.id, slide: s.slide, status: s.issues.length ? 'draft' : 'ok', errors: s.issues, warnings: s.warnings, checks: s.checks || [], checksPending: false }))
+      .map((s) => ({ id: s.id, slide: s.slide, status: s.issues.length ? 'draft' : 'ok', errors: s.issues, warnings: s.warnings, checks: s.checks || [], checksPending: false, ...(s.alts ? { alts: s.alts } : {}) }))
     dispatch({ type: 'items', items, focusId })
     // Comments the agent resolved this turn.
     if (d.comments && d.comments !== getState().comments) dispatch({ type: 'set', patch: { comments: d.comments } })
@@ -61,12 +61,14 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
   }, { lines: 1, warnings: [] as string[] })
 
   try {
-    const r = await runTurn({ text, ask, brief, deck: adeck, history, working, selection: cur ? { slideId: cur.id } : null, edited: start.edited, measure, log, onChange: sync, models })
+    const r = await runTurn({ text, ask, brief, deck: adeck, history, working, selection: cur ? { slideId: cur.id } : null, edited: start.edited, measure, log, onChange: sync, models, intent })
     sync(adeck, r.written.at(-1) || getState().items[getState().current]?.id)
     dispatch({ type: 'items', items: recheckRules(getState(), measurer) })
-    // Checks before the reply: what failed on the slides just written becomes a nudge in the reply.
-    const tc = performance.now(), checks = (await Promise.all(r.written.map((id) => runChecks(id, deps, judge)))).flat()
-    if (r.written.length) log({ step: 'Checks', model: 'Jev', ms: Math.round(performance.now() - tc), detail: `${checks.filter((c) => !c.ok).length} to look at` })
+    // Checks before the reply: what failed on the slides just written becomes a nudge in the reply. Other ways
+    // leaves the shown slide as it was, so it has nothing new to check.
+    const checked = r.pre?.intent === 'other_ways' ? [] : r.written
+    const tc = performance.now(), checks = (await Promise.all(checked.map((id) => runChecks(id, deps, judge)))).flat()
+    if (checked.length) log({ step: 'Checks', model: 'Jev', ms: Math.round(performance.now() - tc), detail: `${checks.filter((c) => !c.ok).length} to look at` })
     const reply = withNudge(r.reply, nudge(checks))
     // The history holds the reply as shown, so "fix that" next turn knows what "that" is.
     const last = history.at(-1)
