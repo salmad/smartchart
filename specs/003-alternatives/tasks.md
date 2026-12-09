@@ -245,23 +245,28 @@ suggestions are gone, with stored proposals carried over.
 
 ### 3d. Carry proposals over, then delete them
 
-- [ ] T054 [P] [US2] Write failing tests in tests/unit/carry-proposals.test.ts against the fake db
+- [X] T054 [P] [US2] Write failing tests in tests/unit/carry-proposals.test.ts against the fake db
   (tests/unit/fake-db.ts): each stored proposal becomes an `alternatives` group with the original shown and the
   proposal as `others[0]`; each doc saved once with label "Proposals carried over"; running twice changes nothing
   (SC-010)
-- [ ] T055 [US2] Write the one-off carry-over script in scripts/carry-proposals.ts (research.md R8). Make T054 pass
-- [ ] T056 [US2] Delete proposal code outright, no shims: src/engine/tools/doc-proposals.ts, src/engine/docs/proposals.ts,
+  (tests/unit/carry-proposals.test.ts: the port runs over the fake db's docs and versions, with proposals kept beside them, since the fake loses the column in T056. Also: a figure that drops words carries as figure + original, as approving it did; two proposals on one block join one group; stale ids are skipped and cleared; a doc saved meanwhile is left for the next run.)
+- [X] T055 [US2] Write the one-off carry-over script in scripts/carry-proposals.ts (research.md R8). Make T054 pass
+  (scripts/carry-proposals.ts, `npm run db:carry-proposals`: pure `carryDoc` + `carryAll(port)`; the SQL port saves the text and empties `proposals` in one conditional update. Reuses `runOf` and the new `freeGroupId` from src/engine/tools/doc-alternatives.ts.)
+- [X] T056 [US2] Delete proposal code outright, no shims: src/engine/tools/doc-proposals.ts, src/engine/docs/proposals.ts,
   src/engine/agent/propose.ts, src/app/components/docs/ProposalBar.tsx, proposal-preview.ts, useDocProposals.ts,
   occamCache.ts, suggestionMarks.ts, editor/proposal.ts, `docBlockSuggestionsEnabled` in src/app/features.ts, the
   `docProposal*` methods in api/_lib/db.ts, db-docs.ts, docs.ts, deck-service.ts, rest routes, and the proposal props in
   CheckList.tsx and DocChecks.tsx. Delete their tests (tests/unit/propose.test.ts, docs-proposals.test.ts,
   doc-proposals-hook.test.ts, docs-proposal-plugin.test.ts, tests/browser/doc-suggestions.spec.ts,
   doc-suggestions-flag.spec.ts) and tests/agent-harness/doc-suggestions.ts
-- [ ] T057 [US5] Remove `propose_block`: update tests/unit/tools-registry.test.ts snapshot on purpose; replace the line
+  (Also gone: src/app/features.ts and its test (the flag was its only content), the env example line, the checks panel's Suggestions list, and the harness README section. The checks-only state (`badgeFor`, `countText`, running checkDoc) moved into useDocChecks.ts.)
+- [X] T057 [US5] Remove `propose_block`: update tests/unit/tools-registry.test.ts snapshot on purpose; replace the line
   in src/engine/tools/guide-text.ts with "propose_block is gone; use add_alternatives to offer other ways to show a
   block" and add the same to the change notes the guide carries (FR-021)
-- [ ] T058 Run all automated checks; quickstart §3 and §6 (script on a copy of the database). Leave the `proposals`
+  (The exact sentence is in the MCP server instructions as "Changed: …", which every client sees; the doc guide's alternatives line says "(propose_block is gone)", since the whole sentence put the guide over its 1,250-token budget.)
+- [X] T058 Run all automated checks; quickstart §3 and §6 (script on a copy of the database). Leave the `proposals`
   column for the next deploy and note it in docs/temp/. **Stop for review.**
+  (Build, unit tests (2,390) and browser tests pass except roadmap-gantt ×2 ("No Dec tick") and settings-menu emphasis, which fail the same way on 248b002. Lint: the same 12 old problems. Dry run on the .env database: 0 proposals. Note in docs/temp/003-proposals-column.md.)
 
 **Checkpoint**: Phase 3 shippable. Docs have alternatives; proposals are gone.
 

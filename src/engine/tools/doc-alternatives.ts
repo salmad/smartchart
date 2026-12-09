@@ -19,7 +19,7 @@ const editLink = (ctx: ToolContext) => ({ edit: ctx.links?.edit ?? "" });
 
 /** The top-level run `blockIds` name: adjacent blocks outside any group, or exactly the blocks a group shows (or
     the group's own id). Anything else is refused with what to pass. */
-function runOf(doc: Doc, blockIds: unknown): { from: number; to: number; group?: AlternativesBlock } {
+export function runOf(doc: Doc, blockIds: unknown): { from: number; to: number; group?: AlternativesBlock } {
   if (!Array.isArray(blockIds) || !blockIds.length || blockIds.some((x) => typeof x !== "string")) throw new ToolError("bad_input", "blockIds: the ids of the adjacent blocks to show another way, in order.", "get_doc lists them.");
   const ids = blockIds as string[];
   if (ids.length === 1) { const i = doc.blocks.findIndex((b) => b.type === "alternatives" && b.id === ids[0]); if (i >= 0) return { from: i, to: i, group: doc.blocks[i] as AlternativesBlock }; }
@@ -40,6 +40,14 @@ function runOf(doc: Doc, blockIds: unknown): { from: number; to: number; group?:
     throw new ToolError("refused", `blockIds: some of these are what the group ${g?.id} shows and some are not; a group's blocks get other ways together.`, `Pass ${g?.id} (or every block it shows) for that group, or only blocks outside it.`);
   }
   return group ? { from: run[0].top, to: run[0].top, group } : { from: run[0].top, to: run.at(-1)?.top ?? run[0].top };
+}
+
+/** A new group's id: "ways", then "ways-2", … whichever no block or group in the doc has. */
+export function freeGroupId(doc: Doc): string {
+  const taken = new Set(identify(doc).map((x) => x.id).concat(groups(doc).map((g) => g.id)));
+  let id = "ways";
+  for (let n = 2; taken.has(id); n++) id = `ways-${n}`;
+  return id;
 }
 
 /** One item checked as create_block checks a block: its blocks and warnings, or why not. */
@@ -83,10 +91,7 @@ export function addDocWays(ctx: ToolContext, input: { blockIds?: unknown; altern
     if (keeps.keeps === "drops") { dropped.push({ axis, why: `it drops ${keeps.dropped.join(", ")}: keep every figure, name and date.` }); return; }
     candidates.push({ axis, form, why: typeof a.why === "string" ? a.why : "", markdown: markdownOf(w.blocks), keeps, warnings: w.warnings, ...(axis === "depth" ? { depth: "spare" as const } : {}) });
   });
-  const taken = new Set(identify(doc).map((x) => x.id).concat(groups(doc).map((g) => g.id)));
-  let groupId = "ways";
-  for (let n = 2; taken.has(groupId); n++) groupId = `ways-${n}`;
-  const r = docAdd(doc, { ...run, groupId }, candidates, { by: ctx.client ?? "An agent", trigger: "agent", at: ctx.now() });
+  const r = docAdd(doc, { ...run, groupId: freeGroupId(doc) }, candidates, { by: ctx.client ?? "An agent", trigger: "agent", at: ctx.now() });
   dropped.push(...r.refused.map((x) => ({ axis: x.candidate.axis, why: x.reason })));
   if (!r.added.length) throw new ToolError("refused", `No other way was added: ${dropped.map((d) => d.why).join(" ; ")}`, "Fix each reason and call again.");
   const why = refusal(doc, r.doc);

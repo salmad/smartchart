@@ -8,7 +8,6 @@ import { deckTools } from "./decks.js";
 import { docTools } from "./docs.js";
 import { docVersionTools } from "./doc-versions.js";
 import { docCommentTools } from "./doc-comments.js";
-import { docProposalTools } from "./doc-proposals.js";
 import { guideTools } from "./guide.js";
 import { imageTools } from "./images.js";
 import { pageTools } from "./pages.js";
@@ -18,7 +17,7 @@ import { alternativeTools } from "./alternatives.js";
 import { recalculateTools } from "./recalculate.js";
 import type { AnyTool } from "./types.js";
 
-export const TOOLS: readonly AnyTool[] = [...accountTools, ...guideTools, ...deckTools, ...choiceTools, ...imageTools, ...slideTools, ...alternativeTools, ...checkTools, ...commentTools, ...versionTools, ...docTools, ...docVersionTools, ...docCommentTools, ...docProposalTools, ...tableTools, ...recalculateTools, ...pageTools];
+export const TOOLS: readonly AnyTool[] = [...accountTools, ...guideTools, ...deckTools, ...choiceTools, ...imageTools, ...slideTools, ...alternativeTools, ...checkTools, ...commentTools, ...versionTools, ...docTools, ...docVersionTools, ...docCommentTools, ...tableTools, ...recalculateTools, ...pageTools];
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 export const toolByName = (name: string): AnyTool | undefined => BY_NAME.get(name);
 

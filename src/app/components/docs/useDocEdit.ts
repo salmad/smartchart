@@ -13,8 +13,6 @@ import { plainOf } from '@/engine/slides/markup'
 import type { Block, Doc, FigureBlock, FigureBody } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
 import { docExtensions } from './editor'
-import type { ProposalOptions, ProposalView } from './editor/proposal'
-import { refreshProposalDecorations } from './editor/proposal'
 import { findFigure, setOpenKey, type FigureHost } from './editor/figure'
 import { diffValues, editedMessage, type LinkedBody } from '@/engine/linked'
 
@@ -55,9 +53,6 @@ interface Options {
   accent: string | undefined
   save: (doc: Doc, opts?: { label?: string }) => Promise<string | null>
   onDone: () => void
-  proposalView?: () => ProposalView | null
-  /** Bumped when the active proposal or Original/Suggestion mode changes. */
-  proposalTick?: number
   /** A linked figure's table and pivot names, for the warning a hand edit of its data gets (L2). */
   linkNames?: (table: string, pivot: string) => [string, string]
 }
@@ -108,7 +103,7 @@ export function docOf(base: Doc, json: ProseNode): Doc {
   return { ...base, title: h.title, subtitle, blocks: giveIds(tidy(h.blocks)) }
 }
 
-export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, proposalTick = 0, linkNames }: Options): DocEdit {
+export function useDocEdit({ doc, theme, accent, save, onDone, linkNames }: Options): DocEdit {
   const [linked, setLinked] = useState<ReadonlyMap<string, HTMLElement>>(() => new Map())
   const names = useRef(linkNames)
   names.current = linkNames
@@ -134,25 +129,14 @@ export function useDocEdit({ doc, theme, accent, save, onDone, proposalView, pro
   }), [])
   const open = useRef<(key: string | null) => void>(() => {}), slots = useRef(new Map<string, HTMLElement>())
 
-  const proposalOpts = useMemo<ProposalOptions | undefined>(() => (proposalView ? {
-    getDoc: () => { const e = editorRef.current; return e ? docOf(doc, e.getJSON() as ProseNode) : doc },
-    view: proposalView,
-    theme: () => look.current.theme,
-    accent: () => look.current.accent,
-  } : undefined), [doc, proposalView])
-
   const editor = useEditor({
-    extensions: docExtensions(host, { originals: () => doc.blocks, slash: (e) => onKey.current(e) }, proposalOpts),
+    extensions: docExtensions(host, { originals: () => doc.blocks, slash: (e) => onKey.current(e) }),
     content: toProse({ title: doc.title, subtitle: doc.subtitle ?? '', blocks: doc.blocks }),
     editorProps: { attributes: { class: 'doc-body', spellcheck: 'true' } },
     shouldRerenderOnTransaction: false,
     onCreate: ({ editor: e }) => { initial.current = e.state.doc },
     onTransaction: () => setTick((t) => t + 1),
-  }, [doc, proposalOpts])
-
-  useEffect(() => {
-    if (editor && proposalView) refreshProposalDecorations(editor)
-  }, [editor, proposalView, proposalTick])
+  }, [doc])
 
   editorRef.current = editor
   useEffect(() => { wrote.current = new Map() }, [editor])

@@ -103,29 +103,6 @@ describe('doc tools', () => {
     expect(validateDoc(parseDoc(text ?? '').doc).errors).toEqual([])
   })
 
-  it('propose_block stores a checked proposal', async () => {
-    const { ok, db } = world()
-    const docId = String((await ok('create_doc', { title: 'P' })).docId)
-    await ok('create_block', { docId, after: 'end', markdown: 'One two three.' })
-    const para = ((await ok('get_doc', { docId })).blocks as Blocks).find((b) => b.type === 'paragraph')?.blockId ?? ''
-    expect(para).not.toBe('')
-    const r = await ok('propose_block', { docId, blockIds: [para], mode: 'replace', markdown: 'One two three.', label: 'Same', why: 'Reformat only' }) as { proposed: string; keeps: string; mode: string }
-    expect(r).toMatchObject({ keeps: 'all', mode: 'replace' })
-    expect((await db.docProposals('u1', docId))?.some((p) => p.id === r.proposed)).toBe(true)
-  })
-
-  it('propose_block refuses a text proposal that drops words', async () => {
-    const { ok, call } = world()
-    const docId = String((await ok('create_doc', { title: 'P' })).docId)
-    await ok('create_block', { docId, after: 'end', markdown: 'One two three.' })
-    const para = ((await ok('get_doc', { docId })).blocks as Blocks).find((b) => b.type === 'paragraph')?.blockId ?? ''
-    expect(para).not.toBe('')
-    expect(await call('propose_block', { docId, blockIds: [para], mode: 'replace', markdown: 'One two.', label: 'Cut', why: 'Shorter' })).toMatchObject({
-      ok: false,
-      error: { code: 'bad_input', message: expect.stringContaining('every word') },
-    })
-  })
-
   it('check_doc lists D7 first on the wall-of-text fixture and makes no jev call when the doc has no tables', async () => {
     const jev = fakeJev()
     const db = fakeDb()
@@ -211,7 +188,7 @@ describe('guide and templates for docs', () => {
     const { ok } = world()
     const g = await ok('get_guide', { style: 'doc' }) as { guide: string }
     expect(g.guide).toContain('caption')
-    expect(g.guide).toContain('wall of text'); expect(g.guide).toContain('add_alternatives'); expect(g.guide).not.toContain('propose_block')
+    expect(g.guide).toContain('wall of text'); expect(g.guide).toContain('add_alternatives'); expect(g.guide).toContain('add_alternatives { docId, blockIds } (propose_block is gone)')
     const l = await ok('list_templates', { style: 'doc' }) as { templates: { template: string }[] }
     expect(l.templates.map((t) => t.template)).toEqual(expect.arrayContaining(['chart', 'table', 'callout']))
     const t = await ok('get_template', { template: 'chart', style: 'doc' }) as { card: { fields: Record<string, unknown>; rules: string[] }; example: unknown }

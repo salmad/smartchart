@@ -3,7 +3,6 @@
 import { selectShown } from '../../src/engine/alternatives.js'
 import type { UserFrom } from './auth.js'
 import { MAX_COMMENT, newCommentId, type CommentOp } from '../../src/engine/comments.js'
-import type { ProposalOp } from '../../src/engine/docs/proposals.js'
 import { MAX_QUIET_KEY, type QuietOp } from '../../src/engine/docs/checks.js'
 import { parseDoc } from '../../src/engine/docs/parse.js'
 import { serializeDoc } from '../../src/engine/docs/serialize.js'
@@ -44,12 +43,6 @@ function commentOp(v: unknown): CommentOp | null {
   return null
 }
 
-/** Dismiss a stored proposal (approval is a normal save, then dismiss). */
-function proposalOp(v: unknown): ProposalOp | null {
-  const d = typeof (v && typeof v === 'object' ? (v as { dismiss?: unknown }).dismiss : null) === 'string' ? (v as { dismiss: string }).dismiss.trim() : ''
-  return d && ID.test(d) ? { dismiss: d } : null
-}
-
 /** Dismiss a check by its key, or bring it back. */
 function quietOp(v: unknown): QuietOp | null {
   const o = v && typeof v === 'object' ? v as { key?: unknown; on?: unknown } : null
@@ -87,10 +80,6 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
       const c = ID.test(id) ? await db.docComments(user.id, id) : null
       return c ? Response.json(c, { headers: NO_STORE }) : NO_DOC()
     }
-    if (request.method === 'GET' && id && q.get('proposals') !== null) {
-      const p = ID.test(id) ? await db.docProposals(user.id, id) : null
-      return p ? Response.json(p, { headers: NO_STORE }) : NO_DOC()
-    }
     if (request.method === 'GET' && id && q.get('quiet') !== null) {
       const k = ID.test(id) ? await db.docQuiet(user.id, id) : null
       return k ? Response.json(k, { headers: NO_STORE }) : NO_DOC()
@@ -112,14 +101,6 @@ export function docsHandler(deps: { userFrom: UserFrom; db: () => Db | null }) {
       const r = await db.docComment(user.id, id, op, { id: newCommentId([]) + Math.random().toString(36).slice(2, 6), by: user.name, now: Date.now() })
       if (r === 'foreign') return NO_DOC()
       return typeof r === 'string' ? err(r === NO_COMMENT ? 404 : 403, r) : Response.json(r)
-    }
-    if (request.method === 'PUT' && id && q.get('proposal')) {
-      if (!ID.test(id)) return NO_DOC()
-      const op = proposalOp(await request.json().catch(() => null))
-      if (!op) return err(400, 'Bad proposal.')
-      const r = await db.docProposal(user.id, id, op, { id: `p_${Date.now().toString(36)}` })
-      if (r === 'foreign') return NO_DOC()
-      return typeof r === 'string' ? err(403, r) : Response.json(r)
     }
     if (request.method === 'PUT' && id && q.get('quiet')) {
       if (!ID.test(id)) return NO_DOC()

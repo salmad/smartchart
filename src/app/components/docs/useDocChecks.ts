@@ -1,20 +1,15 @@
-/* The Checks panel's state for DocScreen: checks and suggestions, dismissals, fixes, the picked check and the figure
-   badges that open it. */
-import { useCallback, useState, type MutableRefObject } from 'react'
+/* The Checks panel's state for DocScreen: the doc's checks, dismissals, fixes, the picked check and the figure badges
+   that open it. */
+import { useCallback, useEffect, useMemo, useState, type MutableRefObject } from 'react'
 import { sendDocTurn } from '@/app/doc-turn'
 import type { ChatMessage } from '@/engine/agent/llm'
 import type { Message } from '@/app/store'
-import { proposeDoc } from '@/engine/agent/propose'
-import type { DocProposal } from '@/engine/docs/proposals'
 import type { Doc } from '@/engine/docs/types'
 import type { DocRepo } from '@/app/docs'
 import type { RowActions } from './CheckList'
-import { checkKey } from '@/engine/docs/checks'
+import { checkDoc, checkKey, type DocCheck } from '@/engine/docs/checks'
 import { useCheckActions, useQuietChecks } from './useCheckActions'
-import { useDocProposals } from './useDocProposals'
 import { useFigureBadges } from './useFigureBadges'
-import { docBlockSuggestionsEnabled } from '@/app/features'
-import { useSuggestionMarks } from './suggestionMarks'
 
 interface Options {
   docs: DocRepo
@@ -31,7 +26,6 @@ interface Options {
   show: (blockId: string | null) => void
   /** Open the Checks panel (from a figure's badge). */
   openPanel: () => void
-  onReview: (p: DocProposal) => void
   /** A linked figure's report (L1, L3) dismissed by clearing it from the doc; null when done, else why not. */
   clearReport?: (blockId: string) => Promise<string | null>
 }
@@ -39,7 +33,29 @@ interface Options {
 /** Checks a dismissal answers in the doc itself: a linked figure's report is cleared, not hidden. */
 const REPORTS = new Set(['L1', 'L3'])
 
-export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, openPanel, onReview, clearReport }: Options) {
+/** The one count the bar and the panel both show: open checks (failed, not dismissed). */
+export function badgeFor(checks: DocCheck[], quiet: ReadonlySet<string> = new Set()): { count: number; pass: boolean } {
+  const count = checks.filter((c) => !c.ok && !quiet.has(checkKey(c))).length
+  return { count, pass: count === 0 }
+}
+
+/** "1 check", "3 checks"; empty when there is none. */
+export const countText = (b: { count: number }): string => (b.count ? `${b.count} check${b.count === 1 ? '' : 's'}` : '')
+
+/** The doc's checks, run again whenever the doc changes, and the count less what was dismissed. */
+function useChecksOf(doc: Doc | null, quiet: ReadonlySet<string>) {
+  const [checks, setChecks] = useState<DocCheck[]>([])
+  useEffect(() => {
+    if (!doc) { setChecks([]); return }
+    let go = true
+    void checkDoc(doc).then((c) => { if (go) setChecks(c) })
+    return () => { go = false }
+  }, [doc])
+  const badge = useMemo(() => badgeFor(checks, quiet), [checks, quiet])
+  return { checks, badge }
+}
+
+export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, openPanel, clearReport }: Options) {
   const fixBlocked = !canEdit ? 'Only editors can ask Occam to fix a check.' : gate.editing ? 'Save or discard your changes to ask Occam.'
     : !gate.live ? 'Occam’s models are offline right now.' : gate.busy ? 'Occam is answering in the chat; try again when it’s done.' : null
   const { history, setMessages, setBusy, reload } = chat
@@ -56,10 +72,8 @@ export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, o
     if (!why) reload()
     return why
   }, [docs, id, reload])
-  const loadStored = useCallback(() => docs.proposals(id), [docs, id])
-  const dismissStored = useCallback((pid: string) => docs.proposal(id, { dismiss: pid }), [docs, id])
   const { quiet, setQuiet, error } = useQuietChecks(docs, id)
-  const state = useDocProposals({ docId: id, doc, rev: docs.known(id), canEdit, loadStored, dismissStored, quiet, live: gate.live, proposeDoc })
+  const state = useChecksOf(doc, quiet)
   const acts = useCheckActions({ docId: id, fixBlocked, turn, textNow, restore })
 
   const [clearError, setClearError] = useState<string | null>(null)
@@ -78,8 +92,6 @@ export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, o
   }, [select, state.checks, show])
   const fromBadge = useCallback((key: string) => { openPanel(); pickKey(key) }, [openPanel, pickKey])
   useFigureBadges(root, quiet, fromBadge)
-  // The read view's margin marks (the editor draws its own); editors only, as only they can take one.
-  useSuggestionMarks(root, state.proposals, onReview, docBlockSuggestionsEnabled() && canEdit && !gate.editing)
 
   const actions: RowActions = {
     selected: acts.selected,
@@ -91,7 +103,6 @@ export function useDocChecks({ docs, id, doc, canEdit, root, gate, chat, show, o
     onFix: (row, label) => void acts.fix(row.check, label),
     onUndo: (key) => void acts.undo(key),
     onQuiet: (key, on) => { if (on) { select(null); show(null) } quietOrClear(key, on) },
-    onReview,
   }
   /** The panel closed: nothing picked, no ring. */
   const reset = useCallback(() => { select(null); show(null) }, [select, show])

@@ -2,7 +2,6 @@
    dismiss it (select, then confirm). */
 import { cn } from '@/app/lib/utils'
 import { Button } from '@/app/components/ui/button'
-import type { DocProposal } from '@/engine/docs/proposals'
 import { checkText, type CheckGroup, type CheckRow } from './checkRows'
 import type { FixState } from './useCheckActions'
 
@@ -18,7 +17,6 @@ export interface RowActions {
   /** Takes a fix back (by checkKey). */
   onUndo: (key: string) => void
   onQuiet: (key: string, on: boolean) => void
-  onReview: (p: DocProposal) => void
 }
 
 export function CheckList({ groups, actions }: { groups: CheckGroup[]; actions: RowActions }) {

@@ -32,6 +32,7 @@ describe('MCP host', () => {
     for (const name of ['write_doc_text', 'create_block', 'create_doc', 'write_row_text']) expect(tools.find((t) => t.name === name)?.description?.endsWith(FORMAT), name).toBe(true)
     expect(tools.find((t) => t.name === 'add_row_comment')?.description).not.toContain(FORMAT)
     expect(INSTRUCTIONS).toContain('Text is Markdown; every tool that takes it says the exact rules.')
+    expect(INSTRUCTIONS).toContain('Changed: propose_block is gone; use add_alternatives to offer other ways to show a block.')
     expect(INSTRUCTIONS.length).toBeLessThan(2000)
   })
   it('calls a tool: structuredContent plus the same result as text', async () => {

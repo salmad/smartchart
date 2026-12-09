@@ -1,11 +1,9 @@
-/* Doc checks and suggestions — inspector on the right, like Comments. One honest summary (every open check and stored
-   suggestion counts), the open checks under the blocks they are about, then what passed and what the writer dismissed. */
+/* Doc checks — inspector on the right, like Comments. One honest summary (every open check counts), the open checks under the blocks they are about, then what passed and what the writer dismissed. */
 import { useMemo, useState, type ReactNode } from 'react'
 import { CircleCheck } from 'lucide-react'
 import { cn } from '@/app/lib/utils'
 import { PanelNote, SidePanel } from '@/app/components/SidePanel'
 import { checkKey, type DocCheck } from '@/engine/docs/checks'
-import type { DocProposal } from '@/engine/docs/proposals'
 import type { Doc } from '@/engine/docs/types'
 import { checkText, groupChecks } from './checkRows'
 import { CheckList, type RowActions } from './CheckList'
@@ -13,21 +11,17 @@ import { CheckList, type RowActions } from './CheckList'
 interface Props {
   doc: Doc
   checks: DocCheck[]
-  /** Open checks and suggestions: the number the bar shows too, and in words ("2 checks · 1 suggestion"). */
+  /** Open checks: the number the bar shows too, and in words ("2 checks"). */
   count: number
   countLabel: string
   quiet: ReadonlySet<string>
-  proposals: DocProposal[]
-  loading: boolean
   canEdit: boolean
   actions: RowActions
   error?: string | null
-  onPick?: (proposal: DocProposal) => void
-  onDismiss?: (id: string) => void
   onClose: () => void
 }
 
-export function DocChecks({ doc, checks, count, countLabel, quiet, proposals, loading, canEdit, actions, error, onPick, onDismiss, onClose }: Props) {
+export function DocChecks({ doc, checks, count, countLabel, quiet, canEdit, actions, error, onClose }: Props) {
   // A check Occam just fixed keeps its row (with Undo) until the fix is undone or the panel closes.
   const failed = useMemo(() => {
     const open = checks.filter((c) => !c.ok), keys = new Set(open.map(checkKey))
@@ -47,29 +41,7 @@ export function DocChecks({ doc, checks, count, countLabel, quiet, proposals, lo
         <PanelNote>{count ? 'Pick one to see it in the doc.' : dismissed.length ? `Nothing open; ${dismissed.length} dismissed.` : 'Structure and every figure pass.'}</PanelNote>
       </>}>
       <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-4 pb-4">
-        {loading && <p className="flex items-center gap-2 text-[13px] text-ink-2"><i className="spinner" />Finding suggestions…</p>}
         {error && <p className="text-[12.5px] text-bad" role="alert">{error}</p>}
-
-        {proposals.length > 0 && (
-          <section className="grid gap-2">
-            <h3 className="text-[12px] font-medium text-ink-2">Suggestions</h3>
-            <ul className="grid gap-2">
-              {proposals.map((p) => (
-                <li key={p.id}>
-                  <button type="button" onClick={() => { actions.onShow(p.blockIds[0]); onPick?.(p) }}
-                    className="grid w-full cursor-pointer gap-0.5 rounded-lg border border-line bg-panel p-3 text-left transition-colors hover:border-line-2">
-                    <span className="text-[13px] font-medium text-ink [overflow-wrap:anywhere]">{p.label}</span>
-                    <span className="text-[12.5px] text-ink-2">{p.why}</span>
-                    <span className="text-[11.5px] text-ink-3">{p.by}</span>
-                  </button>
-                  {canEdit && onDismiss && (
-                    <button type="button" className="mt-1 text-[12px] text-ink-3 hover:text-ink" onClick={() => void onDismiss(p.id)}>Dismiss</button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
 
         {open.length > 0 && <CheckList groups={open} actions={actions} />}
 

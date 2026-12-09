@@ -2,24 +2,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import type { Doc } from '@/engine/docs/types'
 import type { Theme } from '@/engine/types'
-import type { DocProposal } from '@/engine/docs/proposals'
-import { applyProposal } from '@/engine/docs/proposals'
 import { toProse } from '@/engine/docs/prose'
 import { DocEditor } from './DocEditor'
 import { EditBar } from './DocBar'
-import { ProposalBar } from './ProposalBar'
 import { AlternativesBar } from '../AlternativesBar'
 import { groupAt } from './editor/alternatives'
-import { proposalsForBlock, type ProposalShowing } from './proposal-preview'
 import { useDocEdit } from './useDocEdit'
 import { useLinkedFigures } from './useLinkedFigures'
 import type { PageTables } from '../TablePicker'
 import { DISCARD_CHANGES, useConfirm } from '../ConfirmDialog'
-import type { ProposalView } from './editor/proposal'
 import { serializeDoc } from '@/engine/docs/serialize'
 import { parseDoc } from '@/engine/docs/parse'
 import { SourceEditor } from '../SourceEditor'
-import { docBlockSuggestionsEnabled } from '@/app/features'
 import { useOtherWays } from './useOtherWays'
 
 interface Props {
@@ -33,10 +27,6 @@ interface Props {
   stale: { by: string | null; onReload: () => void; refused: boolean } | null
   comments: { open: boolean; count: number; onToggle: () => void }
   checks?: { open: boolean; count: number; pass: boolean; label?: string; onToggle: () => void }
-  proposals?: DocProposal[]
-  activeProposal?: DocProposal | null
-  onActiveProposal?: (p: DocProposal | null) => void
-  onDismissProposal?: (id: string) => Promise<void>
   /** The doc's workspace and its tables, for linked figures; absent where there are none to read. */
   tables?: PageTables
   /** Occam's models are reachable: Other ways from a block's handle can run. */
@@ -46,28 +36,11 @@ interface Props {
   children: (bar: ReactNode, page: ReactNode) => ReactNode
 }
 
-export function DocEditing({ doc, docId, look, save, onDone, stale, comments, checks, proposals = [], activeProposal = null, onActiveProposal, onDismissProposal, tables, reports, models = false, children }: Props) {
-  const [showing, setShowing] = useState<ProposalShowing>('suggestion')
-  const [proposalIndex, setProposalIndex] = useState(0)
-  const [proposalBusy, setProposalBusy] = useState(false)
-  const grouped = useMemo(() => (activeProposal ? proposalsForBlock(activeProposal.blockIds[0], proposals) : []), [activeProposal, proposals])
-  const active = grouped[proposalIndex] ?? activeProposal
-  useEffect(() => { setProposalIndex(Math.max(0, grouped.findIndex((p) => p.id === activeProposal?.id))); setShowing('suggestion') }, [activeProposal?.id]) // eslint-disable-line react-hooks/exhaustive-deps -- reset only when another suggestion is picked
-  const [tick, setTick] = useState(0)
-  useEffect(() => setTick((n) => n + 1), [active?.id, showing, proposals])
-  // Every suggestion has a margin mark; one opened shows in place.
-  // Read through a ref, so the editor (built with this function) is never made again when a suggestion comes or goes.
-  const viewNow = useRef<ProposalView>({ proposal: null, showing, canEdit: true })
-  const marksOn = docBlockSuggestionsEnabled()
-  viewNow.current = {
-    proposal: active ?? null, showing, canEdit: true,
-    ...(marksOn ? { marks: { list: proposals, open: (p: DocProposal) => onActiveProposal?.(p) } } : {}),
-  }
-  const proposalView = useCallback(() => viewNow.current, [])
+export function DocEditing({ doc, docId, look, save, onDone, stale, comments, checks, tables, reports, models = false, children }: Props) {
   // The names a hand edit's warning uses come from the linked figures' tables, read once the editor is up.
   const names = useRef<(table: string, pivot: string) => [string, string]>((t, p) => [t, p])
   const linkNames = useCallback((t: string, p: string) => names.current(t, p), [])
-  const edit = useDocEdit({ doc, theme: look.theme, accent: look.accent, save, onDone, proposalView, proposalTick: tick, linkNames })
+  const edit = useDocEdit({ doc, theme: look.theme, accent: look.accent, save, onDone, linkNames })
   const linked = useLinkedFigures(edit, tables ?? null)
   names.current = linked.names
   useEffect(() => {
@@ -121,26 +94,6 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
     return () => { document.removeEventListener('keydown', key); window.removeEventListener('beforeunload', leave) }
   }, [edit, saveNow])
 
-  const approve = async () => {
-    if (!active) return
-    const cur = edit.current()
-    if (!cur) return
-    let next: Doc
-    // The block was edited since the suggestion was made: its id is gone, so the suggestion no longer applies.
-    try { next = applyProposal(cur, active) } catch { await onDismissProposal?.(active.id); onActiveProposal?.(null); return }
-    setProposalBusy(true)
-    try {
-      edit.editor?.commands.setContent(toProse({ title: next.title, subtitle: next.subtitle ?? '', blocks: next.blocks }))
-      const why = await save(next, { label: `Suggestion: ${active.label}` })
-      if (!why) { await onDismissProposal?.(active.id); onActiveProposal?.(null) }
-    } finally { setProposalBusy(false) }
-  }
-  const cancel = async () => {
-    if (!active) return
-    await onDismissProposal?.(active.id)
-    onActiveProposal?.(null)
-  }
-
   // The group of other ways the cursor is in, or that is selected: its bar floats bottom centre while it is.
   const group = edit.editor && !source ? groupAt(edit.editor) : null
   const ways = useOtherWays(edit, models)
@@ -183,8 +136,6 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
                 onDismiss={() => run((e, id) => { const shown = groupAt(e)?.shown.id; return !!shown && e.commands.dismissAlternative(id, shown) })} />
             </div>
           )}
-          {active && <ProposalBar proposals={grouped.length ? grouped : [active]} active={active} index={proposalIndex} showing={showing} canEdit
-            busy={proposalBusy} keepsDoc={edit.current() ?? doc} onShowing={setShowing} onIndex={setProposalIndex} onApprove={() => void approve()} onCancel={() => void cancel()} />}
         </>,
       )}
     </>

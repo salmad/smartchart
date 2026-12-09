@@ -36,10 +36,3 @@ npx vite-node tests/agent-harness/tables-mcp.ts [--steps=60]   # from the repo r
 
 First run (2026-12-08, Haiku 5.5): 13 of 13 checks, 17 calls, 1 refused (`deckId` and `docId` both given), 28 s. Rerun after the wording fixes: 13 of 13, 0 refused. Findings in `docs/temp/tables-pivots-mcp.md`.
 
-## Doc suggestions (`proposeDoc`)
-
-```bash
-npx vite-node tests/agent-harness/doc-suggestions.ts   # needs OPENROUTER_API_KEY in .env
-```
-
-Runs `proposeDoc` on `wall-of-text.md` and `reels.md`; writes `docs/temp/doc-suggestions-run.md`.
