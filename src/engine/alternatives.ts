@@ -2,10 +2,12 @@
    (`holder.slide`), so every reader that is not the editor sees only it. `alts` carries the selected one's label and
    the others. The app says "Other ways" and "k of N"; "versions" stays the word for page history.
    Pure and framework-free: the editor, the in-app agent and the MCP tools all go through these ops. */
-import { numbersIn } from "./agent/checks.js";
+import { close, numbersIn } from "./agent/checks.js";
 import { flatBlocks } from "./docs/nest.js";
 import { giveIds, parseBody } from "./docs/parse.js";
 import { serializeDoc } from "./docs/serialize.js";
+import { recomputed } from "./derived-figures.js";
+import { pictureAsWords } from "./slides/images.js";
 import { plain, TEMPLATE_NAME } from "./slides/schema.js";
 import { hash } from "./versions.js";
 import type { AlternativesBlock, Block, Doc, FigureKind } from "./docs/types.js";
@@ -171,13 +173,6 @@ export const docDismiss = (doc: Doc, groupId: string, altId: string): Doc => atG
   return others.length ? [{ ...at, others }] : at.blocks;
 });
 
-/** A group whose shown blocks were all deleted counts as Dismiss of the shown way. The same doc when none is empty. */
-export function settleGroups(doc: Doc): Doc {
-  let out = doc;
-  for (const b of doc.blocks) if (b.type === "alternatives" && !b.blocks.length) out = docDismiss(out, b.id, b.shown.id);
-  return out;
-}
-
 /** The doc file with the opener and end markers dropped: what readers, share links and the Markdown export see. Text
     inside any other fence (a code block) is left as written. */
 export function selectShown(text: string): string {
@@ -216,6 +211,42 @@ export function keepCheck(original: string, next: string): Keeps {
   return missing.length ? { keeps: "drops", dropped: missing } : { keeps: "facts", dropped: cut };
 }
 
+/** Numeric fields that say where something sits (an index, a period, a position in a series), not a figure. */
+const PLACES = new Set(["from", "to", "start", "end", "at", "highlight"]);
+const LINK = /https?:\/\/[^\s)\]"']+/g;
+interface Found { path: string; n?: number; link?: string; words?: boolean }
+/** The figures and links in a slide, by path: numbers in its words (a diagram's labels, never its coordinates; a
+    picture as what it shows) and in its data. */
+function figuresOf(v: unknown, path = ""): Found[] {
+  const key = path.slice(path.lastIndexOf(".") + 1);
+  if (PLACES.has(key)) return [];
+  if (typeof v === "number") return [{ path, n: v }];
+  if (typeof v === "string") {
+    const words = key === "svg" ? v.replace(/<[^>]*>/g, " ") : v;
+    const links = [...words.matchAll(LINK)].map((m) => m[0]);
+    return [...numbersIn(plain(words.replace(LINK, " "))).map((n) => ({ path, n, words: true })), ...links.map((link) => ({ path, link }))];
+  }
+  const w = pictureAsWords(key, v);
+  if (typeof w === "string") return figuresOf(w, path);
+  if (Array.isArray(v)) return v.flatMap((x, i) => figuresOf(x, `${path}[${i}]`));
+  if (v && typeof v === "object") return Object.entries(v).flatMap(([k, x]) => figuresOf(x, path ? `${path}.${k}` : k));
+  return [];
+}
+
+/** FR-013: figures and links a slide way shows that the original does not, as "path: figure". In words, a whole number
+    up to 10 is a count or an ordinal ("Step 2", "8 tools" for "eight") and is let through; in the data it is a claim.
+    A total or share that code recomputes from the original's figures in the same table or chart passes
+    (derived-figures.ts). */
+export function newFigures(original: Slide, way: Slide): string[] {
+  // The original's speaker notes are the maker's own figures; a way's are not shown, so they are not read.
+  const was = figuresOf(original), { talk: _talk, ...shown } = way;
+  const nums = was.flatMap((f) => (f.n === undefined ? [] : [Math.abs(f.n)])), links = new Set(was.flatMap((f) => (f.link ? [f.link] : [])));
+  const on = (n: number) => nums.some((h) => close(h, n)), worked = recomputed(way, on);
+  return figuresOf(shown).filter((f) => (f.link !== undefined ? !links.has(f.link)
+    : f.n !== undefined && !(f.words && Number.isInteger(f.n) && f.n >= 0 && f.n <= 10) && !on(Math.abs(f.n)) && !worked.has(f.path)))
+    .map((f) => `${f.path}: ${f.link ?? f.n}`);
+}
+
 /* Making doc ways (spec 003, research R5): a way's form is text or a figure kind; its label is set here. */
 
 /** Text (paragraphs, lists, quotes) or one figure kind. */
@@ -230,7 +261,7 @@ const KIND_NAME = (k: FigureKind) => (k === "callout" ? "Callout" : TEMPLATE_NAM
 export const formOf = (blocks: readonly Block[]): DocForm => (blocks.length === 1 && blocks[0].type === "figure" ? blocks[0].kind : "prose");
 
 /** A doc way's label: the figure kind's name, or what its text is ("Paragraph", "List"); "Spare" for a spare way. */
-export function docLabel(blocks: readonly Block[], axis: Axis = "form", depth?: "spare"): string {
+function docLabel(blocks: readonly Block[], axis: Axis = "form", depth?: "spare"): string {
   if (axis === "depth" && depth === "spare") return "Spare";
   const first = blocks[0];
   return cut(first?.type === "figure" ? KIND_NAME(first.kind) : (first && PROSE_NAME[first.type]) ?? "Text", LABEL_MAX);

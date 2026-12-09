@@ -8,6 +8,7 @@ import { treeOf } from '../../src/engine/versions'
 import { STARTERS, starterSlide } from '../../src/engine/starters'
 import { ctxFor, emptyDeck } from './tool-ctx'
 import { must } from './must'
+import { numbersIn } from '../../src/engine/agent/checks'
 import type { Slide, TemplateId } from '../../src/engine/types'
 import type { DeckDoc, DocSlide } from '../../src/engine/tools/types'
 import type { Alts } from '../../src/engine/alternatives'
@@ -18,7 +19,10 @@ import type { Doc } from '../../src/engine/docs/types'
 
 const t = (name: string) => must([...alternativeTools, ...slideTools, ...deckTools, ...versionTools].find((x) => x.name === name), name)
 const slideOf = (tpl: TemplateId): Slide => starterSlide(must(STARTERS.find((x) => x.consulting.template === tpl), tpl), 'consulting')
-const chart = slideOf('chart'), table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
+const table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
+/** The stand-in ways are other starters. The chart's speaker notes carry their figures, the maker's own, so they keep
+    to FR-013. */
+const chart: Slide = { ...slideOf('chart'), talk: [...new Set(numbersIn(JSON.stringify([table, number, cards])))].join(' ') }
 const cover: Slide = { template: 'cover', title: 'Acme', subtitle: 'Card for small firms' }
 const row = (id: string, slide: Slide, alts?: Alts): DocSlide => ({ id, slide, issues: [], warnings: [], checks: [], ...(alts ? { alts } : {}) })
 const deckWith = (...slides: DocSlide[]): DeckDoc => emptyDeck({ slides })
@@ -52,6 +56,11 @@ describe('add_alternatives on a deck', () => {
     const out = await add(deckWith(row('s_a', chart)), { alternatives: [asForm(table), asForm({ template: 'number' } as unknown as Slide, 'bare')] })
     expect((out.result.added as unknown[]).length).toBe(1)
     expect(out.result.dropped).toEqual([{ axis: 'form', why: expect.stringMatching(/not written|number/i) }])
+  })
+  it('a way that shows a figure the slide does not is dropped, naming it (FR-013)', async () => {
+    const plain = slideOf('chart')
+    const out = await add(deckWith(row('s_a', plain)), { alternatives: [asForm({ ...table, footnote: 'Base case: £7.3m a year.' })] }).catch((e: Error) => e)
+    expect(String(out instanceof Error ? out.message : '')).toMatch(/footnote: 7.3: not on the slide/)
   })
   it('a form alternative must use another template', async () => {
     const out = await add(deckWith(row('s_a', chart)), { alternatives: [asForm({ ...chart, title: `${chart.title}!` }), asForm(table)] })

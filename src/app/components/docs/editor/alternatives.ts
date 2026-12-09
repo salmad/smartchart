@@ -29,10 +29,10 @@ declare module '@tiptap/core' {
 
 const num = (id: string) => Number(id.slice(2)) || 0
 /** Every way's meta in the order they were made, as "k of N" counts them. */
-export const waysOf = (shown: Meta, others: readonly DocAlt[]): Meta[] => [shown, ...others.map((o) => o.meta)].sort((a, b) => num(a.id) - num(b.id))
+const waysOf = (shown: Meta, others: readonly DocAlt[]): Meta[] => [shown, ...others.map((o) => o.meta)].sort((a, b) => num(a.id) - num(b.id))
 
 /** The group with this id, and where it is. */
-export function findGroup(doc: PMNode, groupId: string): { pos: number; node: PMNode } | null {
+function findGroup(doc: PMNode, groupId: string): { pos: number; node: PMNode } | null {
   let found: { pos: number; node: PMNode } | null = null
   doc.descendants((n, pos) => { if (found) return false; if (n.type.name === 'alternatives' && n.attrs.id === groupId) { found = { pos, node: n }; return false } return true })
   return found

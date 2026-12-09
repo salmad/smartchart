@@ -8,7 +8,7 @@ import { agentStep, jev } from '@/engine/agent/llm'
 import { addWaysAt, waysSource } from './editor/alternatives'
 import type { DocEdit } from './useDocEdit'
 
-export const NO_OTHER_DOC_WAY = 'No other way fits this block.'
+const NO_OTHER_DOC_WAY = 'No other way fits this block.'
 
 export interface OtherWays {
   /** Occam is making ways now. */

@@ -3,7 +3,7 @@
    template, so the runner-ups come from asking it to choose among the templates not already there. The model writes each one through the template's
    card; code validates, measures and shortens it like any written slide, and drops what still fails. Labels come
    from code (src/engine/alternatives.ts); the model writes only `why`. */
-import { canHaveAlts, factText, formOf, keepCheck, markdownOf, NO_ALTS, type Candidate, type DocCandidate, type DocForm } from "../alternatives.js";
+import { canHaveAlts, factText, formOf, keepCheck, markdownOf, newFigures, NO_ALTS, type Candidate, type DocCandidate, type DocForm } from "../alternatives.js";
 import { docCard } from "../docs/card.js";
 import { parseText } from "../docs/ops.js";
 import { giveIds } from "../docs/parse.js";
@@ -19,9 +19,9 @@ import type { AgentStepFn, ChatMessage, JevFn } from "./llm.js";
 import type { Slide, Style, TemplateId } from "../types.js";
 
 /** Among the templates not already there, one must be at least this likely to be worth a form alternative. */
-export const P_FORM = 0.15;
+const P_FORM = 0.15;
 /** At most this many form alternatives per request; one depth alternative joins them. */
-export const MAX_FORMS = 2;
+const MAX_FORMS = 2;
 
 export interface OtherWaysArgs {
   /** The slide as shown now. */
@@ -47,7 +47,7 @@ export interface OtherWays { candidates: Candidate[]; dropped: { axis: Candidate
 const SYSTEM = (style: Style) => `You write one other way to show a slide that already exists. ${styleBlock(style)}
 Rules:
 - Make the same point to the same reader. Change the form or the depth, never only the wording.
-- Keep every figure, name and date on the original slide, exactly as written. Invent nothing: no figure, source, logo, person or company that is not on the original.
+- Keep every figure, name and date on the original slide, exactly as written. Invent nothing: no figure, source, link, logo, person or company that is not on the original. The one figure you may work out is a total of a table column, row or chart series, or a part's share of it, exact to the rounding you show (code recomputes it). No other: no averages, ratios, or ✗/✓ as numbers.
 - Fill the template's fields as its card says. Leave out what does not fit rather than padding.
 Call write_alternative once with the whole slide and one line on why this way shows the point well (under 100 characters, no filler).`;
 
@@ -126,6 +126,9 @@ export async function otherWays({ slide, style, have, depths = [], titles = "", 
         w = await checkWrite(applyPatch(w.slide, cut.set).slide, { style, jev, brief: "", strict: true, measure });
       }
       if (!w.applied || w.issues.length) { back(w.issues); continue; }
+      // FR-013: checked after shortening, which can change words. Figures may move, never appear.
+      const extra = newFigures(slide, w.slide);
+      if (extra.length) { back([`${extra.join("; ")}: not on the original slide. Show only figures the original shows, exactly as written; leave out what they cannot show.`]); continue; }
       const h = hash(JSON.stringify(w.slide));
       // A repeat is not repaired: the writer made a real slide, just one that is already there.
       if (seen.has(h)) { j.failed = undefined; j.why = "same as one already there"; continue; }

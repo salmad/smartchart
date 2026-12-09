@@ -71,6 +71,13 @@ temporary strip.
   bank has one or two short points, which read as phrases; bullets in one cell among phrases would look out of place.
   Bullets in cells is dropped from p01's fit after the runs were read: the one amendment to the pre-registered map,
   made by the owner on the evidence. No case in the set now calls for bullets in cells, so SC-009 does not measure it.
+- Q: May a version show a figure worked out from the original's own figures: a total, a share, an average, or ✗/✓
+  counted as 0 and 1? → A: Only a total or a share that code can recompute (T067, after the run). In one table or
+  chart, a figure may be the sum of the original's figures above it in its column, left of it in its row, or in the
+  series before it, or one of those figures as a share of that sum. It must be exact to the rounding shown. Any other
+  figure the original does not show is refused, with the figure and where it is named: averages, ratios, figures
+  across forms, and ✗/✓ as numbers. A count or an ordinal of up to 10 in the words ("Step 2", "eight tools" as 8) is
+  allowed, but not in the data.
 - Q: What colour is the marker? → A: Quiet grey, not gold. The deck should look finished even while a choice is open.
 - Q: What are they called in code and tools? → A: **Alternatives** (round 4). "Versions" stays the word for page
   history; the app shows Other ways and "k of N".
@@ -296,7 +303,8 @@ after, and compare the counts with the gallery. Review the changed slides at ful
 - **FR-012**: Each version MUST pass the same validity and fit checks as a written slide or block. One that fails is
   not added, and over MCP its reason is returned.
 - **FR-013**: A version MUST keep every figure in the original, and MUST NOT invent a figure, source, logo, person or
-  company.
+  company. The one exception is a total, or a part's share of it, that code recomputes from the original's figures in
+  the same table or chart, exact to the rounding shown.
 - **FR-014**: A doc version that changes form MUST keep every word of the original, or name what it drops. A spare doc
   version MAY cut filler words, but MUST keep every figure, name and date and name what it dropped.
 

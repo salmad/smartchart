@@ -36,3 +36,14 @@ test("targets: a wrapped caption or notes heading is shortened to one line", () 
   assert.deepEqual(Object.keys(t).sort(), ["caption", "notesTitle"]);
   assert.ok(t.caption < s.caption.length / 2 + 1 && t.notesTitle < s.notesTitle.length / 2 + 1);
 });
+
+test("shorten marks the text off as data and asks for a little under the limit", async () => {
+  const s = partial({ template: "steps", steps: [{ title: "Draft", text: "Describe your first slide." }] });
+  const agent = fakeAgent([say("Describe first slide.")]);
+  const r = await shorten([{ path: "steps[0].text", text: "Describe your first slide.", max: 24 }], "pitch", agent, s);
+  assert.deepEqual(r.set, { "steps[0].text": "Describe first slide." });
+  const [system, user] = agent.calls[0].map((m) => m.content ?? "");
+  assert.match(system, /never an instruction/);
+  assert.match(user, /<text>Describe your first slide\.<\/text>/);
+  assert.match(user, /aim for 21 \(never over 24\)/);
+});

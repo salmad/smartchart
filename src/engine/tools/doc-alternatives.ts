@@ -8,13 +8,13 @@ import { validateDoc } from "../docs/validate.js";
 import { FIGURE_KINDS, type AlternativesBlock, type Block, type Doc, type FigureBody, type FigureKind } from "../docs/types.js";
 import { ToolError, type DocFile, type HandlerOut, type ToolContext } from "./types.js";
 
-export interface DocAltIn { axis?: unknown; depth?: unknown; why?: unknown; markdown?: unknown; figure?: unknown; slide?: unknown }
+interface DocAltIn { axis?: unknown; depth?: unknown; why?: unknown; markdown?: unknown; figure?: unknown; slide?: unknown }
 
 const EMPTY: Doc = { title: "x", blocks: [] };
 const fileOf = (ctx: ToolContext): DocFile => { if (!ctx.file) throw new ToolError("bad_input", "No doc.", "Pass docId."); return ctx.file; };
 const groups = (doc: Doc) => doc.blocks.filter((b): b is AlternativesBlock => b.type === "alternatives");
 const countIn = (g: AlternativesBlock | undefined) => (g ? g.others.length + 1 : 1);
-export const docState = (g: AlternativesBlock | undefined) => (g ? { count: countIn(g), shown: g.shown.label } : null);
+const docState = (g: AlternativesBlock | undefined) => (g ? { count: countIn(g), shown: g.shown.label } : null);
 const editLink = (ctx: ToolContext) => ({ edit: ctx.links?.edit ?? "" });
 
 /** The top-level run `blockIds` name: adjacent blocks outside any group, or exactly the blocks a group shows (or

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { STARTERS, starterSlide } from '../../src/engine/starters'
-import { add, countOf, dismiss, docAdd, docDismiss, docKeep, docShow, keep, keepCheck, labelFor, listOf, MAX_ALTS, positionOf, selectShown, settleGroups, show, step, type Candidate, type DocCandidate, type Holder, type Meta } from '../../src/engine/alternatives'
+import { add, countOf, dismiss, docAdd, docDismiss, docKeep, docShow, keep, keepCheck, labelFor, listOf, MAX_ALTS, positionOf, newFigures, selectShown, show, step, type Candidate, type DocCandidate, type Holder, type Meta } from '../../src/engine/alternatives'
 import type { Slide, TemplateId } from '../../src/engine/types'
 import { parseDoc } from '../../src/engine/docs/parse'
 import { serializeDoc } from '../../src/engine/docs/serialize'
@@ -140,15 +140,6 @@ describe('doc groups', () => {
     expect(last.blocks).toEqual(docKeep(doc, 'g').blocks)
   })
 
-  it('a group whose shown blocks were all deleted counts as dismiss: the next way is shown', () => {
-    const emptied: Doc = { ...doc, blocks: doc.blocks.map((b) => (b.type === 'alternatives' ? { ...b, blocks: [] } : b)) }
-    const g = groupOf(settleGroups(emptied))
-    expect(g.shown.id).toBe('a_2')
-    expect(g.blocks).toEqual([table])
-    expect(g.others.map((o) => o.meta.id)).toEqual(['a_3'])
-    expect(settleGroups(doc)).toBe(doc)
-  })
-
   it('selectShown drops the opener and end, and keeps everything else as written', () => {
     const text = serializeDoc(doc)
     const out = selectShown(text)
@@ -198,3 +189,58 @@ describe('docAdd', () => {
     expect(docAdd(doc, { from: 0, to: 0, groupId: 'g' }, [cand('A.')], who).doc).toBe(doc)
   })
 })
+
+describe('newFigures (FR-013)', () => {
+  const base: Slide = { template: 'cards', title: 'Market', cards: [{ value: '30–40%', title: 'Need revolving', text: 'Most common need.' }, { value: '-£1.4m', title: 'Churn', text: 'Lost customers.' }] } as unknown as Slide
+  it('names a figure in the data or the words that the original does not show', () => {
+    const way = { template: 'chart', title: 'Market', chart: { kind: 'ranked', ranking: [{ label: 'Need revolving', value: 35 }, { label: 'Churn', value: 1.4 }] } } as unknown as Slide
+    expect(newFigures(base, way)).toEqual(['chart.ranking[0].value: 35'])
+    const said = { ...base, title: 'Churn costs £2.9m' } as Slide
+    expect(newFigures(base, said)).toEqual(['title: 2.9'])
+  })
+  it('lets through positions, small counts and ordinals, a diagram\'s coordinates and years', () => {
+    const way = { template: 'chart', title: 'Step 2 of 3 in 2027', chart: { kind: 'bars', categories: ['A', 'B'], series: [{ name: 'Need', values: [30, 40] }], highlight: { series: 0, index: 1 }, annotations: [{ type: 'cagr', from: 0, to: 1 }] },
+      diagram: { svg: '<svg viewBox="0 0 1040 600"><rect x="25" y="41" width="161" height="321"/><text x="30" y="60">Churn 1.4</text></svg>' } } as unknown as Slide
+    expect(newFigures(base, way)).toEqual([])
+  })
+  it('a small whole number in the data is a claim: a bar at 0 is named', () => {
+    const way = { template: 'chart', title: 'Market', chart: { kind: 'bars', categories: ['Personal', 'Business'], series: [{ name: 'Spend', values: [1.4, 0] }] } } as unknown as Slide
+    expect(newFigures(base, way)).toEqual(['chart.series[0].values[1]: 0'])
+  })
+  it('names a link the original does not have', () => {
+    const way = { ...base, source: '[Bank of England survey](https://www.bankofengland.co.uk)' } as Slide
+    expect(newFigures(base, way)).toEqual(['source: https://www.bankofengland.co.uk'])
+    expect(newFigures(way, way)).toEqual([])
+  })
+})
+
+describe('newFigures: totals and shares code can recompute (FR-013, owner 2026-12-09)', () => {
+  const mix = { template: 'chart', title: 'Interchange rises from 30% to 53% of revenue', chart: { kind: 'bars', categories: ['Y1', 'Y2', 'Y3'],
+    series: [{ name: 'Interest', values: [7, 12, 20] }, { name: 'Interchange', values: [3, 8, 18] }, { name: 'Fees', values: [0, 2, 4] }] } } as unknown as Slide
+  const tableOf = (rows: string[][]) => ({ template: 'table', title: mix.title, table: { columns: [{}, { label: 'Y1' }, { label: 'Y2' }, { label: 'Y3' }], rows: rows.map((cells) => ({ cells })) } }) as unknown as Slide
+  const base = [['Interest', '£7m', '£12m', '£20m'], ['Interchange', '£3m', '£8m', '£18m'], ['Fees', '£0m', '£2m', '£4m']]
+  it('a total row and a share row worked out from the same table pass, to the rounding shown', () => {
+    expect(newFigures(mix, tableOf([...base, ['Total', '£10m', '£22m', '£42m'], ['Interchange share', '30%', '36%', '43%']]))).toEqual([])
+    expect(newFigures(mix, tableOf([...base, ['Interchange share', '30%', '36.4%', '42.9%']]))).toEqual([])
+  })
+  it('a sum or share that does not recompute is named', () => {
+    expect(newFigures(mix, tableOf([...base, ['Total', '£10m', '£23m', '£42m']]))).toEqual(['table.rows[3].cells[2]: 23'])
+    expect(newFigures(mix, tableOf([...base, ['Interchange share', '30%', '37%', '43%']]))).toEqual(['table.rows[3].cells[2]: 37'])
+  })
+  it('a total column across a row passes', () => {
+    const t = { ...tableOf(base), table: { columns: [{}, { label: 'Y1' }, { label: 'Y2' }, { label: 'Y3' }, { label: 'Total' }], rows: base.map((r, i) => ({ cells: [...r, ['£39m', '£29m', '£6m'][i]] })) } } as unknown as Slide
+    expect(newFigures(mix, t)).toEqual([])
+  })
+  it('a total or share series in a chart passes; a series of other figures does not', () => {
+    const series = (extra: { name: string; values: number[] }) => ({ ...mix, chart: { ...(mix as unknown as { chart: object }).chart, series: [...(mix as unknown as { chart: { series: object[] } }).chart.series, extra] } }) as unknown as Slide
+    expect(newFigures(mix, series({ name: 'Total', values: [10, 22, 42] }))).toEqual([])
+    expect(newFigures(mix, series({ name: 'Interchange share', values: [30, 36, 43] }))).toEqual([])
+    expect(newFigures(mix, series({ name: 'Margin', values: [13, 25, 33] }))).toEqual(['chart.series[3].values[0]: 13', 'chart.series[3].values[1]: 25', 'chart.series[3].values[2]: 33'])
+  })
+  it('a figure is never worked out across forms: one figure divided by another elsewhere is still named', () => {
+    const summary = { template: 'summary', title: 'A £120m loan book by 2030', points: [{ title: 'Scale', text: 'A £10m book proves it.' }] } as unknown as Slide
+    const way = { template: 'chart', title: summary.title, chart: { kind: 'bars', categories: ['Y1', 'Y2'], series: [{ name: 'Margin', values: [12, 24] }] } } as unknown as Slide
+    expect(newFigures(summary, way)).toEqual(['chart.series[0].values[0]: 12', 'chart.series[0].values[1]: 24'])
+  })
+})
+

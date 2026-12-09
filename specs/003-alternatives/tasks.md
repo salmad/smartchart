@@ -365,10 +365,32 @@ the reply.
 
 ## Final phase: Polish
 
-- [ ] T067 [P] Run the agent harness for SC-003 (≥ 80% of generated alternatives pass, ≥ 90% of form ones differ in
+- [x] T067 [P] Run the agent harness for SC-003 (≥ 80% of generated alternatives pass, ≥ 90% of form ones differ in
   template or kind) and SC-008 (nothing invented); record results in docs/temp/
-- [ ] T068 [P] Run `/speckit-analyze` and the architecture-validator on the changed files; fix findings
+  (Run 2026-12-09, tests/agent-harness/alternatives.mjs, 33 content starters on dev-noquota; docs/temp/alternatives-T067.md.
+  SC-003 not met by one way: 66/84 generated ways added (79%). 10 of the 18 drops broke a character limit after
+  shortening and repair; why the shortening fails is not yet known. Form ways in another template 37/37. SC-008 not met on 2 of 66: summary → Chart took a
+  margin series from the chart template's example; cards-value → Chart drew 30–40% as 35. Two more derive figures
+  (totals, ✗/✓ counts) for the owner to rule on. SC-001 met: p90 13 s, none over 30 s. Doc ways not measured.
+  Follow-up: `newFigures` in src/engine/alternatives.ts now checks slide ways in otherWays and in MCP
+  add_alternatives. Tests are in tests/unit/alternatives.test.ts, agent-alternatives.test.ts and
+  tools-alternatives.test.ts. Replayed on this run, it catches both inventions and the chart-mix totals, and flags
+  nothing else. Shortening fixed in shorten.ts: the text is marked as data, and the model aims a tenth under the
+  limit. Rerun: on the 20 slides both runs finished (credits ran out after 20 of 33), ways added went from 75% to 80%.
+  The check now also names a link the original lacks and a small whole number in the data, missed in the rerun.
+  Owner: a way may show a total or a part's share of it when code recomputes it from the original's figures in the same
+  table or chart (src/engine/derived-figures.ts). Nothing else is worked out. A full rerun is still needed.)
+- [x] T068 [P] Run `/speckit-analyze` and the architecture-validator on the changed files; fix findings
+  (2026-12-09. Analyze: no critical findings; every FR and SC maps to a task; T069 lacked its precondition, now added.
+  Architecture: no high or medium findings. Fixed: `settleGroups` deleted with its test, since the editor turns an
+  emptied group into Dismiss itself; nine exports used only in their own file un-exported. Left as written: the
+  duplicate `editLink` and `state`/`docState` helpers, the two `OtherWays` type names, and the shared repair loop in
+  agent/alternatives.ts (all cosmetic). `runOf` and `freeGroupId` stay exported while scripts/carry-proposals.ts exists;
+  un-export them when it goes.)
 - [ ] T069 Drop the `docs.proposals` column in the deploy after Phase 3 is live (migration in api/_lib/db.ts)
+  Precondition: `npm run db:carry-proposals` has run against production. Then replace the `add column proposals`
+  line with `drop column if exists proposals`, and delete scripts/carry-proposals.ts with its test. (Open: the branch
+  is not merged or deployed yet.)
 
 ---
 

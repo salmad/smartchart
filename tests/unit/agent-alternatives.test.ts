@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { otherDocWays, otherWays } from '../../src/engine/agent/alternatives'
+import { numbersIn } from '../../src/engine/agent/checks'
 import type { ChatMessage, JevFn } from '../../src/engine/agent/llm'
 import { STARTERS, starterSlide } from '../../src/engine/starters'
 import type { Slide, TemplateId } from '../../src/engine/types'
@@ -10,7 +11,10 @@ const slideOf = (t: TemplateId): Slide => {
   if (!s) throw new Error(`no starter for ${t}`)
   return starterSlide(s, 'consulting')
 }
-const chart = slideOf('chart'), table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
+const table = slideOf('table'), number = slideOf('number'), cards = slideOf('cards')
+/** The writers here answer with other starters as stand-in ways. The chart's speaker notes carry their figures, the
+    maker's own, so they keep to FR-013 (a way shows no figure the original does not). */
+const chart: Slide = { ...slideOf('chart'), talk: [...new Set(numbersIn(JSON.stringify([table, number, cards])))].join(' ') }
 /** A Jev double whose template (or doc form) answer spreads probability over several choices. */
 const spread = (p: Record<string, number>): JevFn & { calls: number } => {
   const f = Object.assign(async (_state: string, questions: Record<string, unknown>) => {
@@ -32,6 +36,16 @@ const writes = (by: Record<string, Slide>, why = 'same figures, another form', d
 const ok = () => ({ issues: [], lines: 1, warnings: [] })
 
 describe('otherWays', () => {
+  it('sends a way with a figure the original does not show back to its writer, naming it, then drops it (FR-013)', async () => {
+    const jev = spread({ table: 0.9 })
+    const plain = slideOf('chart'), made: Slide = { ...table, footnote: 'Base case: £7.3m a year.' }
+    const agentStep = fakeAgent([writes({ table: made, chart: plain }), writes({ table: made, chart: plain }), writes({ table: made, chart: plain })])
+    const r = await otherWays({ slide: plain, style: 'consulting', have: [plain], depths: ['fuller', 'spare'], jev, agentStep, measure: ok, repairs: 1 })
+    expect(r.candidates).toEqual([])
+    expect(r.dropped).toEqual([{ axis: 'form', why: expect.stringMatching(/footnote: 7.3: not on the original/) }])
+    const repair = agentStep.calls[1].at(-1)?.content ?? ''
+    expect(repair).toMatch(/not on the original/)
+  })
   it('makes form alternatives from the runner-up templates and one depth alternative, labelled by code', async () => {
     const jev = spread({ chart: 0.5, table: 0.25, number: 0.18, cards: 0.05, cover: 0.02 })
     const fuller: Slide = { ...chart, title: `${chart.title}, marked` }

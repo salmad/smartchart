@@ -1,0 +1,5702 @@
+{
+ "chart-notes": {
+  "style": "consulting",
+  "ms": 4858,
+  "reply": "Slide 1 now has 4 ways to show it (Chart, Table, Summary, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds table 0.50, summary 0.33, steps 0.07, diagram 0.05",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838201923,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "categories": [
+     "Year 1",
+     "Year 2",
+     "Year 3",
+     "Year 4",
+     "Year 5"
+    ],
+    "format": "£{v}m",
+    "series": [
+     {
+      "name": "Interest income",
+      "mark": "bar",
+      "color": "neutral",
+      "values": [
+       0.4,
+       3.1,
+       14,
+       36,
+       80
+      ]
+     },
+     {
+      "name": "Interchange",
+      "mark": "bar",
+      "color": "focus",
+      "values": [
+       0.3,
+       2.2,
+       11,
+       42,
+       85
+      ]
+     },
+     {
+      "name": "Gross margin",
+      "mark": "line",
+      "color": "contrast",
+      "format": "{v}%",
+      "values": [
+       12,
+       24,
+       31,
+       36,
+       38
+      ]
+     }
+    ]
+   },
+   "caption": "Income and gross margin, years 1–5 · £m, %",
+   "kicker": "Unit economics",
+   "title": "[[Interchange]] catches up with interest by year 4, lifting gross margin from 12% to 38%",
+   "notesTitle": "Why margin rises",
+   "notes": [
+    {
+     "title": "Interest leads early",
+     "text": "Revolvers are **40–60%** of customers and carry margin while spend ramps."
+    },
+    {
+     "title": "Interchange compounds",
+     "text": "Spend per customer grows **3×** as the card replaces personal cards."
+    },
+    {
+     "title": "Margin settles at 38%",
+     "text": "Bad debt stabilises near **10%** of revolver balances from year 4."
+    }
+   ],
+   "takeaway": "Spend, not lending, is what makes the book profitable.",
+   "footnote": "Gross margin = revenue less funding cost, rewards and bad debt, as a share of revenue.",
+   "source": "Acme financial model, base case. Illustrative."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Table",
+     "why": "Exact figures per year let the reader check the crossover in year 4 directly.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838201923,
+     "warnings": [
+      "R4: 2 focus elements; exactly one should stand out",
+      "R13: Mixed units or decimals: £36m, [[£42m]]"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Unit economics",
+     "title": "[[Interchange]] catches up with interest by year 4, lifting gross margin from 12% to 38%",
+     "caption": "Income and gross margin, years 1–5 · £m, %",
+     "table": {
+      "columns": [
+       {},
+       {
+        "label": "Year 1"
+       },
+       {
+        "label": "Year 2"
+       },
+       {
+        "label": "Year 3"
+       },
+       {
+        "label": "Year 4"
+       },
+       {
+        "label": "Year 5",
+        "focus": true
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Interest income",
+         "£0.4m",
+         "£3.1m",
+         "£14m",
+         "£36m",
+         "£80m"
+        ]
+       },
+       {
+        "cells": [
+         "Interchange",
+         "£0.3m",
+         "£2.2m",
+         "£11m",
+         "[[£42m]]",
+         "£85m"
+        ],
+        "focus": true
+       },
+       {
+        "cells": [
+         "Gross margin",
+         "12%",
+         "24%",
+         "31%",
+         "36%",
+         "38%"
+        ],
+        "style": "total"
+       }
+      ]
+     },
+     "notesTitle": "Why margin rises",
+     "notes": [
+      {
+       "title": "Interest leads early",
+       "text": "Revolvers are **40–60%** of customers and carry margin while spend ramps."
+      },
+      {
+       "title": "Interchange compounds",
+       "text": "Spend per customer grows **3×** as the card replaces personal cards."
+      },
+      {
+       "title": "Margin settles at 38%",
+       "text": "Bad debt stabilises near **10%** of revolver balances from year 4."
+      }
+     ],
+     "takeaway": "Spend, not lending, is what makes the book profitable.",
+     "footnote": "Gross margin = revenue less funding cost, rewards and bad debt, as a share of revenue.",
+     "source": "Acme financial model, base case. Illustrative."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Summary",
+     "why": "States the answer and three supporting points in one glance, with the takeaway.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838201923,
+     "warnings": []
+    },
+    "slide": {
+     "template": "summary",
+     "kicker": "Unit economics",
+     "title": "[[Interchange]] catches up with interest by year 4, lifting gross margin from 12% to 38%",
+     "points": [
+      {
+       "title": "Interest leads early",
+       "text": "Revolvers are **40–60%** of customers and carry margin while spend ramps."
+      },
+      {
+       "title": "Interchange overtakes interest",
+       "text": "Interchange reaches £42m against £36m interest income in year 4, and £85m against £80m in year 5."
+      },
+      {
+       "title": "Spend compounds the margin",
+       "text": "Spend per customer grows **3×** as the card replaces personal cards; gross margin rises from 12% to 38%."
+      }
+     ],
+     "takeaway": "Spend, not lending, is what makes the book profitable.",
+     "footnote": "Gross margin = revenue less funding cost, rewards and bad debt, as a share of revenue.",
+     "source": "Acme financial model, base case. Illustrative."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Bars and margin line alone show the crossover; the notes and footnote can wait.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838201923,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "categories": [
+       "Year 1",
+       "Year 2",
+       "Year 3",
+       "Year 4",
+       "Year 5"
+      ],
+      "format": "£{v}m",
+      "series": [
+       {
+        "name": "Interest income",
+        "mark": "bar",
+        "color": "neutral",
+        "values": [
+         0.4,
+         3.1,
+         14,
+         36,
+         80
+        ]
+       },
+       {
+        "name": "Interchange",
+        "mark": "bar",
+        "color": "focus",
+        "values": [
+         0.3,
+         2.2,
+         11,
+         42,
+         85
+        ]
+       },
+       {
+        "name": "Gross margin",
+        "mark": "line",
+        "color": "contrast",
+        "format": "{v}%",
+        "values": [
+         12,
+         24,
+         31,
+         36,
+         38
+        ]
+       }
+      ]
+     },
+     "caption": "Income and gross margin, years 1–5 · £m, %",
+     "kicker": "Unit economics",
+     "title": "[[Interchange]] catches up with interest by year 4, lifting gross margin from 12% to 38%",
+     "source": "Acme financial model, base case. Illustrative."
+    }
+   }
+  ]
+ },
+ "cards-icon": {
+  "style": "pitch",
+  "ms": 9737,
+  "reply": "Slide 1 now has 4 ways to show it (Cards, Chart, Diagram, Cards · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds chart 0.26, diagram 0.20, summary 0.18, number 0.16",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Cards",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838214793,
+   "warnings": []
+  },
+  "slide": {
+   "template": "cards",
+   "title": "The solution",
+   "subtitle": "Template. Chart tool. Polish. [[One chat.]]",
+   "cards": [
+    {
+     "value": "1 chat",
+     "title": "to a finished slide",
+     "text": "Describe it. Occam sets it."
+    },
+    {
+     "value": "1 look",
+     "title": "across the deck",
+     "text": "Rules, not hand-tuning."
+    },
+    {
+     "value": "0",
+     "tone": "focus",
+     "title": "slides left unchecked",
+     "text": "Each one fits before you see it."
+    }
+   ],
+   "takeaway": "Today: three tools. [[We are one.]]"
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "Ranked bars make the three figures comparable; the zero unchecked is the focus.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838214793,
+     "warnings": [
+      "R5: Chart values have no unit in `format`"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "title": "The solution",
+     "subtitle": "One chat replaces [[three tools]].",
+     "chart": {
+      "kind": "ranked",
+      "format": "{v}",
+      "ranking": [
+       {
+        "label": "1 chat to a finished slide",
+        "value": 1
+       },
+       {
+        "label": "1 look across the deck",
+        "value": 1
+       },
+       {
+        "label": "0 slides left unchecked",
+        "value": 0,
+        "focus": true
+       }
+      ]
+     },
+     "takeaway": "Today: three tools. [[We are one.]]"
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Diagram",
+     "why": "Three tools become one box feeding one outcome: the reader sees the consolidation.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838214793,
+     "warnings": []
+    },
+    "slide": {
+     "template": "diagram",
+     "title": "The solution",
+     "subtitle": "Template. Chart tool. Polish. [[One chat.]]",
+     "diagram": {
+      "svg": "<g class=\"box\"><rect x=\"25\" y=\"20\" width=\"340\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"195\" y=\"66\" text-anchor=\"middle\" dominant-baseline=\"central\">Template</text></g><g class=\"box\"><rect x=\"25\" y=\"172\" width=\"340\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"195\" y=\"218\" text-anchor=\"middle\" dominant-baseline=\"central\">Chart tool</text></g><g class=\"box\"><rect x=\"25\" y=\"324\" width=\"340\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"195\" y=\"370\" text-anchor=\"middle\" dominant-baseline=\"central\">Polish</text></g><path class=\"link\" d=\"M365 66 L455 66 L455 270 L515 270\"/><path class=\"link\" d=\"M365 218 L515 218\"/><path class=\"link\" d=\"M365 370 L455 370 L455 270 L515 270\"/><g class=\"group tone-focus\"><rect x=\"515\" y=\"20\" width=\"420\" height=\"400\" rx=\"12\"/><text class=\"title\" x=\"540\" y=\"50\" dominant-baseline=\"central\">Occam</text><text class=\"title\" x=\"725\" y=\"250\" text-anchor=\"middle\" dominant-baseline=\"central\">1 chat</text><text class=\"line\" x=\"725\" y=\"300\" text-anchor=\"middle\" dominant-baseline=\"central\">to a finished slide</text></g><path class=\"link\" d=\"M935 220 L1005 220\"/><g class=\"box\"><rect x=\"1005\" y=\"20\" width=\"300\" height=\"400\" rx=\"6\"/><text class=\"title\" x=\"1155\" y=\"200\" text-anchor=\"middle\" dominant-baseline=\"central\">0</text><text class=\"line\" x=\"1155\" y=\"260\" text-anchor=\"middle\" dominant-baseline=\"central\">slides left unchecked</text></g>"
+     }
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Cards · fuller",
+     "why": "Three big figures with a takeaway; the zero, in focus, carries the point.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838214793,
+     "warnings": [
+      "R4: Focus element is not highlighted with [[…]] in the title or subtitle"
+     ]
+    },
+    "slide": {
+     "template": "cards",
+     "title": "The solution",
+     "subtitle": "One chat replaces three tools.",
+     "cards": [
+      {
+       "value": "1 chat",
+       "title": "to a finished slide",
+       "text": "Describe it. Occam sets it."
+      },
+      {
+       "value": "1 look",
+       "title": "across the deck",
+       "text": "Rules, not hand-tuning."
+      },
+      {
+       "value": "0",
+       "title": "slides left unchecked",
+       "text": "Each one fits before you see it.",
+       "tone": "focus"
+      }
+     ],
+     "takeaway": "[[We are one.]]"
+    }
+   }
+  ]
+ },
+ "pair": {
+  "style": "consulting",
+  "ms": 10016,
+  "reply": "Slide 1 now has 3 ways to show it (Two halves, Number, Two halves · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds chart 0.60, number 0.26, table 0.06, summary 0.04 · 1 dropped: caption: 49 characters, limit 48 (1 too many). Shorten this field only.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Two halves",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838215073,
+   "warnings": []
+  },
+  "slide": {
+   "template": "pair",
+   "kicker": "Market",
+   "title": "The market grows [[a third]] by 2030 while Acme takes 7% of it",
+   "halves": [
+    {
+     "caption": "SME card spend · £bn",
+     "chart": {
+      "categories": [
+       "2026",
+       "2027",
+       "2028",
+       "2029",
+       "2030"
+      ],
+      "format": "£{v}bn",
+      "series": [
+       {
+        "name": "Market",
+        "mark": "bar",
+        "color": "neutral",
+        "values": [
+         32,
+         36,
+         41,
+         46,
+         52
+        ]
+       }
+      ]
+     },
+     "bullets": [
+      "Grows 13% a year as cards replace transfers"
+     ]
+    },
+    {
+     "caption": "Acme share of spend · %",
+     "chart": {
+      "categories": [
+       "2026",
+       "2027",
+       "2028",
+       "2029",
+       "2030"
+      ],
+      "format": "{v}%",
+      "series": [
+       {
+        "name": "Acme share",
+        "mark": "bar",
+        "color": "focus",
+        "values": [
+         0.5,
+         1.5,
+         3,
+         5,
+         7
+        ]
+       }
+      ]
+     },
+     "bullets": [
+      "Base case; the downside reaches 4% by 2030"
+     ]
+    }
+   ],
+   "takeaway": "£52bn × 7% is a **£3.6bn** spend book by 2030.",
+   "source": "Acme market model, base case."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Number",
+     "why": "Reduces the pair to the one figure the argument rests on: the £3.6bn book.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838215073,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "£3.6bn",
+      "caption": "is Acme’s [[spend book]] by 2030: 7% of a £52bn SME card market that grows a third by then.",
+      "tone": "focus"
+     },
+     "footnote": "Base case; the downside reaches 4% share by 2030. Market grows 13% a year as cards replace transfers.",
+     "source": "Acme market model, base case."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Two halves · fuller",
+     "why": "Keeps both charts and the takeaway, adding the downside caveat as a footnote.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838215073,
+     "warnings": []
+    },
+    "slide": {
+     "template": "pair",
+     "kicker": "Market",
+     "title": "The market grows [[a third]] by 2030 while Acme takes 7% of it",
+     "halves": [
+      {
+       "caption": "SME card spend · £bn",
+       "chart": {
+        "kind": "bars",
+        "stacking": "none",
+        "categories": [
+         "2026",
+         "2027",
+         "2028",
+         "2029",
+         "2030"
+        ],
+        "format": "£{v}bn",
+        "series": [
+         {
+          "name": "Market",
+          "mark": "bar",
+          "color": "neutral",
+          "values": [
+           32,
+           36,
+           41,
+           46,
+           52
+          ]
+         }
+        ]
+       },
+       "bullets": [
+        "Grows 13% a year as cards replace transfers"
+       ]
+      },
+      {
+       "caption": "Acme share of spend · %",
+       "chart": {
+        "kind": "bars",
+        "stacking": "none",
+        "categories": [
+         "2026",
+         "2027",
+         "2028",
+         "2029",
+         "2030"
+        ],
+        "format": "{v}%",
+        "series": [
+         {
+          "name": "Acme share",
+          "mark": "bar",
+          "color": "focus",
+          "values": [
+           0.5,
+           1.5,
+           3,
+           5,
+           7
+          ]
+         }
+        ]
+       },
+       "bullets": [
+        "Base case; the downside reaches 4% by 2030"
+       ]
+      }
+     ],
+     "takeaway": "£52bn × 7% is a **£3.6bn** spend book by 2030.",
+     "footnote": "Base case unless stated; the downside case is the lower share path shown in the market model.",
+     "source": "Acme market model, base case."
+    }
+   }
+  ]
+ },
+ "quote": {
+  "style": "pitch",
+  "ms": 3201,
+  "reply": "Slide 1 now has 3 ways to show it (Quote, Number, Quote · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds number 0.63, summary 0.10, logos 0.09, chart 0.08",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Quote",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838218611,
+   "warnings": []
+  },
+  "slide": {
+   "template": "quote",
+   "quote": "No bank would give the business a real limit.",
+   "who": "Founder, 12-person logistics firm"
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Number",
+     "why": "One big figure makes the banks' refusal land harder than a quote.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838218611,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "0",
+      "caption": "banks offering the business a real limit, per a 12-person logistics founder."
+     }
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Quote · fuller",
+     "why": "Focus colour on \"real limit\" makes the one point land before the speaker says it.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838218611,
+     "warnings": []
+    },
+    "slide": {
+     "template": "quote",
+     "quote": "No bank would give the business a [[real limit]].",
+     "who": "Founder, 12-person logistics firm"
+    }
+   }
+  ]
+ },
+ "summary": {
+  "style": "consulting",
+  "ms": 16811,
+  "reply": "Slide 1 now has 4 ways to show it (Summary, Cards, Chart, Summary · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds cards 0.60, chart 0.21, diagram 0.09, number 0.05",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Summary",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838221869,
+   "warnings": []
+  },
+  "slide": {
+   "template": "summary",
+   "kicker": "Executive summary",
+   "title": "Acme can build a [[£120m loan book]] by 2030 by bundling SME lending with banking",
+   "points": [
+    {
+     "title": "SMEs fund growth on personal cards",
+     "text": "A third need flexible funding; no provider pairs a real limit with a business account."
+    },
+    {
+     "title": "Bundling fixes adverse selection",
+     "text": "Spend and rewards attract good borrowers; live bank data underwrites them in five minutes."
+    },
+    {
+     "title": "The economics work at scale",
+     "text": "Interchange overtakes interest by year 4; gross margin reaches 38% in year 5."
+    },
+    {
+     "title": "£5m funds the first 18 months",
+     "text": "A £10m book and a drawn warehouse facility prove the model before Series A."
+    }
+   ],
+   "footnote": "Base case of the Acme financial model; each point is proven on the pages that follow."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Cards",
+     "why": "Four parallel pillars with icons read faster as cards than as a text list.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838221869,
+     "warnings": [
+      "cards: the title of card 2, 3, 4 runs to two lines; shorten it so every title is one line (L7)",
+      "R4: 0 focus elements; exactly one should stand out",
+      "R10: 4 parallel items; 3 reads best: merge or cut to 3",
+      "R11: Headline figure 120 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what"
+     ]
+    },
+    "slide": {
+     "template": "cards",
+     "kicker": "Executive summary",
+     "title": "Acme can build a [[£120m loan book]] by 2030 by bundling SME lending with banking",
+     "cards": [
+      {
+       "icon": "credit-card",
+       "title": "SME funding gap",
+       "bullets": [
+        "A third need flexible funding",
+        "No provider pairs real limits with business accounts"
+       ]
+      },
+      {
+       "icon": "shield-check",
+       "title": "Bundling fixes risk",
+       "bullets": [
+        "Spend and rewards attract good borrowers",
+        "Live bank data underwrites them in five minutes"
+       ]
+      },
+      {
+       "icon": "trending-up",
+       "title": "Economics work at scale",
+       "bullets": [
+        "Interchange overtakes interest by year 4",
+        "Gross margin reaches 38% in year 5"
+       ]
+      },
+      {
+       "icon": "wallet",
+       "title": "£5m funds 18 months",
+       "bullets": [
+        "A £10m book and a drawn warehouse facility",
+        "Proves the model before Series A"
+       ]
+      }
+     ],
+     "footnote": "Base case of the Acme financial model; each point is proven on the pages that follow."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Chart",
+     "why": "A margin line over years shows the economics trend the title rests on, with the £120m case in the title.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838221869,
+     "warnings": [
+      "R10: 2 notes; the title and takeaway already carry the point: delete the notes, or add a third",
+      "R11: Headline figure 120 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "kicker": "Executive summary",
+     "title": "Acme can build a [[£120m loan book]] by 2030 by bundling SME lending with banking",
+     "chart": {
+      "kind": "bars",
+      "categories": [
+       "Year 1",
+       "Year 2",
+       "Year 3",
+       "Year 4",
+       "Year 5"
+      ],
+      "format": "{v}%",
+      "stacking": "none",
+      "series": [
+       {
+        "name": "Gross margin",
+        "mark": "line",
+        "color": "focus",
+        "format": "{v}%",
+        "values": [
+         12,
+         24,
+         31,
+         36,
+         38
+        ]
+       }
+      ]
+     },
+     "caption": "Gross margin, base case, years 1–5 · %",
+     "notesTitle": "Why the case works",
+     "notes": [
+      {
+       "title": "Interchange passes interest",
+       "text": "Card spend income grows past lending interest by year 4, lifting margin."
+      },
+      {
+       "title": "£5m funds first 18 months",
+       "text": "A £10m book and a drawn warehouse facility prove the model before Series A."
+      }
+     ],
+     "footnote": "Base case of the Acme financial model; each point is proven on the pages that follow.",
+     "source": "Acme financial model"
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Summary · fuller",
+     "why": "Adds a takeaway and source line so the argument closes on one readable slide.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838221869,
+     "warnings": [
+      "R11: Headline figure 120 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what"
+     ]
+    },
+    "slide": {
+     "template": "summary",
+     "kicker": "Executive summary",
+     "title": "Acme can build a [[£120m loan book]] by 2030 by bundling SME lending with banking",
+     "points": [
+      {
+       "title": "SMEs fund growth on personal cards",
+       "text": "A third need flexible funding; no provider pairs a real limit with a business account."
+      },
+      {
+       "title": "Bundling fixes adverse selection",
+       "text": "Spend and rewards attract good borrowers; live bank data underwrites them in five minutes."
+      },
+      {
+       "title": "The economics work at scale",
+       "text": "Interchange overtakes interest by year 4; gross margin reaches 38% in year 5."
+      }
+     ],
+     "takeaway": "Bundling turns lending into a banking relationship that pays back.",
+     "source": "Acme financial model, base case",
+     "footnote": "Base case: £5m funding, £10m book, drawn warehouse facility; proven on following pages."
+    }
+   }
+  ]
+ },
+ "cards-framed": {
+  "style": "consulting",
+  "ms": 7563,
+  "reply": "Slide 1 now has 4 ways to show it (Table, Chart, Two halves, Table · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds chart 0.62, pair 0.16, summary 0.12, cards 0.07",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Table",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838222681,
+   "warnings": []
+  },
+  "slide": {
+   "template": "table",
+   "kicker": "The difference",
+   "title": "A blank canvas makes you set every slide; [[Occam sets them once and checks each one]]",
+   "table": {
+    "columns": [
+     {
+      "label": ""
+     },
+     {
+      "label": "Blank canvas"
+     },
+     {
+      "label": "Occam",
+      "focus": true
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "value": "Layout",
+        "icon": "layers"
+       },
+       {
+        "value": "✗",
+        "note": "Sized and spaced on every slide"
+       },
+       {
+        "value": "✓",
+        "note": "Set once, by rules"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "value": "Charts",
+        "icon": "chart-column"
+       },
+       {
+        "value": "✗",
+        "note": "Pasted in, then restyled"
+       },
+       {
+        "value": "✓",
+        "note": "Drawn from the data"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "value": "Checks",
+        "icon": "shield-check"
+       },
+       {
+        "value": "✗",
+        "note": "None before the meeting"
+       },
+       {
+        "value": "✓",
+        "note": "Every slide measured and checked"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "value": "Consistency",
+        "icon": "scale"
+       },
+       {
+        "value": "✗",
+        "note": "Drifts from slide to slide"
+       },
+       {
+        "value": "✓",
+        "note": "One look across the deck"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "value": "Your time",
+        "icon": "clock"
+       },
+       {
+        "value": "✗",
+        "note": "Spent on formatting"
+       },
+       {
+        "value": "✓",
+        "note": "Spent on the message"
+       }
+      ]
+     }
+    ]
+   },
+   "takeaway": "The point of a slide is the message, not the formatting."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "A count of criteria met makes the gap between the two approaches visible at a glance.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838222681,
+     "warnings": [
+      "R4: Focus element is not highlighted in the title with [[…]]",
+      "R5: Chart values have no unit in `format`",
+      "R8: Figures with no source or footnote: add the source the user gave, or ask them for one; never invent one",
+      "R12: The title has no figure; quantify the so-what",
+      "R14: Bars are not sorted by value; largest first unless the order means something"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "kicker": "The difference",
+     "title": "Occam meets all five checks a blank canvas misses, so the message gets your time",
+     "chart": {
+      "kind": "bars",
+      "stacking": "none",
+      "categories": [
+       "Blank",
+       "Occam"
+      ],
+      "format": "{v} of 5",
+      "series": [
+       {
+        "name": "Criteria met",
+        "mark": "bar",
+        "values": [
+         0,
+         5
+        ],
+        "color": "neutral"
+       }
+      ],
+      "highlight": {
+       "series": 0,
+       "index": 1
+      }
+     },
+     "caption": "Criteria met across five areas · count of 5",
+     "notesTitle": "Where the gap sits",
+     "notes": [
+      {
+       "title": "Layout",
+       "text": "Set once by rules, not sized on every slide"
+      },
+      {
+       "title": "Charts and checks",
+       "text": "Drawn from the data and measured before the meeting"
+      },
+      {
+       "title": "Consistency and time",
+       "text": "One look across the deck; time goes on the message"
+      }
+     ],
+     "takeaway": "The point of a slide is the message, not the formatting."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Two halves",
+     "why": "Two columns set the blank canvas against Occam point by point, matching the table's rows.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838222681,
+     "warnings": [
+      "R4: 0 focus elements; exactly one should stand out",
+      "R8: Figures with no source or footnote: add the source the user gave, or ask them for one; never invent one",
+      "R12: The title has no figure; quantify the so-what"
+     ]
+    },
+    "slide": {
+     "template": "pair",
+     "kicker": "The difference",
+     "title": "A blank canvas makes you set every slide; [[Occam sets them once and checks each one]]",
+     "halves": [
+      {
+       "caption": "Blank canvas",
+       "points": [
+        "**Layout:** sized and spaced on every slide",
+        "**Charts:** pasted in, then restyled",
+        "**Checks:** none before the meeting",
+        "**Consistency:** drifts from slide to slide; **your time** goes on formatting"
+       ]
+      },
+      {
+       "caption": "Occam",
+       "points": [
+        "**Layout:** set once, by rules",
+        "**Charts:** drawn from the data",
+        "**Checks:** every slide measured and checked",
+        "**Consistency:** one look across the deck; **your time** goes on the message"
+       ]
+      }
+     ],
+     "takeaway": "The point of a slide is the message, not the formatting."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Table · fuller",
+     "why": "Marks alone show the contrast at a glance; the detail notes repeat what the grid already says.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838222681,
+     "warnings": [
+      "R12: The title has no figure; quantify the so-what"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "The difference",
+     "title": "A blank canvas makes you set every slide; [[Occam sets them once and checks each one]]",
+     "table": {
+      "columns": [
+       {},
+       {
+        "label": "Blank canvas"
+       },
+       {
+        "label": "Occam",
+        "focus": true
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         {
+          "value": "Layout",
+          "icon": "layers"
+         },
+         "✗",
+         "✓"
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "Charts",
+          "icon": "chart-column"
+         },
+         "✗",
+         "✓"
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "Checks",
+          "icon": "shield-check"
+         },
+         "✗",
+         "✓"
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "Consistency",
+          "icon": "scale"
+         },
+         "✗",
+         "✓"
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "Your time",
+          "icon": "clock"
+         },
+         "✗",
+         "✓"
+        ]
+       }
+      ]
+     },
+     "takeaway": "The point of a slide is the message, not the formatting."
+    }
+   }
+  ]
+ },
+ "table-notes": {
+  "style": "pitch",
+  "ms": 3526,
+  "reply": "Slide 1 now has 4 ways to show it (Table, Chart, Cards, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds chart 0.71, cards 0.25, number 0.04, pair 0.00",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Table",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838225700,
+   "warnings": []
+  },
+  "slide": {
+   "template": "table",
+   "table": {
+    "columns": [
+     {
+      "label": "Provider"
+     },
+     {
+      "label": "Context"
+     },
+     {
+      "label": "Free tier"
+     },
+     {
+      "label": "Per 1M tokens",
+      "focus": true
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Closed-model API",
+       "200k",
+       {
+        "value": "✗",
+        "note": "billed from day one"
+       },
+       "£12"
+      ]
+     },
+     {
+      "cells": [
+       "Open-weight host",
+       "128k",
+       "✓",
+       "£3"
+      ]
+     },
+     {
+      "cells": [
+       "Cloud marketplace",
+       "1m",
+       {
+        "value": "✗",
+        "note": "minimum spend"
+       },
+       "£9"
+      ]
+     },
+     {
+      "cells": [
+       "Acme",
+       "640k",
+       "✓",
+       "£2"
+      ],
+      "style": "total"
+     }
+    ]
+   },
+   "caption": "AI model providers compared",
+   "title": "Competition",
+   "subtitle": "[[5×]] the context. Free tier.",
+   "notes": [
+    {
+     "title": "Closed APIs bill at once"
+    },
+    {
+     "title": "Open hosts stop at 128k"
+    },
+    {
+     "title": "Marketplaces add a minimum"
+    }
+   ]
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "A ranked bar makes the price gap visible at a glance, with Acme's 640k context in the subtitle.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838225700,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "title": "Competition",
+     "subtitle": "[[Acme]] is the cheapest, with a free tier.",
+     "caption": "AI model providers compared · £ per 1M tokens",
+     "chart": {
+      "kind": "ranked",
+      "format": "£{v}",
+      "ranking": [
+       {
+        "label": "Closed-model API",
+        "value": 12
+       },
+       {
+        "label": "Cloud marketplace",
+        "value": 9
+       },
+       {
+        "label": "Open-weight host",
+        "value": 3
+       },
+       {
+        "label": "Acme",
+        "value": 2,
+        "focus": true
+       }
+      ]
+     },
+     "notes": [
+      {
+       "title": "Closed APIs bill at once"
+      },
+      {
+       "title": "Open hosts stop at 128k"
+      },
+      {
+       "title": "Marketplaces add a minimum"
+      }
+     ],
+     "notesTitle": "Drivers"
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Cards",
+     "why": "Four providers as big figures makes the context gap against Acme easy to see.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838225700,
+     "warnings": []
+    },
+    "slide": {
+     "template": "cards",
+     "title": "Competition",
+     "subtitle": "[[5×]] the context. Free tier.",
+     "lead": "value",
+     "cards": [
+      {
+       "value": "640k",
+       "title": "Acme context",
+       "text": "Acme: £2 per 1M tokens, free tier.",
+       "tone": "focus"
+      },
+      {
+       "value": "200k",
+       "title": "Closed-model API",
+       "text": "£12 per 1M tokens, billed from day one."
+      },
+      {
+       "value": "128k",
+       "title": "Open-weight host",
+       "text": "£3 per 1M tokens, free tier."
+      },
+      {
+       "value": "1m",
+       "title": "Cloud marketplace",
+       "text": "£9 per 1M tokens, minimum spend."
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Spare: drops the side notes so the focus column and total row carry the price gap alone.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838225700,
+     "warnings": [
+      "R4: 2 focus elements; exactly one should stand out",
+      "R13: Mixed units or decimals: 200k, 128k, 1m"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "table": {
+      "columns": [
+       {
+        "label": "Provider"
+       },
+       {
+        "label": "Context"
+       },
+       {
+        "label": "Free tier"
+       },
+       {
+        "label": "Per 1M tokens",
+        "focus": true
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Closed-model API",
+         "200k",
+         {
+          "value": "✗",
+          "note": "billed from day one"
+         },
+         "£12"
+        ]
+       },
+       {
+        "cells": [
+         "Open-weight host",
+         "128k",
+         "✓",
+         "£3"
+        ]
+       },
+       {
+        "cells": [
+         "Cloud marketplace",
+         "1m",
+         {
+          "value": "✗",
+          "note": "minimum spend"
+         },
+         "£9"
+        ]
+       },
+       {
+        "cells": [
+         "Acme",
+         "640k",
+         "✓",
+         "£2"
+        ],
+        "style": "total",
+        "focus": true
+       }
+      ]
+     },
+     "title": "Competition",
+     "subtitle": "[[5×]] the context. Free tier."
+    }
+   }
+  ]
+ },
+ "table": {
+  "style": "consulting",
+  "ms": 8185,
+  "reply": "Slide 1 now has 2 ways to show it (Table, Table · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds chart 0.83, cards 0.13, number 0.02, summary 0.01 · 1 dropped: chart.series[0].name: 29 characters, limit 24 (5 too many). Shorten this field only.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Table",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838227081,
+   "warnings": []
+  },
+  "slide": {
+   "template": "table",
+   "table": {
+    "columns": [
+     {
+      "label": "£ per seat per month"
+     },
+     {
+      "label": "Pro",
+      "focus": true
+     },
+     {
+      "label": "Team"
+     },
+     {
+      "label": "Enterprise"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Share of paid seats",
+       "~55%",
+       "~35%",
+       "~10%"
+      ],
+      "style": "muted"
+     },
+     {
+      "cells": [
+       "Subscription",
+       {
+        "value": "20",
+        "note": "billed monthly"
+       },
+       {
+        "value": "30",
+        "note": "3-seat minimum"
+       },
+       {
+        "value": "60",
+        "note": "annual contract"
+       }
+      ]
+     },
+     {
+      "cells": [
+       "Add-on usage",
+       {
+        "value": "6",
+        "note": "~0.4m extra tokens"
+       },
+       {
+        "value": "12",
+        "note": "~0.8m extra tokens"
+       },
+       {
+        "value": "45",
+        "note": "~3m extra tokens"
+       }
+      ]
+     },
+     {
+      "cells": [
+       "Model cost",
+       "(8)",
+       "(11)",
+       "(34)"
+      ]
+     },
+     {
+      "cells": [
+       "Support and success",
+       "(1)",
+       "(2)",
+       {
+        "value": "(12)",
+        "note": "named manager"
+       }
+      ]
+     },
+     {
+      "cells": [
+       "Discounts",
+       "(2)",
+       "(3)",
+       {
+        "value": "(15)",
+        "note": "volume, ~25%"
+       }
+      ]
+     },
+     {
+      "cells": [
+       "Monthly gross margin",
+       "£15",
+       "£26",
+       "£44"
+      ],
+      "style": "total"
+     }
+    ]
+   },
+   "kicker": "Business model",
+   "title": "Pro seats are most of the base, but [[Enterprise earns three times the margin]] per seat",
+   "takeaway": "One Pro seat in five moved to Team lifts blended margin by £2 a month.",
+   "footnote": "Usage and costs are monthly averages per paid seat.",
+   "source": "Acme model; model cost assumes current API rates."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Table · fuller",
+     "why": "Strips cell notes and muted share row; the margin build-up reads cleanly as exact figures.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838227081,
+     "warnings": [
+      "R12: The title has no figure; quantify the so-what"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Business model",
+     "title": "Pro seats are most of the base, but [[Enterprise earns three times the margin]] per seat",
+     "table": {
+      "columns": [
+       {
+        "label": "£ per seat per month"
+       },
+       {
+        "label": "Pro",
+        "focus": true
+       },
+       {
+        "label": "Team"
+       },
+       {
+        "label": "Enterprise"
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Subscription",
+         "20",
+         "30",
+         "60"
+        ]
+       },
+       {
+        "cells": [
+         "Add-on usage",
+         "6",
+         "12",
+         "45"
+        ]
+       },
+       {
+        "cells": [
+         "Model cost",
+         "(8)",
+         "(11)",
+         "(34)"
+        ]
+       },
+       {
+        "cells": [
+         "Support and success",
+         "(1)",
+         "(2)",
+         "(12)"
+        ]
+       },
+       {
+        "cells": [
+         "Discounts",
+         "(2)",
+         "(3)",
+         "(15)"
+        ]
+       },
+       {
+        "cells": [
+         "Monthly gross margin",
+         "£15",
+         "£26",
+         "£44"
+        ],
+        "style": "total"
+       }
+      ]
+     },
+     "takeaway": "One Pro seat in five moved to Team lifts blended margin by £2 a month.",
+     "source": "Acme model; model cost assumes current API rates."
+    }
+   }
+  ]
+ },
+ "matrix": {
+  "style": "pitch",
+  "ms": 5743,
+  "reply": "Slide 1 now has 2 ways to show it (Chart, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds table 0.59, summary 0.12, cards 0.08, number 0.06 · 1 dropped: table: this table costs 7.5 rows, budget 7 for pitch (row = 1, row with a mark = 1.15, row with a note under a number = 1.5, under a mark 2.25, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838231730,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "title": "The gap",
+   "subtitle": "High limit and real rewards: [[only Acme.]]",
+   "chart": {
+    "kind": "matrix",
+    "axes": {
+     "x": "Rewards",
+     "y": "Limit"
+    },
+    "quadrants": [
+     "Lenders",
+     "The gap",
+     "Basic cards",
+     "Rewards cards"
+    ],
+    "points": [
+     {
+      "label": "Lender-only fintech",
+      "x": 18,
+      "y": 78
+     },
+     {
+      "label": "Charge card",
+      "x": 40,
+      "y": 62
+     },
+     {
+      "label": "Retail bank",
+      "x": 22,
+      "y": 30
+     },
+     {
+      "label": "Neobank (debit)",
+      "x": 78,
+      "y": 16
+     },
+     {
+      "label": "Travel card",
+      "x": 84,
+      "y": 38
+     },
+     {
+      "label": "Acme",
+      "x": 82,
+      "y": 82,
+      "focus": true
+     }
+    ]
+   },
+   "takeaway": "The top right is empty: [[Acme enters alone.]]"
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Spare: the matrix and one focus point make the empty top-right corner the whole story.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838231730,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "title": "The gap",
+     "subtitle": "High limit and real rewards: [[only Acme.]]",
+     "chart": {
+      "kind": "matrix",
+      "axes": {
+       "x": "Rewards",
+       "y": "Limit"
+      },
+      "points": [
+       {
+        "label": "Lender-only fintech",
+        "x": 18,
+        "y": 78
+       },
+       {
+        "label": "Charge card",
+        "x": 40,
+        "y": 62
+       },
+       {
+        "label": "Retail bank",
+        "x": 22,
+        "y": 30
+       },
+       {
+        "label": "Neobank (debit)",
+        "x": 78,
+        "y": 16
+       },
+       {
+        "label": "Travel card",
+        "x": 84,
+        "y": 38
+       },
+       {
+        "label": "Acme",
+        "x": 82,
+        "y": 82,
+        "focus": true
+       }
+      ]
+     },
+     "takeaway": "The top right is empty: [[Acme enters alone.]]"
+    }
+   }
+  ]
+ },
+ "scoring": {
+  "style": "consulting",
+  "ms": 8984,
+  "reply": "No other way fits this slide.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "0 added · odds chart 0.95, summary 0.03, cards 0.02, pair 0.00 · 2 dropped: chart.categories[2]: 14 characters, limit 10 (4 too many). Shorten this field only.; table: this table costs 11.25 rows, budget 10.5 for consulting (row = 1, row with a mark = 1.15, row with a note under a number = 1.5, under a mark 2.25, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.",
+  "original": {
+   "template": "table",
+   "kicker": "Competition",
+   "title": "Only Acme scores well on [[all four things SMEs ask for]]",
+   "caption": "SME business cards · scored on published terms",
+   "table": {
+    "columns": [
+     {
+      "label": "Provider"
+     },
+     {
+      "label": "Limit",
+      "icon": "wallet"
+     },
+     {
+      "label": "Rewards",
+      "icon": "sparkles"
+     },
+     {
+      "label": "Approval speed",
+      "icon": "zap"
+     },
+     {
+      "label": "No fees",
+      "icon": "banknote"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Retail bank",
+       "◑",
+       "○",
+       "◔",
+       "◑"
+      ]
+     },
+     {
+      "cells": [
+       "Charge card",
+       "◕",
+       "◕",
+       "◑",
+       "○"
+      ]
+     },
+     {
+      "cells": [
+       "Neobank",
+       "○",
+       "◑",
+       "●",
+       "●"
+      ]
+     },
+     {
+      "cells": [
+       "Lender-only fintech",
+       "◕",
+       "○",
+       "◑",
+       "◔"
+      ]
+     },
+     {
+      "cells": [
+       "Acme",
+       "●",
+       "◕",
+       "●",
+       "●"
+      ],
+      "focus": true
+     }
+    ]
+   },
+   "takeaway": "Each rival is strong on one or two criteria; **none on all four**.",
+   "footnote": "Scores: Acme assessment of published terms, September 2026."
+  },
+  "shown": null,
+  "slide": {
+   "template": "table",
+   "kicker": "Competition",
+   "title": "Only Acme scores well on [[all four things SMEs ask for]]",
+   "caption": "SME business cards · scored on published terms",
+   "table": {
+    "columns": [
+     {
+      "label": "Provider"
+     },
+     {
+      "label": "Limit",
+      "icon": "wallet"
+     },
+     {
+      "label": "Rewards",
+      "icon": "sparkles"
+     },
+     {
+      "label": "Approval speed",
+      "icon": "zap"
+     },
+     {
+      "label": "No fees",
+      "icon": "banknote"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Retail bank",
+       "◑",
+       "○",
+       "◔",
+       "◑"
+      ]
+     },
+     {
+      "cells": [
+       "Charge card",
+       "◕",
+       "◕",
+       "◑",
+       "○"
+      ]
+     },
+     {
+      "cells": [
+       "Neobank",
+       "○",
+       "◑",
+       "●",
+       "●"
+      ]
+     },
+     {
+      "cells": [
+       "Lender-only fintech",
+       "◕",
+       "○",
+       "◑",
+       "◔"
+      ]
+     },
+     {
+      "cells": [
+       "Acme",
+       "●",
+       "◕",
+       "●",
+       "●"
+      ],
+      "focus": true
+     }
+    ]
+   },
+   "takeaway": "Each rival is strong on one or two criteria; **none on all four**.",
+   "footnote": "Scores: Acme assessment of published terms, September 2026."
+  },
+  "others": []
+ },
+ "ranked": {
+  "style": "consulting",
+  "ms": 15602,
+  "reply": "Slide 1 now has 3 ways to show it (Chart, Table, Number): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds table 0.59, number 0.22, cards 0.10, summary 0.09 · 1 dropped: chart.ranking[5].label: 26 characters; with notes at most 24. Shorten it.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838238532,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "kicker": "Customer research",
+   "title": "[[Low limits]] are the top reason SMEs turn down a business card, ahead of fees",
+   "caption": "Reasons for turning down a card · % of founders",
+   "chart": {
+    "kind": "ranked",
+    "format": "{v}%",
+    "ranking": [
+     {
+      "label": "Limit too low",
+      "value": 46,
+      "focus": true
+     },
+     {
+      "label": "Annual fee",
+      "value": 38
+     },
+     {
+      "label": "Personal guarantee",
+      "value": 31
+     },
+     {
+      "label": "Slow approval",
+      "value": 27
+     },
+     {
+      "label": "Poor rewards",
+      "value": 19
+     },
+     {
+      "label": "Separate from the bank account",
+      "value": 17
+     },
+     {
+      "label": "Other",
+      "value": 6
+     }
+    ]
+   },
+   "takeaway": "A £250k limit answers the top objection; **no annual fee** the second.",
+   "footnote": "Multiple answers allowed.",
+   "source": "Acme founder survey, n = 1,200, August 2026."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Table",
+     "why": "Exact figures in rows with bars make the ranking scannable and keep every value readable.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838238532,
+     "warnings": [
+      "R4: 2 focus elements; exactly one should stand out",
+      "R11: Headline figure 250 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what",
+      "R12: The title has no figure; quantify the so-what"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Customer research",
+     "title": "[[Low limits]] are the top reason SMEs turn down a business card, ahead of fees",
+     "caption": "Reasons for turning down a card · % of founders",
+     "table": {
+      "columns": [
+       {
+        "label": "Reason"
+       },
+       {
+        "label": "Founders declining a card",
+        "bars": true,
+        "focus": true
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Limit too low",
+         {
+          "value": "46%"
+         }
+        ],
+        "focus": true
+       },
+       {
+        "cells": [
+         "Annual fee",
+         {
+          "value": "38%"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Personal guarantee",
+         {
+          "value": "31%"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Slow approval",
+         {
+          "value": "27%"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Poor rewards",
+         {
+          "value": "19%"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Separate from the bank account",
+         {
+          "value": "17%"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Other",
+         {
+          "value": "6%"
+         }
+        ]
+       }
+      ]
+     },
+     "takeaway": "A £250k limit answers the top objection; **no annual fee** the second.",
+     "footnote": "Multiple answers allowed.",
+     "source": "Acme founder survey, n = 1,200, August 2026."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Number",
+     "why": "One figure makes the top objection land alone, with the fee as the runner-up.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838238532,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "46%",
+      "caption": "of founders turn down a business card because the [[limit is too low]], ahead of the annual fee at 38%."
+     },
+     "footnote": "Multiple answers allowed.",
+     "source": "Acme founder survey, n = 1,200, August 2026."
+    }
+   }
+  ]
+ },
+ "chart-cagr": {
+  "style": "consulting",
+  "ms": 3388,
+  "reply": "Slide 1 now has 4 ways to show it (Chart, Number, Table, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds number 0.41, table 0.39, summary 0.16, steps 0.04",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838240074,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "categories": [
+     "2026",
+     "2027",
+     "2028",
+     "2029",
+     "2030"
+    ],
+    "format": "£{v}m",
+    "series": [
+     {
+      "name": "Loan book",
+      "mark": "bar",
+      "color": "focus",
+      "values": [
+       10,
+       24,
+       52,
+       88,
+       120
+      ]
+     }
+    ],
+    "annotations": [
+     {
+      "type": "cagr",
+      "from": 0,
+      "to": 4
+     },
+     {
+      "type": "target",
+      "value": 100,
+      "label": "Plan"
+     }
+    ]
+   },
+   "caption": "Loan book, 2026–2030 · £m",
+   "kicker": "Growth",
+   "title": "The book grows [[86% a year]] to £120m by 2030, ahead of the £100m plan",
+   "takeaway": "The book clears the £100m plan in 2030 with £20m to spare.",
+   "source": "Acme model, base case."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Number",
+     "why": "One figure carries the story: the 2030 book beating plan, with the growth rate beside it.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838240074,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "£120m",
+      "caption": "Loan book by 2030, an [[86% a year]] growth rate, clearing the £100m plan by £20m.",
+      "tone": "focus"
+     },
+     "source": "Acme model, base case.",
+     "footnote": "Loan book, 2026–2030, £m."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Table",
+     "why": "Exact yearly figures in rows let the reader check the £120m against the £100m plan directly.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838240074,
+     "warnings": [
+      "R11: Headline figure 86 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Growth",
+     "title": "The book grows [[86% a year]] to £120m by 2030, ahead of the £100m plan",
+     "table": {
+      "columns": [
+       {
+        "label": "Year"
+       },
+       {
+        "label": "Loan book (£m)",
+        "bars": true,
+        "focus": true
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "2026",
+         "10"
+        ]
+       },
+       {
+        "cells": [
+         "2027",
+         "24"
+        ]
+       },
+       {
+        "cells": [
+         "2028",
+         "52"
+        ]
+       },
+       {
+        "cells": [
+         "2029",
+         "88"
+        ]
+       },
+       {
+        "cells": [
+         "2030",
+         {
+          "value": "120"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Plan, 2030",
+         "100"
+        ],
+        "style": "muted"
+       }
+      ]
+     },
+     "caption": "Loan book, 2026–2030 · £m",
+     "takeaway": "The book clears the £100m plan in 2030 with £20m to spare.",
+     "source": "Acme model, base case."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Spare: the CAGR and plan line carry the claim; the takeaway only repeats them.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838240074,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "categories": [
+       "2026",
+       "2027",
+       "2028",
+       "2029",
+       "2030"
+      ],
+      "format": "£{v}m",
+      "series": [
+       {
+        "name": "Loan book",
+        "mark": "bar",
+        "color": "focus",
+        "values": [
+         10,
+         24,
+         52,
+         88,
+         120
+        ]
+       }
+      ],
+      "annotations": [
+       {
+        "type": "cagr",
+        "from": 0,
+        "to": 4
+       },
+       {
+        "type": "target",
+        "value": 100,
+        "label": "Plan"
+       }
+      ]
+     },
+     "caption": "Loan book, 2026–2030 · £m",
+     "kicker": "Growth",
+     "title": "The book grows [[86% a year]] to £120m by 2030, ahead of the £100m plan",
+     "source": "Acme model, base case."
+    }
+   }
+  ]
+ },
+ "chart-lines": {
+  "style": "pitch",
+  "ms": 8719,
+  "reply": "Slide 1 now has 3 ways to show it (Chart, Number, Chart · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds number 0.51, table 0.45, pair 0.01, steps 0.01 · 1 dropped: table: this table costs 8 rows, budget 7 for pitch (row = 1, row with a mark = 1.15, row with a note under a number = 1.5, under a mark 2.25, under text by its lines (one line 2.2, each more 0.6), row with bullets = 1.2 + 0.75 per bullet line, group heading = 1 as a row, 0 as a column (headings of at most 18 characters), header icons = 0 inline, 1 above, takeaway = 1.5, caption = 1, Harvey-ball key = 1, a target's label = 0.5, the key = 1). Cut rows, drop cell notes or bullets, the takeaway or the caption.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838240700,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "categories": [
+     "Q1 ’27",
+     "Q2",
+     "Q3",
+     "Q4",
+     "Q1 ’28",
+     "Q2",
+     "Q3",
+     "Q4"
+    ],
+    "format": "£{v}m",
+    "series": [
+     {
+      "name": "Base case",
+      "mark": "line",
+      "color": "focus",
+      "area": true,
+      "values": [
+       1,
+       4,
+       10,
+       22,
+       40,
+       62,
+       88,
+       120
+      ]
+     },
+     {
+      "name": "Downside",
+      "mark": "line",
+      "color": "contrast",
+      "dashed": true,
+      "values": [
+       0.8,
+       3,
+       7,
+       15,
+       27,
+       41,
+       56,
+       72
+      ]
+     }
+    ]
+   },
+   "title": "Growth",
+   "subtitle": "A [[£120m]] book in two years."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Number",
+     "why": "One figure carries the growth claim; the chart's downside is left out.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838240700,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "£120m",
+      "caption": "a [[book]] in two years, on the base case."
+     }
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Chart · fuller",
+     "why": "Adds the scenario caption and a takeaway, so the downside case reads without effort.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838240700,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "categories": [
+       "Q1 ’27",
+       "Q2",
+       "Q3",
+       "Q4",
+       "Q1 ’28",
+       "Q2",
+       "Q3",
+       "Q4"
+      ],
+      "format": "£{v}m",
+      "series": [
+       {
+        "name": "Base case",
+        "mark": "line",
+        "color": "focus",
+        "area": true,
+        "values": [
+         1,
+         4,
+         10,
+         22,
+         40,
+         62,
+         88,
+         120
+        ]
+       },
+       {
+        "name": "Downside",
+        "mark": "line",
+        "color": "contrast",
+        "dashed": true,
+        "values": [
+         0.8,
+         3,
+         7,
+         15,
+         27,
+         41,
+         56,
+         72
+        ]
+       }
+      ]
+     },
+     "title": "Growth",
+     "subtitle": "A [[£120m]] book in two years.",
+     "caption": "Loan book by quarter, base and downside · £m",
+     "takeaway": "Even the downside reaches £72m by Q4 ’28."
+    }
+   }
+  ]
+ },
+ "waterfall-notes": {
+  "style": "consulting",
+  "ms": 4142,
+  "reply": "Slide 1 now has 4 ways to show it (Chart, Table, Summary, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds table 0.47, summary 0.19, cards 0.18, diagram 0.10",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838245408,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "kind": "waterfall",
+    "format": "£{v}m",
+    "items": [
+     {
+      "label": "Revenue",
+      "value": 42
+     },
+     {
+      "label": "Funding",
+      "value": -9
+     },
+     {
+      "label": "Rewards",
+      "value": -6
+     },
+     {
+      "label": "Bad debt",
+      "value": -11,
+      "focus": true
+     },
+     {
+      "label": "Margin",
+      "total": true
+     }
+    ]
+   },
+   "caption": "Revenue to gross margin, year 4 · £m",
+   "kicker": "Unit economics",
+   "title": "[[Bad debt]] is the largest cost between £42m of revenue and a £16m gross margin",
+   "notesTitle": "Where margin goes",
+   "notes": [
+    {
+     "title": "Funding is fixed",
+     "text": "Warehouse priced at **SONIA + 4%** for three years."
+    },
+    {
+     "title": "Rewards scale with spend",
+     "text": "1% cashback, paid for by interchange."
+    },
+    {
+     "title": "Bad debt is the lever",
+     "text": "Underwriting on live data targets **8%**, not 11%."
+    }
+   ],
+   "source": "Acme model, year 4."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Table",
+     "why": "Exact figures in a total-ruled table let the reader check the £16m margin row by row.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838245408,
+     "warnings": [
+      "table.rows[3].cells[0].note: wraps to 2 lines in this column; about 36 characters stay on one line, which reads best.",
+      "R13: Mixed units or decimals: £42m, −£9m, −£6m, [[−£11m]]"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Unit economics",
+     "title": "[[Bad debt]] is the largest cost between £42m of revenue and a £16m gross margin",
+     "table": {
+      "columns": [
+       {
+        "label": "Year 4, £m"
+       },
+       {
+        "label": "Value",
+        "bars": false
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Revenue",
+         "£42m"
+        ]
+       },
+       {
+        "cells": [
+         "Funding",
+         "−£9m"
+        ]
+       },
+       {
+        "cells": [
+         "Rewards",
+         "−£6m"
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "Bad debt",
+          "note": "Underwriting on live data targets 8%, not 11%"
+         },
+         {
+          "value": "[[−£11m]]"
+         }
+        ],
+        "focus": true
+       },
+       {
+        "cells": [
+         "Gross margin",
+         "£16m"
+        ],
+        "style": "total"
+       }
+      ]
+     },
+     "caption": "Revenue to gross margin, year 4 · £m",
+     "notes": [
+      {
+       "title": "Funding is fixed",
+       "text": "Warehouse priced at **SONIA + 4%** for three years."
+      },
+      {
+       "title": "Rewards scale with spend",
+       "text": "1% cashback, paid for by interchange."
+      },
+      {
+       "title": "Bad debt is the lever",
+       "text": "Underwriting on live data targets **8%**, not 11%."
+      }
+     ],
+     "notesTitle": "Where margin goes",
+     "source": "Acme model, year 4."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Summary",
+     "why": "Reads the margin bridge as four ranked claims, so the lever is clear at a glance.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838245408,
+     "warnings": [
+      "R11: Headline figure 16 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what"
+     ]
+    },
+    "slide": {
+     "template": "summary",
+     "kicker": "Unit economics",
+     "title": "[[Bad debt]] is the largest cost between £42m of revenue and a £16m gross margin",
+     "points": [
+      {
+       "title": "Bad debt is the largest cost",
+       "text": "Bad debt takes £11m of the £42m revenue, more than funding (£9m) or rewards (£6m)."
+      },
+      {
+       "title": "Funding is fixed",
+       "text": "The warehouse is priced at SONIA + 4% for three years, so it does not move with volume."
+      },
+      {
+       "title": "Rewards scale with spend",
+       "text": "1% cashback costs £6m, paid for by interchange."
+      },
+      {
+       "title": "Bad debt is the lever",
+       "text": "Underwriting on live data targets 8%, not 11%, to protect the margin."
+      }
+     ],
+     "source": "Acme model, year 4."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Spare: the bridge and focus bar carry the point; the margin lever moves to a takeaway.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838245408,
+     "warnings": [
+      "R11: Headline figure 8 is not on the slide: show it (in the data, an annotation, a note or the takeaway) or reword the headline to a figure the slide shows; keep the so-what"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "kind": "waterfall",
+      "format": "£{v}m",
+      "items": [
+       {
+        "label": "Revenue",
+        "value": 42
+       },
+       {
+        "label": "Funding",
+        "value": -9
+       },
+       {
+        "label": "Rewards",
+        "value": -6
+       },
+       {
+        "label": "Bad debt",
+        "value": -11,
+        "focus": true
+       },
+       {
+        "label": "Margin",
+        "total": true
+       }
+      ]
+     },
+     "caption": "Revenue to gross margin, year 4 · £m",
+     "kicker": "Unit economics",
+     "title": "[[Bad debt]] is the largest cost between £42m of revenue and a £16m gross margin",
+     "takeaway": "Underwriting on live data, targeting 8% not 11%, is the lever on margin",
+     "source": "Acme model, year 4."
+    }
+   }
+  ]
+ },
+ "waterfall": {
+  "style": "pitch",
+  "ms": 10205,
+  "reply": "Slide 1 now has 4 ways to show it (Chart, Diagram, Cards, Chart · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds diagram 0.43, cards 0.21, table 0.19, number 0.15",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838249506,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "kind": "waterfall",
+    "format": "£{v}m",
+    "items": [
+     {
+      "label": "FY25 ARR",
+      "value": 9.8
+     },
+     {
+      "label": "New",
+      "value": 6.2,
+      "focus": true
+     },
+     {
+      "label": "Expansion",
+      "value": 2.1
+     },
+     {
+      "label": "Churn",
+      "value": -1.4
+     },
+     {
+      "label": "Pricing",
+      "value": 0.8
+     },
+     {
+      "label": "FY26 ARR",
+      "total": true
+     }
+    ]
+   },
+   "title": "ARR bridge",
+   "subtitle": "[[New customers]] drive growth."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Diagram",
+     "why": "Shows the bridge as connected parts, with New in focus as the driver.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838249506,
+     "warnings": []
+    },
+    "slide": {
+     "template": "diagram",
+     "title": "ARR bridge",
+     "subtitle": "[[New customers]] drive growth.",
+     "diagram": {
+      "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"557\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"34\" dominant-baseline=\"central\">Annual recurring revenue, FY25 to FY26 · £m</text><g class=\"box\"><rect x=\"25\" y=\"200\" width=\"250\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"150\" y=\"243\" text-anchor=\"middle\" dominant-baseline=\"central\">FY25 ARR</text><text class=\"line\" x=\"150\" y=\"283\" text-anchor=\"middle\" dominant-baseline=\"central\">£9.8m</text></g><g class=\"box tone-focus\"><rect x=\"345\" y=\"120\" width=\"250\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"470\" y=\"163\" text-anchor=\"middle\" dominant-baseline=\"central\">New</text><text class=\"line\" x=\"470\" y=\"203\" text-anchor=\"middle\" dominant-baseline=\"central\">+£6.2m</text></g><g class=\"box\"><rect x=\"665\" y=\"280\" width=\"250\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"790\" y=\"323\" text-anchor=\"middle\" dominant-baseline=\"central\">Expansion</text><text class=\"line\" x=\"790\" y=\"363\" text-anchor=\"middle\" dominant-baseline=\"central\">+£2.1m</text></g><g class=\"box\"><rect x=\"985\" y=\"120\" width=\"250\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"1110\" y=\"163\" text-anchor=\"middle\" dominant-baseline=\"central\">Churn</text><text class=\"line\" x=\"1110\" y=\"203\" text-anchor=\"middle\" dominant-baseline=\"central\">−£1.4m</text></g><g class=\"box\"><rect x=\"1305\" y=\"280\" width=\"250\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"1430\" y=\"323\" text-anchor=\"middle\" dominant-baseline=\"central\">Pricing</text><text class=\"line\" x=\"1430\" y=\"363\" text-anchor=\"middle\" dominant-baseline=\"central\">+£0.8m</text></g></g><path class=\"link\" d=\"M275 260 L341 260 L341 180 L341 180\"/><path class=\"link\" d=\"M595 180 L661 180 L661 340 L661 340\"/><path class=\"link\" d=\"M915 340 L981 340 L981 180 L981 180\"/><path class=\"link\" d=\"M1235 180 L1301 180 L1301 340 L1301 340\"/>"
+     }
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Cards",
+     "why": "Four figures side by side make each bridge step easy to compare.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838249506,
+     "warnings": []
+    },
+    "slide": {
+     "template": "cards",
+     "title": "ARR bridge",
+     "subtitle": "[[New customers]] drive growth.",
+     "lead": "value",
+     "cards": [
+      {
+       "value": "£6.2m",
+       "title": "New",
+       "text": "Largest driver of FY26 ARR growth.",
+       "tone": "focus"
+      },
+      {
+       "value": "£2.1m",
+       "title": "Expansion",
+       "text": "Existing customers spending more."
+      },
+      {
+       "value": "-£1.4m",
+       "title": "Churn",
+       "text": "Lost customers, the one drag."
+      },
+      {
+       "value": "£0.8m",
+       "title": "Pricing",
+       "text": "Price changes add to ARR."
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Chart · fuller",
+     "why": "Fuller: caption and takeaway state the scope and the key figure plainly.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838249506,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "kind": "waterfall",
+      "format": "£{v}m",
+      "items": [
+       {
+        "label": "FY25 ARR",
+        "value": 9.8
+       },
+       {
+        "label": "New",
+        "value": 6.2,
+        "focus": true
+       },
+       {
+        "label": "Expansion",
+        "value": 2.1
+       },
+       {
+        "label": "Churn",
+        "value": -1.4
+       },
+       {
+        "label": "Pricing",
+        "value": 0.8
+       },
+       {
+        "label": "FY26 ARR",
+        "total": true
+       }
+      ]
+     },
+     "title": "ARR bridge",
+     "subtitle": "[[New customers]] drive growth.",
+     "caption": "Annual recurring revenue, FY25–FY26 · £m",
+     "takeaway": "[[New customers]] add £6.2m of growth."
+    }
+   }
+  ]
+ },
+ "timeline": {
+  "style": "pitch",
+  "ms": 10005,
+  "reply": "Slide 1 now has 3 ways to show it (Chart, Steps, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds steps 0.83, table 0.14, diagram 0.02, cards 0.01",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838251967,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "kind": "timeline",
+    "periods": [
+     "Q1 ’27",
+     "Q2",
+     "Q3",
+     "Q4",
+     "Q1 ’28",
+     "Q2",
+     "Q3",
+     "Q4"
+    ],
+    "rows": [
+     {
+      "label": "Core product",
+      "start": 0,
+      "end": 2
+     },
+     {
+      "label": "Billing and plans",
+      "start": 1,
+      "end": 3
+     },
+     {
+      "label": "Enterprise security",
+      "start": 2,
+      "end": 5,
+      "focus": true
+     },
+     {
+      "label": "Outbound sales",
+      "start": 4,
+      "end": 7
+     },
+     {
+      "label": "EU data region",
+      "start": 6,
+      "end": 7
+     }
+    ],
+    "milestones": [
+     {
+      "label": "First 100 teams",
+      "at": 2
+     },
+     {
+      "label": "£5m ARR",
+      "at": 5
+     }
+    ]
+   },
+   "title": "The plan",
+   "subtitle": "[[Security]] first, then scale."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Steps",
+     "why": "Phases in order make the security-first sequence clear at a glance.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838251967,
+     "warnings": []
+    },
+    "slide": {
+     "template": "steps",
+     "title": "The plan",
+     "subtitle": "[[Security]] first, then scale.",
+     "steps": [
+      {
+       "when": "Q1 ’27",
+       "title": "Build",
+       "text": "Core, billing, plans."
+      },
+      {
+       "when": "Q2–Q4 ’27",
+       "title": "Secure",
+       "text": "Enterprise security.",
+       "focus": true
+      },
+      {
+       "when": "Q1–Q4 '28",
+       "title": "Scale",
+       "text": "Outbound sales, EU data."
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Security leads the rows, so the order alone makes the claim.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838251967,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "kind": "timeline",
+      "periods": [
+       "Q1 ’27",
+       "Q2",
+       "Q3",
+       "Q4",
+       "Q1 ’28",
+       "Q2",
+       "Q3",
+       "Q4"
+      ],
+      "rows": [
+       {
+        "label": "Enterprise security",
+        "start": 2,
+        "end": 5,
+        "focus": true
+       },
+       {
+        "label": "Core product",
+        "start": 0,
+        "end": 2
+       },
+       {
+        "label": "Billing and plans",
+        "start": 1,
+        "end": 3
+       },
+       {
+        "label": "Outbound sales",
+        "start": 4,
+        "end": 7
+       },
+       {
+        "label": "EU data region",
+        "start": 6,
+        "end": 7
+       }
+      ],
+      "milestones": [
+       {
+        "label": "First 100 teams",
+        "at": 2
+       },
+       {
+        "label": "£5m ARR",
+        "at": 5
+       }
+      ]
+     },
+     "title": "The plan",
+     "subtitle": "[[Security]] first, then scale."
+    }
+   }
+  ]
+ },
+ "chart-six": {
+  "style": "pitch",
+  "ms": 7341,
+  "reply": "Slide 1 now has 2 ways to show it (Chart, Number): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds table 0.63, number 0.29, cards 0.05, summary 0.02 · 2 dropped: the model did not write the slide; same as one already there",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838257965,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "categories": [
+     "2020",
+     "2021",
+     "2022",
+     "2023",
+     "2024",
+     "2025",
+     "2026"
+    ],
+    "format": "£{v}bn",
+    "series": [
+     {
+      "name": "Card issuer A",
+      "mark": "line",
+      "color": "focus",
+      "values": [
+       9,
+       8,
+       10,
+       12,
+       13,
+       14,
+       15
+      ]
+     },
+     {
+      "name": "Card issuer B",
+      "mark": "line",
+      "color": "contrast",
+      "values": [
+       8,
+       7,
+       8,
+       9,
+       9,
+       10,
+       10
+      ]
+     },
+     {
+      "name": "Bank C",
+      "mark": "line",
+      "color": "neutral",
+      "values": [
+       6,
+       5,
+       6,
+       6,
+       7,
+       7,
+       7
+      ]
+     },
+     {
+      "name": "Bank D",
+      "mark": "line",
+      "color": "neutral",
+      "values": [
+       5,
+       4,
+       4,
+       5,
+       5,
+       5,
+       5
+      ]
+     },
+     {
+      "name": "Bank E",
+      "mark": "line",
+      "color": "neutral",
+      "values": [
+       3,
+       3,
+       3,
+       3,
+       3,
+       3,
+       3
+      ]
+     },
+     {
+      "name": "Neobanks",
+      "mark": "line",
+      "color": "neutral",
+      "values": [
+       0,
+       0,
+       0,
+       1,
+       1,
+       1,
+       1
+      ]
+     }
+    ]
+   },
+   "title": "Competition",
+   "subtitle": "[[One issuer]] leads SME spend."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Number",
+     "why": "One figure shows the lead at a glance, without the crowded multi-line chart.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838257965,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "£15bn",
+      "caption": "[[Card issuer A]] leads SME spend, ahead of every rival by 2026."
+     }
+    }
+   }
+  ]
+ },
+ "chart-mix": {
+  "style": "consulting",
+  "ms": 13686,
+  "reply": "Slide 1 now has 3 ways to show it (Chart, Table, Chart · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds table 0.77, number 0.13, summary 0.08, steps 0.01",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Chart",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838259838,
+   "warnings": []
+  },
+  "slide": {
+   "template": "chart",
+   "chart": {
+    "stacking": "percent",
+    "categories": [
+     "Year 1",
+     "Year 2",
+     "Year 3",
+     "Year 4",
+     "Year 5"
+    ],
+    "format": "£{v}m",
+    "series": [
+     {
+      "name": "Interest",
+      "mark": "bar",
+      "color": "neutral",
+      "values": [
+       7,
+       12,
+       20,
+       30,
+       38
+      ]
+     },
+     {
+      "name": "Interchange",
+      "mark": "bar",
+      "color": "focus",
+      "values": [
+       3,
+       8,
+       18,
+       34,
+       50
+      ]
+     },
+     {
+      "name": "Fees",
+      "mark": "bar",
+      "color": "neutral",
+      "values": [
+       0,
+       2,
+       4,
+       7,
+       7
+      ]
+     }
+    ]
+   },
+   "caption": "Revenue mix by source, years 1–5 · % of revenue",
+   "kicker": "Revenue mix",
+   "title": "[[Interchange]] rises from 30% to 53% of revenue by year 5 as spend replaces lending",
+   "source": "Acme model, base case."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Table",
+     "why": "Exact figures per year let the reader check the 30% to 53% shift line by line.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838259838,
+     "warnings": [
+      "R4: 2 focus elements; exactly one should stand out",
+      "R13: Mixed units or decimals: [[30%]], 36%, 43%, 48%, [[53%]]"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Revenue mix",
+     "title": "[[Interchange]] rises from 30% to 53% of revenue by year 5 as spend replaces lending",
+     "table": {
+      "columns": [
+       {},
+       {
+        "label": "Year 1"
+       },
+       {
+        "label": "Year 2"
+       },
+       {
+        "label": "Year 3"
+       },
+       {
+        "label": "Year 4"
+       },
+       {
+        "label": "Year 5"
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Interchange (£m)",
+         "£3m",
+         "£8m",
+         "£18m",
+         "£34m",
+         "£50m"
+        ],
+        "focus": true
+       },
+       {
+        "cells": [
+         "Interest (£m)",
+         "£7m",
+         "£12m",
+         "£20m",
+         "£30m",
+         "£38m"
+        ]
+       },
+       {
+        "cells": [
+         "Fees (£m)",
+         "£0m",
+         "£2m",
+         "£4m",
+         "£7m",
+         "£7m"
+        ]
+       },
+       {
+        "cells": [
+         "Total (£m)",
+         "£10m",
+         "£22m",
+         "£42m",
+         "£71m",
+         "£95m"
+        ],
+        "style": "total"
+       },
+       {
+        "cells": [
+         "Interchange share of revenue",
+         "[[30%]]",
+         "36%",
+         "43%",
+         "48%",
+         "[[53%]]"
+        ],
+        "focus": true
+       }
+      ]
+     },
+     "caption": "Revenue by source, years 1–5 · £m and %",
+     "source": "Acme model, base case."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Chart · fuller",
+     "why": "Adds notes and a takeaway so the mix shift and its implication read without the chart.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838259838,
+     "warnings": [
+      "R6: Takeaway repeats the title"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "chart": {
+      "stacking": "percent",
+      "categories": [
+       "Year 1",
+       "Year 2",
+       "Year 3",
+       "Year 4",
+       "Year 5"
+      ],
+      "format": "£{v}m",
+      "series": [
+       {
+        "name": "Interest",
+        "mark": "bar",
+        "color": "neutral",
+        "values": [
+         7,
+         12,
+         20,
+         30,
+         38
+        ]
+       },
+       {
+        "name": "Interchange",
+        "mark": "bar",
+        "color": "focus",
+        "values": [
+         3,
+         8,
+         18,
+         34,
+         50
+        ]
+       },
+       {
+        "name": "Fees",
+        "mark": "bar",
+        "color": "neutral",
+        "values": [
+         0,
+         2,
+         4,
+         7,
+         7
+        ]
+       }
+      ]
+     },
+     "caption": "Revenue mix by source, years 1–5 · % of revenue",
+     "kicker": "Revenue mix",
+     "title": "[[Interchange]] rises from 30% to 53% of revenue by year 5 as spend replaces lending",
+     "notesTitle": "Drivers of the shift",
+     "notes": [
+      {
+       "title": "Interchange grows fastest",
+       "text": "From £3m to £50m, the steepest climb of the three sources."
+      },
+      {
+       "title": "Interest still grows",
+       "text": "It reaches £38m, but its share falls as spend scales."
+      },
+      {
+       "title": "Fees stay small",
+       "text": "They level off at £7m, adding little to the shift."
+      }
+     ],
+     "takeaway": "By year 5, card spend, not lending, drives most revenue.",
+     "source": "Acme model, base case."
+    }
+   }
+  ]
+ },
+ "steps": {
+  "style": "consulting",
+  "ms": 13084,
+  "reply": "Slide 1 now has 3 ways to show it (Steps, Chart, Steps · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds chart 0.55, table 0.22, summary 0.15, number 0.05 · 1 dropped: table.rows[0].cells[2]: 46 characters; at most 40 here (80 only in the second column of a two-column consulting table). Shorten it.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Steps",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838265793,
+   "warnings": []
+  },
+  "slide": {
+   "template": "steps",
+   "kicker": "Plan and ask",
+   "title": "£5m funds [[18 months]] to 1,000 paying teams and a self-serve engine that converts",
+   "steps": [
+    {
+     "when": "0–6 mo",
+     "title": "Build",
+     "text": "Core product, integrations and billing live. **First 100 teams.**"
+    },
+    {
+     "when": "6–18 mo",
+     "title": "Prove",
+     "text": "**1,000 teams**; gross margin above 70%; self-serve conversion at 4%.",
+     "focus": true
+    },
+    {
+     "when": "Years 2–4",
+     "title": "Scale",
+     "text": "£40m ARR; outbound sales adds 200+ teams a month."
+    },
+    {
+     "when": "Year 3+",
+     "title": "Expand",
+     "text": "£100m+ ARR; margin covers opex and CAC; EU entry."
+    }
+   ],
+   "takeaway": "The ask: **£5m for 18 months** to reach 1,000 paying teams.",
+   "footnote": "Base case of the Acme financial model."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "Gantt form shows the phases as a plan and the 18-month ask as the focus.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838265793,
+     "warnings": [
+      "R6: Takeaway repeats the title"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "kicker": "Plan and ask",
+     "title": "£5m funds [[18 months]] to 1,000 paying teams and a self-serve engine that converts",
+     "chart": {
+      "kind": "timeline",
+      "periods": [
+       "0–6 mo",
+       "6–18 mo",
+       "Yr 2–4",
+       "Year 3+"
+      ],
+      "rows": [
+       {
+        "label": "Build",
+        "start": 0,
+        "end": 0
+       },
+       {
+        "label": "Prove",
+        "start": 1,
+        "end": 1,
+        "focus": true
+       },
+       {
+        "label": "Scale",
+        "start": 2,
+        "end": 2
+       },
+       {
+        "label": "Expand",
+        "start": 3,
+        "end": 3
+       }
+      ],
+      "milestones": [
+       {
+        "label": "First 100 teams",
+        "at": 0
+       },
+       {
+        "label": "1,000 teams",
+        "at": 1
+       },
+       {
+        "label": "£40m ARR",
+        "at": 2
+       },
+       {
+        "label": "£100m+ ARR",
+        "at": 3
+       }
+      ]
+     },
+     "caption": "Plan phases and targets, years 0–3+ · milestones",
+     "notes": [
+      {
+       "title": "Build: first 100 teams",
+       "text": "Core product, integrations and billing live."
+      },
+      {
+       "title": "Prove: 1,000 teams",
+       "text": "Gross margin above 70%; self-serve conversion at 4%."
+      },
+      {
+       "title": "Scale and expand",
+       "text": "£40m ARR by Years 2–4; £100m+ ARR and EU entry from Year 3+."
+      }
+     ],
+     "notesTitle": "Phase deliverables",
+     "takeaway": "The ask: **£5m for 18 months** to reach 1,000 paying teams.",
+     "footnote": "Base case of the Acme financial model."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Steps · fuller",
+     "why": "Fuller: adds a source line so the figures trace to the model; focus step kept.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838265793,
+     "warnings": [
+      "R6: Takeaway repeats the title"
+     ]
+    },
+    "slide": {
+     "template": "steps",
+     "kicker": "Plan and ask",
+     "title": "£5m funds [[18 months]] to 1,000 paying teams and a self-serve engine that converts",
+     "steps": [
+      {
+       "when": "0–6 mo",
+       "title": "Build",
+       "text": "Core product, integrations and billing live. **First 100 teams.**"
+      },
+      {
+       "when": "6–18 mo",
+       "title": "Prove",
+       "text": "**1,000 teams**; gross margin above 70%; self-serve conversion at 4%.",
+       "focus": true
+      },
+      {
+       "when": "Years 2–4",
+       "title": "Scale",
+       "text": "£40m ARR; outbound sales adds 200+ teams a month."
+      },
+      {
+       "when": "Year 3+",
+       "title": "Expand",
+       "text": "£100m+ ARR; margin covers opex and CAC; EU entry."
+      }
+     ],
+     "takeaway": "The ask: **£5m for 18 months** to reach 1,000 paying teams.",
+     "source": "Acme financial model, base case",
+     "footnote": "Base case of the Acme financial model."
+    }
+   }
+  ]
+ },
+ "number": {
+  "style": "consulting",
+  "ms": 6191,
+  "reply": "Slide 1 now has 2 ways to show it (Number, Number · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds chart 0.64, table 0.13, summary 0.08, diagram 0.07 · 1 dropped: chart.highlight: a series is also `color: focus`. Use one: the highlighted bar is the focus, so remove the series' focus.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Number",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838266372,
+   "warnings": []
+  },
+  "slide": {
+   "template": "number",
+   "number": {
+    "value": "£1.4bn",
+    "caption": "of SME spend goes on [[personal cards]] every year, outside any business account."
+   },
+   "source": "Bank of England SME finance survey, 2026."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Number · fuller",
+     "why": "Fuller: adds a speaker track on why off-account spend matters, using only given facts.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838266372,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "£1.4bn",
+      "caption": "of SME spend goes on [[personal cards]] every year, outside any business account."
+     },
+     "source": "Bank of England SME finance survey, 2026.",
+     "talk": "This is spend that businesses make but that sits on personal cards rather than business accounts. It falls outside any business account, so it is hard for the firm to see, control or reconcile. The point is about visibility of company money, not the size of any single purchase."
+    }
+   }
+  ]
+ },
+ "next-steps": {
+  "style": "pitch",
+  "ms": 9896,
+  "reply": "Slide 1 now has 2 ways to show it (Table, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds steps 0.95, cards 0.04, diagram 0.01, chart 0.00 · 1 dropped: steps[1].text: 27 characters, limit 24 (3 too many). Shorten this field only.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Table",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838268632,
+   "warnings": []
+  },
+  "slide": {
+   "template": "table",
+   "title": "What’s next",
+   "subtitle": "Your first deck by [[today.]]",
+   "table": {
+    "columns": [
+     {
+      "label": "Action"
+     },
+     {
+      "label": "Owner"
+     },
+     {
+      "label": "By"
+     },
+     {
+      "label": "Status"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "value": "Describe your first slide",
+        "note": "Say what it must prove"
+       },
+       "You",
+       "Today",
+       {
+        "value": "Start here",
+        "status": true
+       }
+      ],
+      "focus": true
+     },
+     {
+      "cells": [
+       {
+        "value": "Check the storyline",
+        "note": "Reads the whole deck for gaps"
+       },
+       "Occam",
+       "5 min",
+       {
+        "value": "Automatic",
+        "status": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "value": "Rehearse the room",
+        "note": "Hardest questions, with answers"
+       },
+       "Occam",
+       "10 min",
+       {
+        "value": "On request",
+        "status": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "value": "Share or present",
+        "note": "A link, a PDF, or full screen"
+       },
+       "You",
+       "Today",
+       {
+        "value": "Ready",
+        "status": true
+       }
+      ]
+     }
+    ]
+   },
+   "takeaway": "Only the first needs [[you.]]"
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Actions, owners and dates alone make the point; the focus row shows what's yours.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838268632,
+     "warnings": []
+    },
+    "slide": {
+     "template": "table",
+     "title": "What’s next",
+     "subtitle": "Your first deck by [[today.]]",
+     "table": {
+      "columns": [
+       {
+        "label": "Action"
+       },
+       {
+        "label": "Owner"
+       },
+       {
+        "label": "By"
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Describe your first slide",
+         "You",
+         "Today"
+        ],
+        "focus": true
+       },
+       {
+        "cells": [
+         "Check the storyline",
+         "Occam",
+         "5 min"
+        ]
+       },
+       {
+        "cells": [
+         "Rehearse the room",
+         "Occam",
+         "10 min"
+        ]
+       },
+       {
+        "cells": [
+         "Share or present",
+         "You",
+         "Today"
+        ]
+       }
+      ]
+     },
+     "takeaway": "Only the first needs [[you.]]"
+    }
+   }
+  ]
+ },
+ "cards-value": {
+  "style": "pitch",
+  "ms": 6399,
+  "reply": "Slide 1 now has 4 ways to show it (Cards, Chart, Table, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds chart 0.45, table 0.42, number 0.05, diagram 0.05",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Cards",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838272472,
+   "warnings": []
+  },
+  "slide": {
+   "template": "cards",
+   "title": "Market",
+   "subtitle": "A market [[already on cards.]]",
+   "cards": [
+    {
+     "value": "5.7M",
+     "title": "SMEs",
+     "text": "Private-sector firms, most under ten staff."
+    },
+    {
+     "value": "19%",
+     "tone": "focus",
+     "title": "Use a business card",
+     "text": "Already paying for business on a card."
+    },
+    {
+     "value": "30–40%",
+     "title": "Need revolving",
+     "text": "Their most common financing need."
+    },
+    {
+     "value": "€400bn",
+     "title": "Funding gap",
+     "text": "Unmet demand across the EU."
+    }
+   ],
+   "takeaway": "The product is [[the intersection.]]"
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "A ranked chart makes the two shares comparable and puts the card focus first.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838272472,
+     "warnings": []
+    },
+    "slide": {
+     "template": "chart",
+     "title": "Market",
+     "subtitle": "The card meets [[the SME need.]]",
+     "chart": {
+      "kind": "ranked",
+      "format": "{v}%",
+      "ranking": [
+       {
+        "label": "Need revolving (30–40%)",
+        "value": 35
+       },
+       {
+        "label": "Use a business card (19%)",
+        "value": 19,
+        "focus": true
+       }
+      ]
+     },
+     "caption": "SME market figures as stated · %",
+     "takeaway": "The product is [[the intersection.]]"
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Table",
+     "why": "Four exact figures in rows let the reader compare segments and see the focus row.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838272472,
+     "warnings": [
+      "R13: Mixed units or decimals: 5.7M, [[19%]], 30–40%, €400bn"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "title": "Market",
+     "subtitle": "The product sits at the [[intersection.]]",
+     "table": {
+      "columns": [
+       {
+        "label": "Segment"
+       },
+       {
+        "label": "Figure",
+        "focus": false
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "SMEs",
+         {
+          "value": "5.7M",
+          "note": "Private-sector firms, most under ten staff"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Use a business card",
+         {
+          "value": "[[19%]]",
+          "note": "Already paying for business on a card"
+         }
+        ],
+        "focus": true
+       },
+       {
+        "cells": [
+         "Need revolving",
+         {
+          "value": "30–40%",
+          "note": "Their most common financing need"
+         }
+        ]
+       },
+       {
+        "cells": [
+         "Funding gap",
+         {
+          "value": "€400bn",
+          "note": "Unmet demand across the EU"
+         }
+        ]
+       }
+      ]
+     },
+     "takeaway": "The product is the intersection."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Spare: four big figures and one takeaway, with the card text trimmed to fit.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838272472,
+     "warnings": []
+    },
+    "slide": {
+     "template": "cards",
+     "title": "Market",
+     "subtitle": "A market [[already on cards.]]",
+     "cards": [
+      {
+       "value": "5.7M",
+       "title": "SMEs",
+       "text": "Most under ten staff."
+      },
+      {
+       "value": "19%",
+       "title": "Use a business card",
+       "text": "Already paying for business on a card.",
+       "tone": "focus"
+      },
+      {
+       "value": "30–40%",
+       "title": "Need revolving",
+       "text": "Their most common financing need."
+      },
+      {
+       "value": "€400bn",
+       "title": "Funding gap",
+       "text": "Unmet demand across the EU."
+      }
+     ],
+     "takeaway": "The product is [[the intersection.]]"
+    }
+   }
+  ]
+ },
+ "logos": {
+  "style": "consulting",
+  "ms": 3999,
+  "reply": "Slide 1 now has 4 ways to show it (Logos, Cards, Number, Logos · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds cards 0.39, number 0.17, table 0.15, image 0.14",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Logos",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838276757,
+   "warnings": []
+  },
+  "slide": {
+   "template": "logos",
+   "title": "Acme launches inside the [[eight tools]] small businesses already run their money on",
+   "caption": "Launch partners · signed integrations",
+   "logos": [
+    {
+     "logo": {
+      "src": "/starters/img/ledgerline-logo-731x150.png"
+     },
+     "name": "Ledgerline"
+    },
+    {
+     "logo": {
+      "src": "/starters/img/northwind-logo-861x192.png"
+     },
+     "name": "Northwind"
+    },
+    {
+     "logo": {
+      "src": "/starters/img/tally-logo-764x159.png"
+     },
+     "name": "Tally & Co."
+    },
+    {
+     "logo": {
+      "src": "/starters/img/shopwell-logo-797x264.png"
+     },
+     "name": "Shopwell"
+    },
+    {
+     "logo": {
+      "src": "/starters/img/payroo-logo-796x130.png"
+     },
+     "name": "Payroo"
+    },
+    {
+     "logo": {
+      "src": "/starters/img/kiln-logo-453x600.png"
+     },
+     "name": "Kiln"
+    },
+    {
+     "logo": {
+      "src": "/starters/img/fieldbook-logo-750x216.png"
+     },
+     "name": "Fieldbook"
+    },
+    {
+     "logo": {
+      "src": "/starters/img/brightdesk-logo-812x190.png"
+     },
+     "name": "Brightdesk"
+    }
+   ]
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Cards",
+     "why": "Logos make each partner recognisable at a glance; the four-card grid fits all eight.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838276757,
+     "warnings": [
+      "R4: 0 focus elements; exactly one should stand out",
+      "R10: 4 parallel items; 3 reads best: merge or cut to 3"
+     ]
+    },
+    "slide": {
+     "template": "cards",
+     "kicker": "Launch partners",
+     "title": "Acme launches inside the [[eight tools]] small businesses already run their money on",
+     "arrange": "grid",
+     "cards": [
+      {
+       "logo": {
+        "src": "/starters/img/ledgerline-logo-731x150.png"
+       },
+       "title": "Ledgerline",
+       "text": "Signed integration at launch."
+      },
+      {
+       "logo": {
+        "src": "/starters/img/northwind-logo-861x192.png"
+       },
+       "title": "Northwind",
+       "text": "Signed integration at launch."
+      },
+      {
+       "logo": {
+        "src": "/starters/img/tally-logo-764x159.png"
+       },
+       "title": "Tally & Co.",
+       "text": "Signed integration at launch."
+      },
+      {
+       "logo": {
+        "src": "/starters/img/shopwell-logo-797x264.png"
+       },
+       "title": "Shopwell",
+       "text": "Signed integration at launch."
+      }
+     ],
+     "source": "Launch partners, signed integrations"
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Number",
+     "why": "as a number slide",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838276757,
+     "warnings": []
+    },
+    "slide": {
+     "template": "number",
+     "number": {
+      "value": "8",
+      "caption": "tools small businesses already run their money on, where [[Acme]] launches with signed integrations."
+     },
+     "footnote": "Launch partners: Ledgerline, Northwind, Tally & Co., Shopwell, Payroo, Kiln, Fieldbook and Brightdesk."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Logos · fuller",
+     "why": "Adds a kicker, source and takeaway so the partner names read as proof, not just a wall.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838276757,
+     "warnings": []
+    },
+    "slide": {
+     "template": "logos",
+     "kicker": "Go-to-market",
+     "title": "Acme launches inside the [[eight tools]] small businesses already run their money on",
+     "caption": "Launch partners · signed integrations",
+     "logos": [
+      {
+       "logo": {
+        "src": "/starters/img/ledgerline-logo-731x150.png"
+       },
+       "name": "Ledgerline"
+      },
+      {
+       "logo": {
+        "src": "/starters/img/northwind-logo-861x192.png"
+       },
+       "name": "Northwind"
+      },
+      {
+       "logo": {
+        "src": "/starters/img/tally-logo-764x159.png"
+       },
+       "name": "Tally & Co."
+      },
+      {
+       "logo": {
+        "src": "/starters/img/shopwell-logo-797x264.png"
+       },
+       "name": "Shopwell"
+      },
+      {
+       "logo": {
+        "src": "/starters/img/payroo-logo-796x130.png"
+       },
+       "name": "Payroo"
+      },
+      {
+       "logo": {
+        "src": "/starters/img/kiln-logo-453x600.png"
+       },
+       "name": "Kiln"
+      },
+      {
+       "logo": {
+        "src": "/starters/img/fieldbook-logo-750x216.png"
+       },
+       "name": "Fieldbook"
+      },
+      {
+       "logo": {
+        "src": "/starters/img/brightdesk-logo-812x190.png"
+       },
+       "name": "Brightdesk"
+      }
+     ],
+     "takeaway": "Acme reaches customers through tools they already use, with no new login.",
+     "source": "Acme launch partner integration agreements",
+     "footnote": "Logos shown are the launch partners with signed integrations at launch."
+    }
+   }
+  ]
+ },
+ "image": {
+  "style": "consulting",
+  "ms": 11032,
+  "reply": "Slide 1 now has 2 ways to show it (Picture, Picture · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds chart 0.92, summary 0.03, number 0.02, table 0.01 · 1 dropped: chart.categories[0]: 14 characters, limit 10 (4 too many). Shorten this field only.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Picture",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838277657,
+   "warnings": []
+  },
+  "slide": {
+   "template": "image",
+   "title": "Owners see their [[lowest cash point]] weeks ahead, and draw funds before it bites",
+   "caption": "Acme app · 90-day cash flow forecast",
+   "image": {
+    "src": "/starters/img/acme-app-screenshot-2400x1500.webp",
+    "alt": "The Acme cash flow screen: a 90-day forecast dipping to £14,820 when VAT is due, and a suggested £12,000 draw"
+   },
+   "notesTitle": "How it works",
+   "notes": [
+    {
+     "title": "Forecast from live data",
+     "text": "Bank feeds, invoices and bills sync daily; the forecast updates every morning."
+    },
+    {
+     "title": "The dip, explained",
+     "text": "VAT, payroll and rent are named as the reasons the balance falls."
+    },
+    {
+     "title": "Funds in one tap",
+     "text": "A draw is suggested before the buffer is breached, repaid from a known invoice."
+    }
+   ]
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Picture · fuller",
+     "why": "Keeps the three named notes and caption, and adds a takeaway that states the action plainly.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838277657,
+     "warnings": []
+    },
+    "slide": {
+     "template": "image",
+     "title": "Owners see their [[lowest cash point]] weeks ahead, and draw funds before it bites",
+     "kicker": "Cash flow forecast",
+     "caption": "Acme app · 90-day cash flow forecast",
+     "takeaway": "The owner acts on the dip while it is still a forecast, not a shortfall.",
+     "image": {
+      "src": "/starters/img/acme-app-screenshot-2400x1500.webp",
+      "alt": "The Acme cash flow screen: a 90-day forecast dipping to £14,820 when VAT is due, and a suggested £12,000 draw"
+     },
+     "notesTitle": "How it works",
+     "notes": [
+      {
+       "title": "Forecast from live data",
+       "text": "Bank feeds, invoices and bills sync daily; the forecast updates every morning."
+      },
+      {
+       "title": "The dip, explained",
+       "text": "VAT, payroll and rent drive the falling balance"
+      },
+      {
+       "title": "Funds in one tap",
+       "text": "Draw suggested before buffer breach, repaid from known invoice."
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "team": {
+  "style": "pitch",
+  "ms": 9851,
+  "reply": "Slide 1 now has 2 ways to show it (Team, Table): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds cards 0.72, table 0.17, chart 0.04, image 0.04 · 2 dropped: cards[0].text: 54 characters, limit 50 (4 too many). Shorten this field only.; takeaway runs 37px into the bottom margin; shorten the body or drop the takeaway",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Team",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838278765,
+   "warnings": []
+  },
+  "slide": {
+   "template": "team",
+   "title": "Team",
+   "subtitle": "We have built every part of this before.",
+   "people": [
+    {
+     "photo": {
+      "src": "/starters/img/priya-photo-1024x1024.webp"
+     },
+     "name": "Priya Shah",
+     "role": "CEO & co-founder",
+     "text": "Built a £1bn-a-year SME lending book"
+    },
+    {
+     "photo": {
+      "src": "/starters/img/tom-photo-1024x1024.webp"
+     },
+     "name": "Tom Ellison",
+     "role": "CTO & co-founder",
+     "text": "Ran card issuing for 4m customers"
+    },
+    {
+     "photo": {
+      "src": "/starters/img/grace-photo-1024x1024.webp"
+     },
+     "name": "Grace Adeyemi",
+     "role": "Chief risk officer",
+     "text": "12 years of SME risk"
+    },
+    {
+     "photo": {
+      "src": "/starters/img/daniel-photo-1024x1024.webp"
+     },
+     "name": "Daniel Cho",
+     "role": "Head of growth",
+     "text": "Grew an SME app to 400k members"
+    }
+   ]
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Table",
+     "why": "Each person's role and proof sit side by side, so the experience reads at a glance.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838278765,
+     "warnings": [
+      "R4: 0 focus elements; exactly one should stand out"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "title": "Team",
+     "subtitle": "We have built every part of this before.",
+     "table": {
+      "columns": [
+       {
+        "label": "Founder"
+       },
+       {
+        "label": "Role"
+       },
+       {
+        "label": "Track record"
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Priya Shah",
+         "CEO & co-founder",
+         "Built a £1bn-a-year SME lending book"
+        ]
+       },
+       {
+        "cells": [
+         "Tom Ellison",
+         "CTO & co-founder",
+         "Ran card issuing for 4m customers"
+        ]
+       },
+       {
+        "cells": [
+         "Grace Adeyemi",
+         "Chief risk officer",
+         "12 years of SME risk"
+        ]
+       },
+       {
+        "cells": [
+         "Daniel Cho",
+         "Head of growth",
+         "Grew an SME app to 400k members"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "pair-number": {
+  "style": "consulting",
+  "ms": 3831,
+  "reply": "Slide 1 now has 3 ways to show it (Two halves, Chart, Two halves · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds chart 0.90, number 0.06, table 0.03, summary 0.01",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Two halves",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838281771,
+   "warnings": []
+  },
+  "slide": {
+   "template": "pair",
+   "kicker": "Market",
+   "title": "Acme’s spend book reaches [[£3.6bn]] by 2030, 7% of a market growing 13% a year",
+   "halves": [
+    {
+     "number": {
+      "value": "£3.6bn",
+      "caption": "Acme’s spend book in 2030: 7% of SME card spend."
+     }
+    },
+    {
+     "caption": "SME card spend · £bn",
+     "chart": {
+      "categories": [
+       "2026",
+       "2027",
+       "2028",
+       "2029",
+       "2030"
+      ],
+      "format": "£{v}bn",
+      "series": [
+       {
+        "name": "Market",
+        "mark": "bar",
+        "color": "neutral",
+        "values": [
+         32,
+         36,
+         41,
+         46,
+         52
+        ]
+       }
+      ]
+     },
+     "bullets": [
+      "Grows 13% a year as cards replace transfers"
+     ]
+    }
+   ],
+   "source": "Acme market model, base case."
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "Shows the market's growth path year by year, with the 13% rate drawn on the chart.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838281771,
+     "warnings": [
+      "R10: 2 notes; the title and takeaway already carry the point: delete the notes, or add a third"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "kicker": "Market",
+     "title": "Acme’s spend book reaches [[£3.6bn]] by 2030, 7% of a market growing 13% a year",
+     "chart": {
+      "categories": [
+       "2026",
+       "2027",
+       "2028",
+       "2029",
+       "2030"
+      ],
+      "format": "£{v}bn",
+      "series": [
+       {
+        "name": "Market",
+        "mark": "bar",
+        "color": "focus",
+        "values": [
+         32,
+         36,
+         41,
+         46,
+         52
+        ]
+       }
+      ],
+      "annotations": [
+       {
+        "type": "cagr",
+        "from": 0,
+        "to": 4
+       }
+      ]
+     },
+     "caption": "SME card spend, 2026–2030 · £bn",
+     "notes": [
+      {
+       "title": "Cards replace transfers",
+       "text": "Growth of 13% a year is driven by cards replacing transfers."
+      },
+      {
+       "title": "Acme holds 7% in 2030",
+       "text": "Acme’s spend book reaches £3.6bn of the £52bn market."
+      }
+     ],
+     "notesTitle": "Drivers",
+     "source": "Acme market model, base case."
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Two halves · fuller",
+     "why": "Adds the market chart beside the points on Acme's 2030 position, using only the slide's figures.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838281771,
+     "warnings": [
+      "R4: 0 focus elements; exactly one should stand out"
+     ]
+    },
+    "slide": {
+     "template": "pair",
+     "kicker": "Market",
+     "title": "Acme’s spend book reaches [[£3.6bn]] by 2030, 7% of a market growing 13% a year",
+     "halves": [
+      {
+       "caption": "SME card spend · £bn",
+       "chart": {
+        "categories": [
+         "2026",
+         "2027",
+         "2028",
+         "2029",
+         "2030"
+        ],
+        "format": "£{v}bn",
+        "series": [
+         {
+          "name": "Market",
+          "mark": "bar",
+          "color": "neutral",
+          "values": [
+           32,
+           36,
+           41,
+           46,
+           52
+          ]
+         }
+        ]
+       },
+       "bullets": [
+        "Grows 13% a year as cards replace transfers"
+       ]
+      },
+      {
+       "caption": "Acme’s position in 2030",
+       "points": [
+        "**£3.6bn** spend book in 2030",
+        "**7%** of SME card spend by 2030",
+        "Market grows 13% a year as cards replace transfers"
+       ]
+      }
+     ],
+     "source": "Acme market model, base case."
+    }
+   }
+  ]
+ },
+ "cards-numbered": {
+  "style": "pitch",
+  "ms": 5265,
+  "reply": "Slide 1 now has 4 ways to show it (Cards, Summary, Table, Cards · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "3 added · odds summary 0.60, table 0.17, chart 0.12, diagram 0.05",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Cards",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838282304,
+   "warnings": []
+  },
+  "slide": {
+   "template": "cards",
+   "lead": "number",
+   "title": "Why Acme",
+   "subtitle": "Three things the bank cannot do.",
+   "cards": [
+    {
+     "title": "Limits that grow",
+     "text": "Live bank data raises the limit with revenue."
+    },
+    {
+     "title": "One app",
+     "text": "Account, card and lending line together."
+    },
+    {
+     "title": "1% back",
+     "text": "Rewards on everyday supplier spend."
+    }
+   ]
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Summary",
+     "why": "Numbered points make the three differentiators read as one clear argument.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838282304,
+     "warnings": []
+    },
+    "slide": {
+     "template": "summary",
+     "title": "Why Acme",
+     "subtitle": "Three things the bank cannot do.",
+     "points": [
+      {
+       "title": "Limits that grow",
+       "text": "Live bank data raises the limit with revenue."
+      },
+      {
+       "title": "One app",
+       "text": "Account, card and lending line together."
+      },
+      {
+       "title": "1% back",
+       "text": "Rewards on everyday supplier spend."
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "form",
+     "label": "Table",
+     "why": "Three claims side by side in rows, so each one reads as a comparison against the bank.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838282304,
+     "warnings": [
+      "R4: Focus element is not highlighted with [[…]] in the title or subtitle"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "title": "Why Acme",
+     "subtitle": "Three things the bank cannot do.",
+     "table": {
+      "columns": [
+       {
+        "label": "What the bank cannot do"
+       },
+       {
+        "label": "Acme",
+        "focus": true
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         {
+          "value": "Limits that grow",
+          "icon": "trending-up"
+         },
+         "Live bank data raises limit with revenue"
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "One app",
+          "icon": "smartphone"
+         },
+         "Account, card and lending line together."
+        ]
+       },
+       {
+        "cells": [
+         {
+          "value": "1% back",
+          "icon": "coins"
+         },
+         "Rewards on everyday supplier spend."
+        ]
+       }
+      ]
+     }
+    }
+   },
+   {
+    "meta": {
+     "id": "a_4",
+     "axis": "depth",
+     "label": "Cards · fuller",
+     "why": "Icons aid recall across three pillars; the takeaway closes the claim on one line.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838282304,
+     "warnings": [
+      "R4: Focus element is not highlighted with [[…]] in the title or subtitle"
+     ]
+    },
+    "slide": {
+     "template": "cards",
+     "lead": "icon",
+     "title": "Why Acme",
+     "subtitle": "Three things the bank cannot do.",
+     "takeaway": "Acme does what the bank cannot.",
+     "cards": [
+      {
+       "icon": "trending-up",
+       "title": "Limits that grow",
+       "text": "Live bank data raises the limit with revenue.",
+       "tone": "focus"
+      },
+      {
+       "icon": "layers",
+       "title": "One app",
+       "text": "Account, card and lending line together.",
+       "tone": "neutral"
+      },
+      {
+       "icon": "coins",
+       "title": "1% back",
+       "text": "Rewards on everyday supplier spend.",
+       "tone": "neutral"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "heat-grid": {
+  "style": "consulting",
+  "ms": 5235,
+  "reply": "Slide 1 now has 3 ways to show it (Table, Chart, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds chart 0.92, summary 0.03, diagram 0.03, number 0.02",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Table",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838287320,
+   "warnings": []
+  },
+  "slide": {
+   "template": "table",
+   "kicker": "Pricing",
+   "title": "We set seats and price together, so each plan is the [[most profitable one]] that passes both tests",
+   "caption": "Gross profit a year per team · £k",
+   "notesTitle": "How each cell is set",
+   "table": {
+    "columns": [
+     {
+      "label": "Team size"
+     },
+     {
+      "label": "£15",
+      "heat": true,
+      "outline": true
+     },
+     {
+      "label": "£20",
+      "heat": true
+     },
+     {
+      "label": "£25",
+      "heat": true
+     },
+     {
+      "label": "£30",
+      "heat": true
+     },
+     {
+      "label": "£40",
+      "heat": true
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "5 seats",
+       {
+        "value": "£2k",
+        "struck": true
+       },
+       "£4k",
+       "£5k",
+       "£4k",
+       "£2k"
+      ]
+     },
+     {
+      "cells": [
+       "10 seats",
+       {
+        "value": "£3k",
+        "struck": true
+       },
+       "£7k",
+       "£9k",
+       "£8k",
+       "£5k"
+      ]
+     },
+     {
+      "cells": [
+       "25 seats",
+       {
+        "value": "£6k",
+        "struck": true
+       },
+       "£15k",
+       "£21k",
+       "£19k",
+       "£12k"
+      ]
+     },
+     {
+      "cells": [
+       "50 seats",
+       {
+        "value": "£4k",
+        "struck": true
+       },
+       "£18k",
+       "£24k",
+       "[[£26k]]",
+       "£17k"
+      ]
+     },
+     {
+      "cells": [
+       "100 seats",
+       {
+        "value": "−£3k",
+        "struck": true
+       },
+       {
+        "value": "£14k",
+        "struck": true
+       },
+       "£22k",
+       "£23k",
+       "£19k"
+      ]
+     }
+    ],
+    "key": {
+     "focus": "Our price",
+     "struck": "Fails a test",
+     "outline": "Market price"
+    }
+   },
+   "takeaway": "Our plan: **50 seats at £30**. The market’s £15 fails at every size.",
+   "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use.",
+   "diagramSide": "left",
+   "diagram": {
+    "svg": "<g class=\"box chip\"><rect x=\"1\" y=\"1\" width=\"167\" height=\"56\" rx=\"6\"/><text class=\"title\" x=\"84\" y=\"29\" text-anchor=\"middle\" dominant-baseline=\"central\">Take-up</text></g><g class=\"box chip\"><rect x=\"178\" y=\"1\" width=\"167\" height=\"56\" rx=\"6\"/><text class=\"title\" x=\"261\" y=\"29\" text-anchor=\"middle\" dominant-baseline=\"central\">Use</text></g><g class=\"box chip\"><rect x=\"355\" y=\"1\" width=\"167\" height=\"56\" rx=\"6\"/><text class=\"title\" x=\"438\" y=\"29\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><line class=\"link step\" x1=\"262\" y1=\"57\" x2=\"262\" y2=\"101\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"101\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit for every plan</text></g><line class=\"link step\" x1=\"262\" y1=\"173\" x2=\"262\" y2=\"217\"/><text class=\"label caps\" x=\"1\" y=\"249\" dominant-baseline=\"central\">Tests</text><g class=\"box tone-outline\"><rect x=\"88\" y=\"217\" width=\"212\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"194\" y=\"249\" text-anchor=\"middle\" dominant-baseline=\"central\">Margin ≥ 70%</text></g><g class=\"box tone-outline\"><rect x=\"310\" y=\"217\" width=\"212\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"416\" y=\"249\" text-anchor=\"middle\" dominant-baseline=\"central\">Churn &lt; 3%</text></g><line class=\"link step\" x1=\"262\" y1=\"281\" x2=\"262\" y2=\"325\"/><g class=\"box tone-2\"><rect x=\"1\" y=\"325\" width=\"522\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"357\" text-anchor=\"middle\" dominant-baseline=\"central\">Most profitable cell that passes</text></g>"
+   }
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Chart",
+     "why": "Bars show the one team size's price trade-off and make the £30 peak easy to see.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838287320,
+     "warnings": [
+      "R10: 2 notes; the title and takeaway already carry the point: delete the notes, or add a third",
+      "R14: Bars are not sorted by value; largest first unless the order means something"
+     ]
+    },
+    "slide": {
+     "template": "chart",
+     "kicker": "Pricing",
+     "title": "We set seats and price together, so [[50 seats at £30]] is the most profitable plan that passes both tests",
+     "caption": "Gross profit a year, 50-seat team, by price · £k",
+     "chart": {
+      "kind": "bars",
+      "categories": [
+       "£15",
+       "£20",
+       "£25",
+       "£30",
+       "£40"
+      ],
+      "format": "£{v}k",
+      "series": [
+       {
+        "name": "Gross profit",
+        "mark": "bar",
+        "color": "neutral",
+        "values": [
+         4,
+         18,
+         24,
+         26,
+         17
+        ]
+       }
+      ],
+      "highlight": {
+       "series": 0,
+       "index": 3
+      }
+     },
+     "notesTitle": "How prices are set",
+     "notes": [
+      {
+       "title": "£15 fails at every size",
+       "text": "Market price £15 fails the margin test (≥ 70%) and the churn test (< 3%) at every team size."
+      },
+      {
+       "title": "Our plan passes both tests",
+       "text": "£30 at 50 seats clears the margin and churn tests and gives the highest gross profit of the plans that pass."
+      }
+     ],
+     "takeaway": "Our plan: **50 seats at £30**. The market’s £15 fails at every size.",
+     "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use.",
+     "source": "Internal pricing model"
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Keeps the grid and the struck/focus marks; drops the side diagram and shading for a cleaner read.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838287320,
+     "warnings": [
+      "R4: 0 focus elements; exactly one should stand out",
+      "R12: The title has no figure; quantify the so-what",
+      "R13: Mixed units or decimals: £4k, £8k, £19k, [[£26k]], £23k"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "kicker": "Pricing",
+     "title": "We set seats and price together, so each plan is the [[most profitable one]] that passes both tests",
+     "caption": "Gross profit a year per team · £k",
+     "table": {
+      "columns": [
+       {
+        "label": "Team size"
+       },
+       {
+        "label": "£15"
+       },
+       {
+        "label": "£20"
+       },
+       {
+        "label": "£25"
+       },
+       {
+        "label": "£30"
+       },
+       {
+        "label": "£40"
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "5 seats",
+         {
+          "value": "£2k",
+          "struck": true
+         },
+         "£4k",
+         "£5k",
+         "£4k",
+         "£2k"
+        ]
+       },
+       {
+        "cells": [
+         "10 seats",
+         {
+          "value": "£3k",
+          "struck": true
+         },
+         "£7k",
+         "£9k",
+         "£8k",
+         "£5k"
+        ]
+       },
+       {
+        "cells": [
+         "25 seats",
+         {
+          "value": "£6k",
+          "struck": true
+         },
+         "£15k",
+         "£21k",
+         "£19k",
+         "£12k"
+        ]
+       },
+       {
+        "cells": [
+         "50 seats",
+         {
+          "value": "£4k",
+          "struck": true
+         },
+         "£18k",
+         "£24k",
+         "[[£26k]]",
+         "£17k"
+        ]
+       },
+       {
+        "cells": [
+         "100 seats",
+         {
+          "value": "−£3k",
+          "struck": true
+         },
+         {
+          "value": "£14k",
+          "struck": true
+         },
+         "£22k",
+         "£23k",
+         "£19k"
+        ]
+       }
+      ],
+      "key": {
+       "focus": "Our price",
+       "struck": "Fails a test"
+      }
+     },
+     "takeaway": "Our plan: **50 seats at £30**. The market’s £15 fails at every size.",
+     "footnote": "Illustrative figures, not a forecast. AI cost: model tokens per seat at typical use."
+    }
+   }
+  ]
+ },
+ "table-flow": {
+  "style": "pitch",
+  "ms": 9846,
+  "reply": "Slide 1 now has 2 ways to show it (Table, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds chart 0.89, cards 0.09, number 0.02, pair 0.00 · 1 dropped: chart.categories[0]: 22 characters, limit 10 (12 too many). Shorten this field only.",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Table",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838288884,
+   "warnings": []
+  },
+  "slide": {
+   "template": "table",
+   "title": "Onboarding",
+   "subtitle": "The fastest teams [[first]].",
+   "table": {
+    "columns": [
+     {
+      "label": "Team"
+     },
+     {
+      "label": "Days to first deck",
+      "bars": true,
+      "target": {
+       "value": 14,
+       "label": "Two-week goal",
+       "better": "below"
+      }
+     },
+     {
+      "label": "Seats"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Boutique consultancies",
+       "3",
+       "8"
+      ]
+     },
+     {
+      "cells": [
+       "PE deal teams",
+       "5",
+       "12"
+      ]
+     },
+     {
+      "cells": [
+       "Corporate strategy",
+       "8",
+       "20"
+      ]
+     },
+     {
+      "cells": [
+       "Agencies",
+       "21",
+       "15"
+      ]
+     }
+    ]
+   },
+   "takeaway": "**Three team types** inside two weeks.",
+   "diagram": {
+    "svg": "<g class=\"box chip\"><rect x=\"1\" y=\"1\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"25\" text-anchor=\"middle\" dominant-baseline=\"central\">Team size</text></g><g class=\"box chip\"><rect x=\"267\" y=\"1\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"25\" text-anchor=\"middle\" dominant-baseline=\"central\">Role</text></g><g class=\"box chip\"><rect x=\"1\" y=\"57\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"81\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck volume</text></g><g class=\"box chip\"><rect x=\"267\" y=\"57\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"81\" text-anchor=\"middle\" dominant-baseline=\"central\">Tools today</text></g><g class=\"box chip\"><rect x=\"1\" y=\"113\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"129\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Templates</text></g><g class=\"box chip\"><rect x=\"267\" y=\"113\" width=\"256\" height=\"48\" rx=\"6\"/><text class=\"title\" x=\"395\" y=\"137\" text-anchor=\"middle\" dominant-baseline=\"central\">Sign-up page</text></g><line class=\"link step\" x1=\"262\" y1=\"161\" x2=\"262\" y2=\"195\"/><g class=\"box tone-focus\"><rect x=\"1\" y=\"195\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"231\" text-anchor=\"middle\" dominant-baseline=\"central\">Occam scores every new team</text></g><line class=\"link step\" x1=\"262\" y1=\"267\" x2=\"262\" y2=\"301\"/><g class=\"box tone-outline\"><rect x=\"1\" y=\"301\" width=\"522\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"262\" y=\"337\" text-anchor=\"middle\" dominant-baseline=\"central\">Order by days to first deck</text></g>"
+   }
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Bars against the two-week line show who passes at a glance, with no side diagram to read.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838288884,
+     "warnings": [
+      "R4: 0 focus elements; exactly one should stand out"
+     ]
+    },
+    "slide": {
+     "template": "table",
+     "title": "Onboarding",
+     "subtitle": "The fastest teams [[first]].",
+     "table": {
+      "columns": [
+       {
+        "label": "Team"
+       },
+       {
+        "label": "Days to first deck",
+        "bars": true,
+        "target": {
+         "value": 14,
+         "label": "Two-week goal",
+         "better": "below"
+        }
+       },
+       {
+        "label": "Seats"
+       }
+      ],
+      "rows": [
+       {
+        "cells": [
+         "Boutique consultancies",
+         "3",
+         "8"
+        ]
+       },
+       {
+        "cells": [
+         "PE deal teams",
+         "5",
+         "12"
+        ]
+       },
+       {
+        "cells": [
+         "Corporate strategy",
+         "8",
+         "20"
+        ]
+       },
+       {
+        "cells": [
+         "Agencies",
+         "21",
+         "15"
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ]
+ },
+ "diagram-layers": {
+  "style": "pitch",
+  "ms": 7396,
+  "reply": "Slide 1 now has 3 ways to show it (Diagram, Steps, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds steps 0.53, image 0.35, cards 0.06, pair 0.03 · 1 dropped: the model did not write the slide",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Diagram",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838289949,
+   "warnings": []
+  },
+  "slide": {
+   "template": "diagram",
+   "title": "How it works",
+   "subtitle": "The model writes, the engine designs.",
+   "diagram": {
+    "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"172\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"34\" dominant-baseline=\"central\">The agent: a language model</text><g class=\"box\"><rect x=\"25\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"96\" dominant-baseline=\"central\">Routing</text><text class=\"line\" x=\"49\" y=\"130\" dominant-baseline=\"central\">Picks the template</text></g><g class=\"box\"><rect x=\"571\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"595\" y=\"96\" dominant-baseline=\"central\">Writing</text><text class=\"line\" x=\"595\" y=\"130\" dominant-baseline=\"central\">Fills the fields</text></g><g class=\"box\"><rect x=\"1117\" y=\"64\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"1141\" y=\"96\" dominant-baseline=\"central\">Fixing</text><text class=\"line\" x=\"1141\" y=\"130\" dominant-baseline=\"central\">Redraws what fails</text></g></g><path class=\"link\" d=\"M832 173 L832 231\"/><text class=\"label\" x=\"852\" y=\"203\" dominant-baseline=\"central\">Slide JSON</text><g class=\"group tone-focus\"><rect x=\"1\" y=\"233\" width=\"1662\" height=\"172\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"266\" dominant-baseline=\"central\">The engine: Occam code</text><g class=\"box\"><rect x=\"25\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"49\" y=\"328\" dominant-baseline=\"central\">Render</text><text class=\"line\" x=\"49\" y=\"362\" dominant-baseline=\"central\">Draws at 1920×1080</text></g><g class=\"box\"><rect x=\"571\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"595\" y=\"328\" dominant-baseline=\"central\">Measure</text><text class=\"line\" x=\"595\" y=\"362\" dominant-baseline=\"central\">Fits every line</text></g><g class=\"box\"><rect x=\"1117\" y=\"296\" width=\"521\" height=\"92\" rx=\"6\"/><text class=\"title\" x=\"1141\" y=\"328\" dominant-baseline=\"central\">Validate</text><text class=\"line\" x=\"1141\" y=\"362\" dominant-baseline=\"central\">Names what breaks</text></g></g><path class=\"link both\" d=\"M832 405 L832 445\"/><g class=\"group tone-2\"><rect x=\"1\" y=\"445\" width=\"1662\" height=\"64\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"477\" dominant-baseline=\"central\">Storage</text><text class=\"line\" x=\"180\" y=\"477\" dominant-baseline=\"central\">Decks, versions and comments</text></g><g class=\"legend\"><rect x=\"1\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"29\" y=\"537\" dominant-baseline=\"central\">Model</text><rect class=\"tone-focus\" x=\"150\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"178\" y=\"537\" dominant-baseline=\"central\">Occam code</text><rect class=\"tone-2\" x=\"364\" y=\"528\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"392\" y=\"537\" dominant-baseline=\"central\">Database</text></g>"
+   }
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Steps",
+     "why": "A pipeline reads best as ordered steps; the fix step closes the loop.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838289949,
+     "warnings": [
+      "R4: Focus element is not highlighted with [[…]] in the title or subtitle"
+     ]
+    },
+    "slide": {
+     "template": "steps",
+     "title": "How it works",
+     "subtitle": "The model writes, the engine designs.",
+     "steps": [
+      {
+       "when": "Step 1",
+       "title": "Route",
+       "text": "Picks the template."
+      },
+      {
+       "when": "Step 2",
+       "title": "Write",
+       "text": "Fills the fields."
+      },
+      {
+       "when": "Step 3",
+       "title": "Fix",
+       "text": "Redraws what fails.",
+       "focus": true
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Two tiers and one hand-off show the split; the rest is detail the claim does not need.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838289949,
+     "warnings": [
+      "diagram: link from 'Writing' crosses group 'The agent'"
+     ]
+    },
+    "slide": {
+     "template": "diagram",
+     "title": "How it works",
+     "subtitle": "The model writes, the engine designs.",
+     "diagram": {
+      "svg": "<g class=\"group\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"244\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"34\" dominant-baseline=\"central\">The agent</text><g class=\"box\"><rect x=\"25\" y=\"80\" width=\"521\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"285\" y=\"140\" text-anchor=\"middle\" dominant-baseline=\"central\">Writing</text></g></g><path class=\"link\" d=\"M285 201 L285 301\"/><text class=\"label\" x=\"305\" y=\"251\" dominant-baseline=\"central\">Slide JSON</text><g class=\"group tone-focus\"><rect x=\"1\" y=\"303\" width=\"1662\" height=\"244\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"336\" dominant-baseline=\"central\">The engine</text><g class=\"box\"><rect x=\"25\" y=\"380\" width=\"521\" height=\"120\" rx=\"6\"/><text class=\"title\" x=\"285\" y=\"440\" text-anchor=\"middle\" dominant-baseline=\"central\">Render</text></g></g>"
+     }
+    }
+   }
+  ]
+ },
+ "diagram-engine": {
+  "style": "consulting",
+  "ms": 5009,
+  "reply": "Slide 1 now has 3 ways to show it (Diagram, Steps, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds steps 0.91, image 0.08, summary 0.01, chart 0.00",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Diagram",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838295235,
+   "warnings": []
+  },
+  "slide": {
+   "template": "diagram",
+   "title": "Occam reads the files you give it, drafts the deck and checks every slide before you see it",
+   "caption": "How a deck is made",
+   "diagram": {
+    "svg": "<g class=\"box\"><rect x=\"1\" y=\"96\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"121\" y=\"132\" text-anchor=\"middle\" dominant-baseline=\"central\">Files</text></g><g class=\"box\"><rect x=\"1\" y=\"216\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"121\" y=\"252\" text-anchor=\"middle\" dominant-baseline=\"central\">Links</text></g><g class=\"group tone-focus\"><rect x=\"361\" y=\"60\" width=\"900\" height=\"232\" rx=\"12\"/><text class=\"title\" x=\"385\" y=\"93\" dominant-baseline=\"central\">Occam</text><g class=\"box\"><rect x=\"401\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"521\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Read</text></g><g class=\"box\"><rect x=\"681\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"801\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Draft</text></g><g class=\"box\"><rect x=\"961\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1081\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Check</text></g></g><path class=\"link\" d=\"M241 132 L357 132\"/><path class=\"link\" d=\"M241 252 L357 252\"/><path class=\"link\" d=\"M641 192 L677 192\"/><path class=\"link\" d=\"M921 192 L957 192\"/><g class=\"box\"><rect x=\"1381\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1501\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck</text></g><path class=\"link\" d=\"M1261 192 L1377 192\"/><path class=\"link dashed\" d=\"M1501 228 L1501 364 L801 364 L801 296\"/><text class=\"label\" x=\"1151\" y=\"398\" text-anchor=\"middle\" dominant-baseline=\"central\">Comments refine the next draft</text>"
+   }
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Steps",
+     "why": "Sequence in time reads faster as steps; the comment loop goes in the last step.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838295235,
+     "warnings": [
+      "R4: Focus element is not highlighted in the title with [[…]]"
+     ]
+    },
+    "slide": {
+     "template": "steps",
+     "kicker": "How a deck is made",
+     "title": "Occam reads the files you give it, drafts the deck and checks every slide before you see it",
+     "steps": [
+      {
+       "when": "Step 1",
+       "title": "Read",
+       "text": "Occam reads the **files** and **links** you give it."
+      },
+      {
+       "when": "Step 2",
+       "title": "Draft",
+       "text": "Occam drafts the deck from what it has read."
+      },
+      {
+       "when": "Step 3",
+       "title": "Check",
+       "text": "Occam checks every slide before you see it."
+      },
+      {
+       "when": "Step 4",
+       "title": "Deck",
+       "text": "You receive the finished deck. Comments refine the next draft.",
+       "focus": true
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Keeps the pipeline and the comment loop; drops the inputs, which the title already names.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838295235,
+     "warnings": []
+    },
+    "slide": {
+     "template": "diagram",
+     "title": "Occam reads the files you give it, drafts the deck and checks every slide before you see it",
+     "caption": "How a deck is made",
+     "diagram": {
+      "svg": "<g class=\"group tone-focus\"><rect x=\"1\" y=\"60\" width=\"1040\" height=\"232\" rx=\"12\"/><text class=\"title\" x=\"25\" y=\"93\" dominant-baseline=\"central\">Occam</text><g class=\"box\"><rect x=\"41\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"161\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Read</text></g><g class=\"box\"><rect x=\"321\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"441\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Draft</text></g><g class=\"box\"><rect x=\"601\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"721\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Check</text></g></g><g class=\"box\"><rect x=\"1381\" y=\"156\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1501\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Deck</text></g><path class=\"link\" d=\"M281 192 L317 192\"/><path class=\"link\" d=\"M561 192 L597 192\"/><path class=\"link\" d=\"M1041 192 L1377 192\"/><path class=\"link dashed\" d=\"M1501 228 L1501 364 L441 364 L441 296\"/><text class=\"label\" x=\"1151\" y=\"398\" text-anchor=\"middle\" dominant-baseline=\"central\">Comments refine the next draft</text>"
+     }
+    }
+   }
+  ]
+ },
+ "diagram-lanes": {
+  "style": "consulting",
+  "ms": 8646,
+  "reply": "Slide 1 now has 3 ways to show it (Diagram, Steps, Spare): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "2 added · odds steps 0.94, summary 0.06, chart 0.00, pair 0.00",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Diagram",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838296266,
+   "warnings": []
+  },
+  "slide": {
+   "template": "diagram",
+   "title": "Occam checks every draft before the partner reads it, so review goes to the argument",
+   "caption": "From first draft to approval",
+   "diagram": {
+    "svg": "<g class=\"lane\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"83\" dominant-baseline=\"central\">Analyst</text></g><g class=\"lane\"><rect x=\"1\" y=\"165\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"247\" dominant-baseline=\"central\">Occam</text></g><g class=\"lane\"><rect x=\"1\" y=\"329\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"411\" dominant-baseline=\"central\">Partner</text></g><g class=\"box\"><rect x=\"260\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"380\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Drafts</text></g><g class=\"box tone-focus\"><rect x=\"540\" y=\"211\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"660\" y=\"247\" text-anchor=\"middle\" dominant-baseline=\"central\">Checks</text></g><g class=\"box\"><rect x=\"820\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"940\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Reviews</text></g><g class=\"box\"><rect x=\"1100\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1220\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Fixes</text></g><g class=\"box\"><rect x=\"1380\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1500\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Approves</text></g><path class=\"link\" d=\"M380 119 L380 247 L536 247\"/><path class=\"link\" d=\"M660 283 L660 411 L816 411\"/><path class=\"link\" d=\"M940 375 L940 83 L1096 83\"/><path class=\"link\" d=\"M1220 119 L1220 411 L1376 411\"/><text class=\"label\" x=\"960\" y=\"247\" dominant-baseline=\"central\">Comments</text><g class=\"legend\"><rect x=\"1\" y=\"516\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"29\" y=\"525\" dominant-baseline=\"central\">Step</text><rect class=\"tone-focus\" x=\"130\" y=\"516\" width=\"18\" height=\"18\" rx=\"4\"/><text class=\"label\" x=\"158\" y=\"525\" dominant-baseline=\"central\">Automated check</text></g>"
+   }
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "form",
+     "label": "Steps",
+     "why": "Reads the review flow as time order; the check step is the focus the title names.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838296266,
+     "warnings": [
+      "R4: Focus element is not highlighted in the title with [[…]]"
+     ]
+    },
+    "slide": {
+     "template": "steps",
+     "kicker": "From first draft to approval",
+     "title": "Occam checks every draft before the partner reads it, so review goes to the argument",
+     "steps": [
+      {
+       "when": "Step 1",
+       "title": "Draft",
+       "text": "The analyst writes the first draft."
+      },
+      {
+       "when": "Step 2",
+       "title": "Check",
+       "text": "[[Occam runs automated checks]] before the partner sees it.",
+       "focus": true
+      },
+      {
+       "when": "Step 3",
+       "title": "Review",
+       "text": "Partner comments go to fixes, then **approval**."
+      }
+     ]
+    }
+   },
+   {
+    "meta": {
+     "id": "a_3",
+     "axis": "depth",
+     "label": "Spare",
+     "why": "Lanes show who owns each hand-off; the focus on Checks carries the title.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838296266,
+     "warnings": []
+    },
+    "slide": {
+     "template": "diagram",
+     "title": "Occam checks every draft before the partner reads it, so review goes to the argument",
+     "diagram": {
+      "svg": "<g class=\"lane\"><rect x=\"1\" y=\"1\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"83\" dominant-baseline=\"central\">Analyst</text></g><g class=\"lane\"><rect x=\"1\" y=\"165\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"247\" dominant-baseline=\"central\">Occam</text></g><g class=\"lane\"><rect x=\"1\" y=\"329\" width=\"1662\" height=\"164\"/><text class=\"label\" x=\"25\" y=\"411\" dominant-baseline=\"central\">Partner</text></g><g class=\"box\"><rect x=\"260\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"380\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Drafts</text></g><g class=\"box tone-focus\"><rect x=\"540\" y=\"211\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"660\" y=\"247\" text-anchor=\"middle\" dominant-baseline=\"central\">Checks</text></g><g class=\"box\"><rect x=\"820\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"940\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Reviews</text></g><g class=\"box\"><rect x=\"1100\" y=\"47\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1220\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\">Fixes</text></g><g class=\"box\"><rect x=\"1380\" y=\"375\" width=\"240\" height=\"72\" rx=\"6\"/><text class=\"title\" x=\"1500\" y=\"411\" text-anchor=\"middle\" dominant-baseline=\"central\">Approves</text></g><path class=\"link\" d=\"M380 119 L380 247 L536 247\"/><path class=\"link\" d=\"M660 283 L660 411 L816 411\"/><path class=\"link\" d=\"M940 375 L940 83 L1096 83\"/><path class=\"link\" d=\"M1220 119 L1220 411 L1376 411\"/>"
+     }
+    }
+   }
+  ]
+ },
+ "diagram-tree": {
+  "style": "pitch",
+  "ms": 8304,
+  "reply": "Slide 1 now has 2 ways to show it (Diagram, Diagram · fuller): step through them with ↑ ↓ and keep the one that works.",
+  "error": null,
+  "intent": "other_ways",
+  "detail": "1 added · odds chart 0.78, number 0.12, table 0.05, pair 0.01 · 1 dropped: the model did not write the slide",
+  "original": null,
+  "shown": {
+   "id": "a_1",
+   "axis": "original",
+   "label": "Diagram",
+   "why": "the slide as it was",
+   "by": "You",
+   "trigger": "asked",
+   "at": 1796838297463,
+   "warnings": []
+  },
+  "slide": {
+   "template": "diagram",
+   "title": "Margin, by driver",
+   "subtitle": "Price and seats are set; the cost of a slide keeps falling.",
+   "diagram": {
+    "svg": "<g class=\"box\"><rect x=\"1\" y=\"228\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"151\" y=\"260\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit</text></g><g class=\"box\"><rect x=\"461\" y=\"92\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"124\" text-anchor=\"middle\" dominant-baseline=\"central\">Revenue</text></g><g class=\"box\"><rect x=\"461\" y=\"364\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"396\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><g class=\"box\"><rect x=\"921\" y=\"24\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"56\" text-anchor=\"middle\" dominant-baseline=\"central\">Seats</text></g><g class=\"box\"><rect x=\"921\" y=\"160\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Price per seat</text></g><g class=\"box\"><rect x=\"921\" y=\"296\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"328\" text-anchor=\"middle\" dominant-baseline=\"central\">Slides made</text></g><g class=\"box tone-focus\"><rect x=\"921\" y=\"432\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"464\" text-anchor=\"middle\" dominant-baseline=\"central\">Cost per slide</text></g><path class=\"link plain\" d=\"M301 260 L381 260 M381 124 L381 396 M381 124 L461 124 M381 396 L461 396\"/><text class=\"op\" x=\"393\" y=\"260\" dominant-baseline=\"central\">−</text><path class=\"link plain\" d=\"M761 124 L841 124 M841 56 L841 192 M841 56 L921 56 M841 192 L921 192\"/><text class=\"op\" x=\"853\" y=\"124\" dominant-baseline=\"central\">×</text><path class=\"link plain\" d=\"M761 396 L841 396 M841 328 L841 464 M841 328 L921 328 M841 464 L921 464\"/><text class=\"op\" x=\"853\" y=\"396\" dominant-baseline=\"central\">×</text><text class=\"label\" x=\"1245\" y=\"464\" dominant-baseline=\"central\">Falls as checks move to code</text>"
+   }
+  },
+  "others": [
+   {
+    "meta": {
+     "id": "a_2",
+     "axis": "depth",
+     "label": "Diagram · fuller",
+     "why": "Spare: the tree and focus box carry the point; the label is dropped.",
+     "by": "Occam",
+     "trigger": "asked",
+     "at": 1796838297463,
+     "warnings": []
+    },
+    "slide": {
+     "template": "diagram",
+     "title": "Margin, by driver",
+     "subtitle": "Price and seats are set; the cost of a slide keeps falling.",
+     "diagram": {
+      "svg": "<g class=\"box\"><rect x=\"1\" y=\"228\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"151\" y=\"260\" text-anchor=\"middle\" dominant-baseline=\"central\">Gross profit</text></g><g class=\"box\"><rect x=\"461\" y=\"92\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"124\" text-anchor=\"middle\" dominant-baseline=\"central\">Revenue</text></g><g class=\"box\"><rect x=\"461\" y=\"364\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"611\" y=\"396\" text-anchor=\"middle\" dominant-baseline=\"central\">AI cost</text></g><g class=\"box\"><rect x=\"921\" y=\"24\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"56\" text-anchor=\"middle\" dominant-baseline=\"central\">Seats</text></g><g class=\"box\"><rect x=\"921\" y=\"160\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"192\" text-anchor=\"middle\" dominant-baseline=\"central\">Price per seat</text></g><g class=\"box\"><rect x=\"921\" y=\"296\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"328\" text-anchor=\"middle\" dominant-baseline=\"central\">Slides made</text></g><g class=\"box tone-focus\"><rect x=\"921\" y=\"432\" width=\"300\" height=\"64\" rx=\"6\"/><text class=\"title\" x=\"1071\" y=\"464\" text-anchor=\"middle\" dominant-baseline=\"central\">Cost per slide</text></g><path class=\"link plain\" d=\"M301 260 L381 260 M381 124 L381 396 M381 124 L461 124 M381 396 L461 396\"/><text class=\"op\" x=\"393\" y=\"260\" dominant-baseline=\"central\">−</text><path class=\"link plain\" d=\"M761 124 L841 124 M841 56 L841 192 M841 56 L921 56 M841 192 L921 192\"/><text class=\"op\" x=\"853\" y=\"124\" dominant-baseline=\"central\">×</text><path class=\"link plain\" d=\"M761 396 L841 396 M841 328 L841 464 M841 328 L921 328 M841 464 L921 464\"/><text class=\"op\" x=\"853\" y=\"396\" dominant-baseline=\"central\">×</text>"
+     }
+    }
+   }
+  ]
+ }
+}

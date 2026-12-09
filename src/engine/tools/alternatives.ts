@@ -2,7 +2,7 @@
    chooses among them only when the user asked. Every candidate is written and checked like any slide (or block); code
    sets the label; nothing the maker sees as selected changes on add. The same pure ops as the editor's ↑ ↓, Keep and
    Dismiss (src/engine/alternatives.ts). The doc parts are in doc-alternatives.ts. */
-import { add, canHaveAlts, countOf, dismiss, keep, listOf, MAX_ALTS, show, type Candidate, type Holder } from "../alternatives.js";
+import { add, canHaveAlts, countOf, dismiss, keep, listOf, MAX_ALTS, newFigures, show, type Candidate, type Holder } from "../alternatives.js";
 import { TEMPLATE_NAME } from "../slides/schema.js";
 import { addDocWays, chooseDocWay } from "./doc-alternatives.js";
 import { slideAt } from "./doc.js";
@@ -39,7 +39,7 @@ function writeTo(doc: DeckDoc, index: number, item: DocSlide, h: Holder): void {
 
 export const alternativeTools = [
   tool<{ deckId?: string; slideId?: string; docId?: string; blockIds?: string[]; request?: string; alternatives: unknown }>({ name: "add_alternatives", title: "Add other ways to show a slide or blocks", group: "slides", scope: "page", annotations: WRITE,
-    description: "Add 1–3 other ways to show one slide (deckId, slideId) or one run of adjacent doc blocks (docId, blockIds), when the user asks for another version or another way to show it (never change_template or a rewrite for that). Each must differ in form (another template; in a doc, text or another figure kind) or depth (fuller, using more of the template's options, or spare; in a doc, spare only); never reword only. Keep every figure, name and date; invent none. Each is written and checked like create_slide (or create_block); one that fails is dropped with the reason. Nothing the maker sees as selected changes; they choose in the editor (↑ ↓, Keep). At most 4 ways in all; never on a cover, section or agenda slide.",
+    description: "Add 1–3 other ways to show one slide (deckId, slideId) or one run of adjacent doc blocks (docId, blockIds), when the user asks for another version or another way to show it (never change_template or a rewrite for that). Each must differ in form (another template; in a doc, text or another figure kind) or depth (fuller, using more of the template's options, or spare; in a doc, spare only); never reword only. Keep every figure, name and date; invent none. The one figure a way may work out is a total of a table column, row or chart series, or a part's share of it, exact to the rounding shown (code recomputes it); a way showing any other figure the slide does not is dropped. Each is written and checked like create_slide (or create_block); one that fails is dropped with the reason. Nothing the maker sees as selected changes; they choose in the editor (↑ ↓, Keep). At most 4 ways in all; never on a cover, section or agenda slide.",
     input: { type: "object", additionalProperties: false, required: ["alternatives"], properties: {
       deckId: DECK, slideId: SLIDE_ID, docId: DOC, blockIds: { type: "array", items: { type: "string" }, description: "For a doc: the adjacent blocks' ids from get_doc, in order; or a group's id to add to it." }, request: REQUEST,
       alternatives: { type: "array", description: "1 to 3 other ways.", items: { type: "object", additionalProperties: false, required: ["axis", "why"], properties: {
@@ -66,6 +66,8 @@ export const alternativeTools = [
           const w = await guardedWrite(ctx, doc, a.slide, request);
           if (w.issues.length) { dropped.push({ axis, why: w.issues.join(" | ") }); continue; }
           if (axis === "form" && w.slide.template === item.slide.template) { dropped.push({ axis, why: `a form alternative uses another template; this one is ${w.slide.template}, like the slide. Use axis "depth" for the same template fuller or spare.` }); continue; }
+          const extra = newFigures(item.slide, w.slide);
+          if (extra.length) { dropped.push({ axis, why: `${extra.join("; ")}: not on the slide. Show only figures the slide shows, exactly as written; invent none.` }); continue; }
           candidates.push({ axis, ...(a.depth ? { depth: a.depth as "fuller" | "spare" } : {}), why: typeof a.why === "string" ? a.why : "", slide: w.slide, warnings: [...w.warnings, ...w.checks] });
         } catch (e) { dropped.push({ axis, why: message(e) }); }
       }

@@ -74,7 +74,7 @@ const YEAR = (n: number, raw: string) => Number.isInteger(n) && n >= 1900 && n <
 // Thousands separators only between digit groups: "2030," at the end of a clause is the year 2030.
 export const numbersIn = (text: unknown): number[] => [...String(text).replace(YEAR_RANGE, "$1").matchAll(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g)].map((m): [number, string] => [parseFloat(m[0].replace(/,/g, "")), m[0]]).filter(([n, raw]) => !YEAR(n, raw)).map(([n]) => n);
 const HORIZON = /\b\d+(?:\.\d+)?\s*-?\s*(?:months?|mo|years?|yrs?|weeks?|wks?|days?|quarters?)\b/gi;
-const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.051, Math.abs(b) * 0.02);
+export const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.051, Math.abs(b) * 0.02);
 
 function bodyText(s: Slide): string {
   // Speaker notes are said, not shown: a figure there does not put it on the slide.
