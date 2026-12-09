@@ -335,7 +335,7 @@ exports[`registry > the three views agree (published contract: only additions al
       "readOnlyHint": true,
       "title": "Suggest a template",
     },
-    "description": "Have Occam pick the template for some content (the user's words and figures). Returns the template, the probabilities of each, and values already decided (for cards: how they lead). Then get_template and create_slide. Costs one model call.",
+    "description": "Have Occam pick the template for some content (the user's words and figures). Returns the template, the probabilities of each, values already decided (for cards: how they lead), and on a close call \`close\`: the runner-up, to add as a second way with add_alternatives. Then get_template and create_slide. Costs one model call.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

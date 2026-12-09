@@ -15,6 +15,14 @@ export type PreChoice = Pick<Pre, "intent" | "p" | "template" | "after">;
 export interface FirstCall { name: "create_slide" | "read_slide"; args: Record<string, string> }
 
 export const P_ACT = 0.7, P_LEAD = 0.6;
+/** A close call (spec 003, research R6): the top two templates are within CLOSE_DELTA, and the runner-up is at least
+    P_RUNNER likely. Set from the harness requests by docs/temp/close-calls.mjs (about 10–15% of new slides). */
+export const CLOSE_DELTA = 0.15, P_RUNNER = 0.25;
+/** The runner-up template when the template choice was a close call, else null. */
+export function closeCall(probabilities: Record<string, number> | null | undefined): { template: string; p: number } | null {
+  const [first, second] = Object.entries(probabilities ?? {}).sort((a, b) => b[1] - a[1]);
+  return first && second && second[1] >= P_RUNNER && first[1] - second[1] <= CLOSE_DELTA ? { template: second[0], p: second[1] } : null;
+}
 
 const INTENTS: Record<string, string> = {
   new_slide: "Add one new slide with this content.",

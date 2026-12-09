@@ -39,6 +39,8 @@ export interface OtherWaysArgs {
   shortenRounds?: number
   /** Times a draft that fails its checks goes back to its writer with the issues before it is dropped. */
   repairs?: number
+  /** The forms to write, already chosen (a close call's runner-up): no routing call and no depth alternative. */
+  forms?: TemplateId[]
 }
 export interface OtherWays { candidates: Candidate[]; dropped: { axis: Candidate["axis"]; why: string }[]; modelCalls: number; probabilities?: Record<string, number> }
 
@@ -80,18 +82,19 @@ const toolArgs = (m: ChatMessage): { slide?: unknown; why?: unknown; depth?: unk
   try { return JSON.parse(call.function.arguments || "{}") as { slide?: unknown; why?: unknown; depth?: unknown }; } catch { return null; }
 };
 
-export async function otherWays({ slide, style, have, depths = [], titles = "", jev, agentStep, measure, shortenRounds = 2, repairs = 1 }: OtherWaysArgs): Promise<OtherWays> {
+export async function otherWays({ slide, style, have, depths = [], titles = "", jev, agentStep, measure, shortenRounds = 2, repairs = 1, forms: given }: OtherWaysArgs): Promise<OtherWays> {
   if (!canHaveAlts(slide)) return { candidates: [], dropped: [{ axis: "form", why: `a ${slide.template} slide has no other ways` }], modelCalls: 0 };
   let modelCalls = 0;
   const choices = open([...have, slide]);
   let probabilities: Record<string, number> = {};
-  if (choices.length) {
+  if (given) probabilities = Object.fromEntries(given.filter((t) => choices.includes(t)).map((t) => [t, 1]));
+  else if (choices.length) {
     const r = await jev(`Deck style: ${STYLE_STATE[style]}.\n${titles ? `Slides already in the deck:\n${titles}\n` : ""}The slide is a ${slide.template} slide now. Its content: ${JSON.stringify(slide)}`,
       { template: { instructions: `Which other template would show the same point best, for a reader who would take it in better in another form?\n${GUIDE}`, options: Object.fromEntries(choices.map((t) => [t, MENU_OPTIONS[t]])) } });
     probabilities = r.template.probabilities;
   }
   const forms = Object.entries(probabilities).sort((x, y) => y[1] - x[1]).filter(([t, p]) => isTemplate(t) && choices.includes(t) && p >= P_FORM).slice(0, MAX_FORMS).map(([t]) => t as TemplateId);
-  const depth: Depth | undefined | null = depths.includes("fuller") ? (depths.includes("spare") ? null : "spare") : depths.includes("spare") ? "fuller" : undefined;
+  const depth: Depth | undefined | null = given ? null : depths.includes("fuller") ? (depths.includes("spare") ? null : "spare") : depths.includes("spare") ? "fuller" : undefined;
   const asks: Ask[] = [...forms.map((template): Ask => ({ axis: "form", template })), ...(depth === null ? [] : [{ axis: "depth" as const, template: slide.template, ...(depth ? { depth } : {}) }])];
 
   // The writers run side by side; validation runs one at a time (the measuring frame is shared). A draft that fails

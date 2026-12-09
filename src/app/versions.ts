@@ -19,9 +19,10 @@ export async function itemsOf(repo: DeckRepo, deckId: string, tree: Tree): Promi
 /** Undo for an agent turn: the version just before the turn's (newest first), and how many versions came after the
     turn (their changes are undone too). `before` is null when the turn made the deck: back to no slides. */
 export function undoTarget(list: Version[], turn: string): { before: Tree | null; later: number; label: string | null } | null {
-  const at = list.findIndex((v) => v.turn === turn)
+  // A turn may save more than once (its slides, then a close call's runner-up): undo from its first save.
+  const at = list.map((v) => v.turn).lastIndexOf(turn)
   if (at < 0) return null
-  return { before: list[at + 1]?.tree ?? null, later: at, label: list[at].label }
+  return { before: list[at + 1]?.tree ?? null, later: list.slice(0, at).filter((v) => v.turn !== turn).length, label: list[at].label }
 }
 
 /** "14:32" today, "Yesterday", or "3 Oct". */

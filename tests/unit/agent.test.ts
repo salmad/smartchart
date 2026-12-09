@@ -338,3 +338,57 @@ test("other ways: nothing passes → no alternatives, and the reply says so", as
   assert.equal(ctx.deck.slides[0].alts, undefined);
   assert.equal(r.reply, "No other way fits this slide.");
 });
+
+/* Close calls (spec 003, US4): a new, classified slide whose top two templates are close gets the runner-up as a
+   second way after the reply. Code makes it; the turn's reply does not wait for it. */
+const closeJev = (probabilities: Record<string, number>, intent: [string, number] = ["new_slide", 0.95]) => Object.assign(async (_s: string, q: Record<string, unknown>) => {
+  const top = Object.entries(probabilities).sort((a, b) => b[1] - a[1])[0];
+  const out: Record<string, unknown> = { _ms: 0 };
+  for (const id of Object.keys(q)) out[id] = id === "intent" ? { choice: intent[0], p: intent[1], probabilities: {} }
+    : id === "template" ? { choice: top[0], p: top[1], probabilities } : { choice: id === "after" ? "end" : "icon", p: 0.9, probabilities: {} };
+  return out;
+}, {}) as unknown as JevFn;
+const writesChart = (m: ChatMessage[]) => toolCall("edit_slide", { slideId: reservedId(m), slide: CHART, reply: "Revenue grew 4.5× in three years." });
+
+test("close call: the top pick is written, and the runner-up comes after the reply as a second way", async () => {
+  const ctx = setup();
+  const agentStep = fakeAgent([writesChart, toolCall("write_alternative", { slide: TABLE, why: "exact figures by year" })]);
+  const r = await runTurn({ ...ctx, text: "Revenue £2.1m, 4.8, 7.2, 9.4 for 2022–25", selection: null, models: { agentStep, jev: closeJev({ chart: 0.52, table: 0.41, cards: 0.07 }) } });
+  assert.equal(r.reply, "Revenue grew 4.5× in three years.");
+  const id = must(ctx.deck.slides[0], "slide").id;
+  assert.deepEqual(r.closeCall && { slideId: r.closeCall.slideId, template: r.closeCall.template }, { slideId: id, template: "table" });
+  assert.equal(ctx.deck.slides[0].alts, undefined, "nothing is added before the reply");
+  const ways = await must(r.closeCall, "closeCall").run();
+  assert.deepEqual(ways.map((c) => [c.axis, c.slide.template]), [["form", "table"]]);
+  assert.equal(slideAt(ctx.deck, 0).template, "chart", "the top pick stays shown");
+});
+
+test("close call: not when one template clearly wins, or the runner-up is unlikely", async () => {
+  const cases: Record<string, number>[] = [{ chart: 0.8, table: 0.2 }, { chart: 0.4, table: 0.24, cards: 0.2, number: 0.16 }];
+  for (const probabilities of cases) {
+    const ctx = setup();
+    const r = await runTurn({ ...ctx, text: "Revenue £2.1m, 4.8, 7.2, 9.4 for 2022–25", selection: null, models: { agentStep: fakeAgent([writesChart]), jev: closeJev(probabilities) } });
+    assert.equal(r.closeCall, undefined, JSON.stringify(probabilities));
+  }
+});
+
+test("close call: not when the maker named the template", async () => {
+  const ctx = setup([{ id: "s_1", slide: structuredClone(CHART), issues: [], warnings: [] }]);
+  const agentStep = fakeAgent([toolCall("create_slide", { about: "Revenue by year", template: "chart" }), writesChart]);
+  const r = await runTurn({ ...ctx, text: "A bar chart of revenue by year", selection: null, models: { agentStep, jev: closeJev({ chart: 0.52, table: 0.41 }, ["new_slide", 0.5]) } });
+  assert.equal(ctx.deck.slides.length, 2);
+  assert.equal(r.closeCall, undefined);
+});
+
+test("close call: not on a turn that made several slides", async () => {
+  const ctx = setup();
+  const agentStep = fakeAgent([
+    toolCall("create_slide", { about: "Revenue by year" }), toolCall("create_slide", { about: "Costs by year" }),
+    (m) => { const ids = ctx.deck.slides.filter((s) => s.pending).map((s) => s.id); void m;
+      return { role: "assistant", content: "", tool_calls: ids.map((slideId, i) => ({ id: `w_${i}`, type: "function", function: { name: "edit_slide", arguments: JSON.stringify({ slideId, slide: CHART }) } })) }; },
+    say("Added both."),
+  ]);
+  const r = await runTurn({ ...ctx, text: "Two slides: revenue and costs by year", selection: null, models: { agentStep, jev: closeJev({ chart: 0.52, table: 0.41 }, ["several_slides", 0.9]) } });
+  assert.equal(ctx.deck.slides.length, 2);
+  assert.equal(r.closeCall, undefined);
+});

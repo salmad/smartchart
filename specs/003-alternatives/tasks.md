@@ -279,17 +279,17 @@ the reply.
 
 **Independent test**: quickstart §5.
 
-- [ ] T059 [P] [US4] Write failing tests in tests/unit/agent.test.ts: after `create_slide` on a new, classified (not
+- [x] T059 [P] [US4] Write failing tests in tests/unit/agent.test.ts: after `create_slide` on a new, classified (not
   named) slide with p1 − p2 ≤ Δ and p2 ≥ 0.25, the runner-up is generated after the reply as `trigger: 'close_call'`
   and saved as an ordinary save; not when the maker named the template, one template clearly wins, or the turn made
   several slides; at most once per turn; Undo still undoes the turn's slide
-- [ ] T060 [US4] Add `CLOSE_DELTA` beside `P_ACT` in src/engine/agent/pre.ts and the background runner-up in
+- [x] T060 [US4] Add `CLOSE_DELTA` beside `P_ACT` in src/engine/agent/pre.ts and the background runner-up in
   src/engine/agent/agent.ts (via `otherWays` with the given probabilities). Replace line 54 of
   src/engine/agent/agent-prompt.ts. Make T059 pass
-- [ ] T061 [P] [US4] Write failing tests in tests/unit/tools-core.test.ts (or the `suggest_template` test) that the
+- [x] T061 [P] [US4] Write failing tests in tests/unit/tools-core.test.ts (or the `suggest_template` test) that the
   result carries `close: {template, p}` within Δ; add the deck guide line in src/engine/tools/guide-text.ts; implement
   in src/engine/tools/choice.ts (FR-017)
-- [ ] T062 [US4] Write docs/temp/close-calls.mjs to compute the fire rate over tests/agent-harness/requests.json; set
+- [x] T062 [US4] Write docs/temp/close-calls.mjs to compute the fire rate over tests/agent-harness/requests.json; set
   `CLOSE_DELTA` so 10–15% of new-slide turns fire and 0% of named-template ones (SC-006). **Stop for review.**
 
 ---

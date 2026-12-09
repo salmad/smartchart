@@ -3,6 +3,7 @@
    the slides written this turn get their checks, and the reply points the user at what failed. */
 import { briefOf, withFiles, type Attached } from './files'
 import { runTurn, type AgentDeck, type MeasureFn, type TraceStep } from '@/engine/agent/agent'
+import { add, type Candidate } from '@/engine/alternatives'
 import { judgmentChecks, nudge, ruleChecks, withNudge, type Check } from '@/engine/agent/checks'
 import type { Slide } from '@/engine/types'
 import type { createMeasurer } from './measure'
@@ -14,7 +15,10 @@ export interface TurnDeps {
   models?: Parameters<typeof runTurn>[0]['models']; judge?: typeof judgmentChecks
 }
 /** `turn`: the id the turn's save carries, so its version can be found for Undo; set when slides were written. */
-export interface TurnRecord { turn?: string; request: string; reply?: string; error?: string; trace: TraceStep[]; modelCalls?: number; toolCalls?: number; ms: number; pre?: { intent: string; p: number }; written?: string[]; items: Item[] }
+export interface TurnRecord { turn?: string; request: string; reply?: string; error?: string; trace: TraceStep[]; modelCalls?: number; toolCalls?: number; ms: number; pre?: { intent: string; p: number }; written?: string[]; items: Item[]
+  /** A close call's runner-up, made after the reply (spec 003, US4). Resolves to a function that adds it beside the
+      slide, if the slide is still as written, and says whether it did; null when no runner-up passed its checks. */
+  runnerUp?: Promise<(() => boolean) | null> }
 
 /** The bot message's sub line while the turn runs. */
 export const WORKING = 'Working…'
@@ -77,8 +81,10 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
     const turn = r.written.length ? `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` : undefined
     setBot({ kind: 'bot', text: reply, sub: `${plural(r.modelCalls, 'model call')} · ${plural(r.toolCalls, 'tool call')} · ${secs}s`, trace, ...(turn ? { turn } : {}) })
     dispatch({ type: 'set', patch: { busy: false, history, working } })
+    const close = r.closeCall, made = close && getState().items.find((it) => it.id === close.slideId)?.slide
+    const runnerUp = close && made ? close.run().then((ways) => (ways.length ? () => addRunnerUp(close.slideId, made, ways, deps) : null), () => null) : undefined
     return { turn, request: text, reply, trace, modelCalls: r.modelCalls, toolCalls: r.toolCalls, ms: replyMs,
-      pre: { intent: r.pre.intent, p: r.pre.p }, written: r.written, items: structuredClone(getState().items) }
+      pre: { intent: r.pre.intent, p: r.pre.p }, written: r.written, items: structuredClone(getState().items), ...(runnerUp ? { runnerUp } : {}) }
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e)
     setBot({ kind: 'error', text: `Something went wrong: ${readable(msg)}`, trace })
@@ -86,6 +92,17 @@ export async function sendTurn(input: string, deps: TurnDeps, files: Attached[] 
     dispatch({ type: 'set', patch: { busy: false, history: start.history, working: start.working } })
     return { request: text, error: msg, trace, ms: Math.round(performance.now() - t0), items: structuredClone(getState().items) }
   }
+}
+
+/** Adds a close call's runner-up beside the slide it was made for, unless the slide has changed since. */
+function addRunnerUp(id: string, made: Slide, ways: Candidate[], { dispatch, getState }: Pick<TurnDeps, 'dispatch' | 'getState'>): boolean {
+  const it = getState().items.find((x) => x.id === id)
+  if (!it || it.alts || JSON.stringify(it.slide) !== JSON.stringify(made)) return false
+  const out = add(it, ways, { by: 'Occam', trigger: 'close_call', at: Date.now() })
+  if (!out.added.length || !out.holder.alts) return false
+  const alts = out.holder.alts
+  dispatch({ type: 'items', items: getState().items.map((x) => (x.id === id ? { ...x, alts } : x)) })
+  return true
 }
 
 /** Rule checks for every slide with the current code (or only the slides at `only`, the rest left as they are);

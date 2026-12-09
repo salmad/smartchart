@@ -346,10 +346,20 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const { live, busy, current, items } = s
   useEffect(() => refreshPills(app), [live, busy, current, items, app])
 
+  // A close call's runner-up that arrived while another turn ran: added once that turn ends, into its save.
+  const parked = useRef<(() => boolean) | null>(null)
   const send = useCallback(async (text: string, files: Attached[] = [], intent?: 'other_ways') => {
     const r = await sendTurn(text, { measurer: measurer(), dispatch: app.dispatch, getState: app.getState }, files, intent)
     // The save after the turn is the agent's: its version carries the turn and the request in the user's words.
-    if (r.turn) author.current = { by: 'agent', turn: r.turn, label: text.trim().slice(0, 300) || 'Files' }
+    const meta: SaveMeta | null = r.turn ? { by: 'agent', turn: r.turn, label: text.trim().slice(0, 300) || 'Files' } : null
+    if (meta) author.current = meta
+    parked.current?.(); parked.current = null
+    // The runner-up (spec 003, US4) saves under the same turn, so Undo on the turn takes it too.
+    void r.runnerUp?.then((addIt) => {
+      if (!addIt) return
+      if (app.getState().busy) { parked.current = addIt; return }
+      if (addIt() && meta) author.current = meta
+    })
     if (r.written?.length) offerTour()
     turns.current.push(r)
     return r

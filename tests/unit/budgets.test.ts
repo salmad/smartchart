@@ -18,8 +18,9 @@ describe('context budgets (tokens ≈ chars / 4)', () => {
   // read on demand, so it adds nothing to a session's starting context (FR-034).
   it('get_guide table ≤ 1100', () => expect(tokens(tableGuideText())).toBeLessThanOrEqual(1100))
   // 2000, plus about 260 for the slide steps that moved here from the instructions, plus about 45 on 2026-12-09 (spec 003,
-  // T032) for the add_alternatives line: "another version of slide X" must never become change_template.
-  it.each(['consulting', 'pitch'] as const)('get_guide %s ≤ 2305', (s) => expect(tokens(guideText(s))).toBeLessThanOrEqual(2305))
+  // T032) for the add_alternatives line: "another version of slide X" must never become change_template; plus about 12
+  // on 2026-12-09 (T061, FR-017) for adding suggest_template's close-call runner-up.
+  it.each(['consulting', 'pitch'] as const)('get_guide %s ≤ 2320', (s) => expect(tokens(guideText(s))).toBeLessThanOrEqual(2320))
   // 660 for fifteen templates (450 for ten, 400 for seven): about 44 tokens each.
   it('list_templates ≤ 660', () => expect(tokens(list)).toBeLessThanOrEqual(660))
   for (const s of ['consulting', 'pitch'] as const) for (const t of OFFERED) {
