@@ -54,6 +54,19 @@ describe('softer checks', () => {
     expect(softChecks({ ...chart('Revenue doubled'), notes: [{ title: 'Price' }, { title: 'Mix' }, { title: 'Churn' }] } as Slide)).toEqual([])
     expect(softChecks(chart('Revenue doubled', { stacking: 'stacked' }))).toEqual([])
   })
+  it('two points joined by a semicolon in a table cell suggest bullets in that cell (spec 003, S7)', () => {
+    const t = (cells: unknown[], n = 3) => ({ template: 'table', title: 'Each bank owns one angle', table: { columns: Array.from({ length: n }, (_, i) => ({ label: `C${i}` })), rows: [{ cells: ['Lloyds', ...cells] }, { cells: ['NatWest', 'Digital-first', 'Small tickets'] }] } } as Slide)
+    const hit = softChecks(t(['Branches; loans bundled with accounts', 'Current-account SMEs']))
+    expect(hit.map((x) => x.id)).toEqual(['S7'])
+    expect(hit[0].msg).toMatch(/table\.rows\[0\]\.cells\[1\]/)
+    expect(hit[0].msg).toMatch(/bullets/)
+    // Already bullets, no semicolon, the label column, or too many parts or columns for bullets: nothing to suggest.
+    expect(softChecks(t([{ value: 'Branches', bullets: ['Loans bundled with accounts'] }, 'SMEs']))).toEqual([])
+    expect(softChecks(t(['Branches and bundled loans', 'SMEs']))).toEqual([])
+    expect(softChecks({ ...t(['a', 'b']), table: { columns: [{ label: 'A' }, { label: 'B' }], rows: [{ cells: ['North; South', 'x'] }] } } as Slide)).toEqual([])
+    expect(softChecks(t(['a; b; c; d', 'SMEs']))).toEqual([])
+    expect(softChecks(t(['Branches; bundled loans', 'x', 'y', 'z'], 5))).toEqual([])
+  })
   it('the gallery mostly passes: suggestions are the exception, not the rule', () => {
     const hits = (['consulting', 'pitch'] as const).flatMap((st) => startersFor(st).map((s) => softChecks(starterSlide(s, st)).length)).filter(Boolean).length
     expect(hits).toBe(0)

@@ -354,6 +354,12 @@ the reply.
   before (a chart where a table is expected). Reviewed at full size: the eval's table slides on ink, and the 13 table
   starters on paper in both styles, 0 issues.)
 
+- [x] T066a [US6] FR-024, test first (owner, 2026-12-09: "Add suggestion S7"): S7 in src/engine/agent/soft.ts, a table
+  cell after the first that joins 2–3 points of at most 50 characters with semicolons, in a table of at most 4
+  columns with no bullets in that cell, suggests bullets in the cell and names its path. Test in
+  tests/unit/soft.test.ts; the gallery still draws no suggestion. p01 rerun (2026-12-09-p5-s7, 2 runs): run 1 got S7
+  back on its write and left "Branches; loans bundled with accounts" as it was, without telling the user; run 2 chose
+  cards with bullets per bank. Bullets in cells stays 0/2.
 ---
 
 ## Final phase: Polish
