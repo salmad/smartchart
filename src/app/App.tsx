@@ -112,6 +112,16 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   const [chatOpen, toggleChat] = usePanel(CHAT_OPEN, 'l')
   // The workspace open in the app: the most recently used, until another is picked in the sidebar.
   const ws = useWorkspace(workspaces, (w) => { onWorkspace(w?.id ?? null); app.dispatch({ type: 'set', patch: { workspaceId: w?.id ?? null, role: w?.role ?? null } }) }, account.id === DEV_ACCOUNT.id ? undefined : account.id)
+  // A link from a slide or a doc can lead to a page of another workspace: the sidebar, the role and the tables follow the page.
+  // Only a page opening moves it (never the workspace picked in the sidebar, which then opens a page of its own).
+  const wsRef = useRef(ws)
+  wsRef.current = ws
+  const followPage = useCallback((id: string | null | undefined) => {
+    const w = wsRef.current
+    if (id && w.list?.some((x) => x.id === id) && w.current?.id !== id) w.switchTo(id)
+  }, [])
+  const wsLoaded = ws.list !== null
+  useEffect(() => { if (wsLoaded && s.deckId) followPage(repo.workspaceOf?.(s.deckId)) }, [s.deckId, wsLoaded, repo, followPage])
   const { look: userLook, setLook: setUserLook } = useUserLook(account.id, !!backup)
   // A doc's linked figures read tables with your access: the workspace's tables, one table, a workspace's name.
   const wsList = useRef(ws.list)
@@ -495,13 +505,13 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
     <TooltipProvider delayDuration={400}>
      <UserLookContext.Provider value={lookControls}>
       {roadmapOnScreen
-        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><RoadmapScreen id={roadmapOnScreen} issue={route.name === 'roadmap' ? route.issue : undefined} repo={roadmaps} account={account} workspace={ws.current?.id ?? null}
+        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><RoadmapScreen id={roadmapOnScreen} onWorkspace={followPage} issue={route.name === 'roadmap' ? route.issue : undefined} repo={roadmaps} account={account} workspace={ws.current?.id ?? null}
           canEdit={s.role !== 'viewer'} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} crumbs={crumbs} onOpenPage={openPage} name={roadmapName} /></Suspense>
         : !docOnScreen && readOnly
         ? <Suspense fallback={<div className="h-full bg-app-bg" />}><ViewDeck deck={deck} name={deckName({ name: s.name, items: s.items })} ids={s.items.map((it) => it.id)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks}
           onPresent={(from) => openPresentation(liveKey, from)} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} /></Suspense>
         : docOnScreen
-        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><DocScreen id={docOnScreen} docs={docs} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
+        ? <Suspense fallback={<div className="h-full bg-app-bg" />}><DocScreen id={docOnScreen} docs={docs} onWorkspace={followPage} canEdit={s.role !== 'viewer'} tick={docTick} onSaved={() => setDocTick((t) => t + 1)} sidebar={sidebar} sidebarOpen={decksOpen} onToggleSidebar={toggleDecks} onSite={() => leaveTo('/home')} account={account} crumbs={crumbs} onOpenPage={openPage} name={docName} chatOpen={chatOpen} subpages={pages.subpages} onToggleChat={toggleChat} offline={healthKnown && !s.live} modelsLive={s.live}
           look={{ theme: userLook.theme, accent: userLook.accent }} tables={tables}
           shareId={backup ? docOnScreen : null} /></Suspense>
         : <Editor state={s} healthKnown={healthKnown} deck={deck} chips={chipsFor(s)} bar={bar} onSend={onSend} onClear={onClear} onSelect={onSelect} onMove={onMove} onTalk={onTalk} onRemove={onRemove} onRestore={onRestore} stage={stage} edit={edit} tables={deckTables} onEdit={onEdit} versions={versions && { api: versions, saves }} onUndo={undoTurn} comments={commentActions} tourShow={tourShow} onRebuild={rebuild} onAlts={onAlts} decks={sidebar} />}

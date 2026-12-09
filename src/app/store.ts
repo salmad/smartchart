@@ -57,6 +57,8 @@ export interface DeckRepo {
   known?(id: string): number
   /** The user's role on the deck as last opened (a viewer can only read it). */
   role?(id: string): Role | null
+  /** The workspace a deck was last opened from (a link can lead to a deck of another one). */
+  workspaceOf?(id: string): string | null
   /** Primes the revision, common ancestor and role of a deck opened from this browser's copy, as a `get` would, so a
       save made before the server is heard from still carries the revision the copy was read at. */
   seed?(deck: SavedDeck, rev: number, role: Role | null): void

@@ -64,6 +64,8 @@ interface Props {
   account: Account
   /** The pages above this doc, outermost first, and how to open one. */
   crumbs?: Crumb[]; onOpenPage?: (ref: PageRef) => void
+  /** The workspace the open doc belongs to, once read (a link can lead to a doc of another one). */
+  onWorkspace?: (id: string) => void
   /** The doc's name as the sidebar lists it: shown until the doc itself has been read. */
   name?: string
   chatOpen: boolean
@@ -90,13 +92,14 @@ export interface WorkspaceTables {
 // The editor (Tiptap and ProseMirror) loads once a doc is open and the browser is idle (or at the first Edit), not with the app.
 const docEditing = lazyScreen(() => import('./docs/DocEditing').then((m) => m.DocEditing))
 
-export function DocScreen({ id, docs, canEdit, tick, onSaved, sidebar, sidebarOpen, onToggleSidebar, onSite, account, crumbs, onOpenPage, name, chatOpen, subpages, onToggleChat, offline, modelsLive, look, shareId, tables }: Props) {
+export function DocScreen({ id, docs, onWorkspace, canEdit, tick, onSaved, sidebar, sidebarOpen, onToggleSidebar, onSite, account, crumbs, onOpenPage, name, chatOpen, subpages, onToggleChat, offline, modelsLive, look, shareId, tables }: Props) {
   const [messages, setMessages] = useState<Message[]>([])
   const historyRef = useRef<ChatMessage[]>([])
   const [chatBusy, setChatBusy] = useState(false)
   const page = useRef<HTMLDivElement>(null), [pageEl, setPageEl] = useState<HTMLDivElement | null>(null), [mainEl, setMainEl] = useState<HTMLElement | null>(null), [bodyEl, setBodyEl] = useState<HTMLElement | null>(null)
   const [state, setState] = useState<DocRecord | 'missing' | 'failed' | null>(() => docs.peek?.(id)?.doc ?? null), [editing, setEditing] = useState(false), [reload, setReload] = useState(0)
   const record = typeof state === 'object' ? state : null
+  useEffect(() => { if (record?.workspaceId) onWorkspace?.(record.workspaceId) }, [record?.workspaceId]) // eslint-disable-line react-hooks/exhaustive-deps
   const parsed = useMemo(() => (record ? parseDoc(record.text).doc : null), [record])
   const docKey = useMemo(() => (parsed ? JSON.stringify(parsed.blocks) : ''), [parsed])
   const [docChips, setDocChips] = useState<{ key: string; pills: Pill[] } | null>(null)

@@ -47,15 +47,19 @@ interface Props {
   crumbs?: Crumb[]
   onOpenPage?: (ref: PageRef) => void
   name?: string
+  /** The workspace the open table belongs to, once read (a link can lead to a table of another one). */
+  onWorkspace?: (id: string) => void
 }
 
 /** A roadmap in the workspace shell: the bar, the sidebar, one toolbar row, then the chosen view and the issue panel. */
-export function RoadmapScreen({ id, issue: routeIssue, repo, account, canEdit, sidebar, sidebarOpen, onToggleSidebar, onSite, crumbs, onOpenPage, name }: Props) {
+export function RoadmapScreen({ id, issue: routeIssue, repo, account, canEdit, sidebar, sidebarOpen, onToggleSidebar, onSite, crumbs, onOpenPage, name, onWorkspace }: Props) {
   const { view, act } = useRoadmap(repo, id, account.id)
   const look = useUserLookControls()
   const tableColumns = useMemo(() => view.state?.roadmap.layout.columns.map((c) => c.id) ?? null, [view.state?.roadmap.layout])
   const [savedView, setSavedView] = useViewSettings(id, tableColumns)
   const table = view.state?.roadmap
+  const home = table?.workspaceId
+  useEffect(() => { if (home) onWorkspace?.(home) }, [home]) // eslint-disable-line react-hooks/exhaustive-deps
   // The saved view as this table can draw it: what reads a built-in that is off stops applying until it is back.
   const viewSettings = useMemo(() => (table ? liveView(table, savedView) : savedView), [table, savedView])
   // Every view edit is made on what the person sees and saved without losing what was set aside.

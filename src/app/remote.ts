@@ -18,7 +18,7 @@ const SAVE_FAILED: Record<number, string> = {
 }
 
 /** A deck saved before chats were kept apart has `chat: null` and its conversation inside `data`. */
-interface Row { id: string; name: string; named?: boolean; updated: number; rev?: number; role?: Role; data: SavedDeck; chat?: Partial<SavedDeck> | null }
+interface Row { id: string; name: string; named?: boolean; updated: number; rev?: number; role?: Role; workspaceId?: string | null; data: SavedDeck; chat?: Partial<SavedDeck> | null }
 
 /** `workspace`: the workspace open in the app, where a new deck is saved (the server ignores it for a deck that exists). */
 export function remoteDeckRepo({ fetcher = (...a) => fetch(...a), onSignedOut, workspace }: { fetcher?: typeof fetch; onSignedOut?: () => void; workspace?: () => string | null } = {}): DeckRepo {
@@ -32,6 +32,7 @@ export function remoteDeckRepo({ fetcher = (...a) => fetch(...a), onSignedOut, w
   // The deck as last read or written: the common ancestor when this tab's copy is merged with the server's.
   const bases = new Map<string, SavedDeck>()
   const roles = new Map<string, Role>()
+  const homes = new Map<string, string>()
   // One request per deck at a time: autosave, leaving the page and the retry timer can overlap, and a second save
   // sent before the first one answers would carry the old revision and be refused as stale.
   const lines = new Map<string, Promise<unknown>>()
@@ -58,6 +59,7 @@ export function remoteDeckRepo({ fetcher = (...a) => fetch(...a), onSignedOut, w
       const row = (await r.json()) as Row
       revs.set(id, row.rev ?? 0)
       if (row.role) roles.set(id, row.role)
+      if (row.workspaceId) homes.set(id, row.workspaceId)
       // `chat` wins when present; an older deck has the conversation in `data`.
       // The name lives on the row: set by the maker here, or by an agent, it is `named`; otherwise it follows the cover.
       const got: SavedDeck = { ...row.data, ...(row.chat ?? {}), id: row.id, name: row.named ? row.name : null, theme: DEFAULT_USER_LOOK.theme, accent: DEFAULT_USER_LOOK.accent }
@@ -108,6 +110,7 @@ export function remoteDeckRepo({ fetcher = (...a) => fetch(...a), onSignedOut, w
     base: (id) => bases.get(id) ?? null,
     known: (id) => revs.get(id) ?? 0,
     role: (id) => roles.get(id) ?? null,
+    workspaceOf: (id) => homes.get(id) ?? null,
   }
 }
 
