@@ -1,12 +1,13 @@
 /* The doc as the editor's document (ProseMirror's JSON, written here without the library so it is tested in node):
    `doc: title subtitle block* section*`, a section being `sectionHead` and a `sectionBody` of blocks, as the read view
-   draws them. Text is marks over characters (markup.ts). A figure, code or raw block is one atom holding its Block.
+   draws them. Text is marks over characters (markup.ts). A figure, code or raw block is one atom holding its Block; a group of other ways
+   holds its shown blocks as nodes and its others in its attributes.
    fromProse is toProse's inverse; a block the editor did not change comes back as the very Block it started from, so
    opening a doc and saving it writes the same file. */
 import { parse, serialize, type Char, type Mark } from '../slides/markup.js'
 import { emphasis } from '../slides/emphasis.js'
 import { BARE_URL } from '../components/text.js'
-import type { Block, ListBlock } from './types.js'
+import type { AlternativesBlock, Block, ListBlock } from './types.js'
 
 export interface ProseMark { type: string; attrs?: { href: string } }
 export interface ProseNode { type: string; attrs?: Record<string, unknown>; content?: ProseNode[]; text?: string; marks?: ProseMark[] }
@@ -72,8 +73,9 @@ export function toNode(b: Block, key: () => string): ProseNode {
     case 'bullets': case 'numbered': return list(b)
     case 'quote': return { type: 'blockquote', content: [para(b.text)] }
     case 'divider': return { type: 'horizontalRule' }
-    // A group of other ways rides whole as one atom until the editor's own container node (spec 003, T045).
-    case 'code': case 'figure': case 'raw': case 'alternatives': return { type: 'figure', attrs: { block: b, key: key() } }
+    case 'code': case 'figure': case 'raw': return { type: 'figure', attrs: { block: b, key: key() } }
+    // A group of other ways holds the shown way's blocks; the others ride in its attributes (spec 003).
+    case 'alternatives': return { type: 'alternatives', attrs: { id: b.id, shown: b.shown, others: b.others }, content: b.blocks.map((x) => toNode(x, key)) }
   }
 }
 
@@ -108,8 +110,9 @@ function listOf(n: ProseNode): ListBlock {
 /** The node without what the editor adds (a figure's key), as a string: how an unchanged block is recognised. */
 const same = (n: ProseNode): string => JSON.stringify(n, (k, v: unknown) => (k === 'key' ? undefined : v))
 
-export function fromNode(n: ProseNode): Block {
+export function fromNode(n: ProseNode, inner: (c: ProseNode) => Block = fromNode): Block {
   switch (n.type) {
+    case 'alternatives': return { type: 'alternatives', id: String(n.attrs?.id ?? ''), shown: n.attrs?.shown as AlternativesBlock['shown'], others: n.attrs?.others as AlternativesBlock['others'], blocks: (n.content ?? []).map(inner) }
     case 'heading': return { type: 'heading', level: 3, id: String(n.attrs?.id ?? ''), text: textOf(n) }
     case 'bulletList': case 'orderedList': return listOf(n)
     case 'blockquote': return { type: 'quote', text: n.content?.[0] ? textOf(n.content[0]) : '' }
@@ -122,16 +125,18 @@ export function fromNode(n: ProseNode): Block {
 /** `originals` are the blocks the editor opened with: a node that is what one of them draws as gives that block back. */
 export function fromProse(doc: ProseNode, originals: readonly Block[] = []): Head {
   const pool = new Map<string, Block[]>(), key = (b: Block, k: () => string) => same(b.type === 'heading' && b.level === 2 ? { type: 'sectionHead', attrs: { id: b.id }, ...(b.text ? { content: inline(b.text, false) } : {}) } : toNode(b, k))
-  for (const o of originals) { const s = key(o, () => ''), q = pool.get(s) ?? []; q.push(o); pool.set(s, q) }
+  // A group's own blocks are originals too: an edit inside a group gives back the blocks it did not touch.
+  for (const o of originals.flatMap((b) => (b.type === 'alternatives' ? [b, ...b.blocks] : [b]))) { const s = key(o, () => ''), q = pool.get(s) ?? []; q.push(o); pool.set(s, q) }
   const reuse = (n: ProseNode, make: () => Block): Block => { const q = pool.get(same(n)); return q?.length ? (q.shift() as Block) : make() }
+  const build = (n: ProseNode): Block => reuse(n, () => fromNode(n, build))
   const [title, subtitle, ...rest] = doc.content ?? []
   const blocks: Block[] = []
   for (const n of rest) {
     if (n.type === 'section') {
       const [head, body] = n.content ?? []
       blocks.push(reuse(head, () => ({ type: 'heading', level: 2, id: String(head.attrs?.id ?? ''), text: textOf(head) })))
-      for (const c of body?.content ?? []) blocks.push(reuse(c, () => fromNode(c)))
-    } else blocks.push(reuse(n, () => fromNode(n)))
+      for (const c of body?.content ?? []) blocks.push(build(c))
+    } else blocks.push(build(n))
   }
   return { title: title ? textOf(title) : '', subtitle: subtitle ? textOf(subtitle) : '', blocks }
 }

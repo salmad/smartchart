@@ -38,3 +38,15 @@
 [data-figure-edit] [data-editing] { --chip: var(--surface); --chip-fg: var(--fg); --chip-fg-2: var(--fg-2); --chip-fg-3: var(--muted); --chip-line: var(--line-2); --chip-hover: color-mix(in srgb, var(--fg) 6%, transparent); }
 /* A callout has its own rule on the left: a second bar beside it would read as a double line. */
 [data-figure-open][data-kind="callout"] .fig-edit-box::before { display: none; }
+/* A group of other ways (spec 003): a hairline ring around the shown way and a grey "k/N" chip in the right margin
+   (the block handle has the left), both outside the text's box, so nothing on the page moves when a group comes, goes
+   or switches. Below 1180px the margin can be 32px, too narrow for the chip: it sits inside, at the group's top right,
+   and the first line wraps around it. A press on the chip selects the group; ↑ ↓ then switch ways. */
+.doc-editing .doc-alts { position: relative; border-radius: 4px; outline: 1px solid var(--line); outline-offset: 4px; }
+.doc-editing .doc-alts.ProseMirror-selectednode { outline: 2px solid var(--focus); outline-offset: 4px; }
+/* Selected whole, the group's words are not also highlighted as text. */
+.doc-editing .doc-alts.ProseMirror-selectednode ::selection { background: transparent; }
+.doc-editing .doc-alts-chip { float: right; margin: 0 0 4px 12px; height: 20px; padding: 0 7px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line-2); color: var(--muted); font: 500 11px/20px var(--mono); font-variant-numeric: tabular-nums; cursor: pointer; user-select: none; }
+.doc-editing .doc-alts-chip:hover { color: var(--fg-2); }
+@media (min-width: 1180px) { .doc-editing .doc-alts-chip { float: none; position: absolute; top: 0; right: -52px; margin: 0; } }
+.doc-editing .doc-alts-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

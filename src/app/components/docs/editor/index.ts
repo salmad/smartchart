@@ -1,6 +1,7 @@
 /* The doc editor's extensions: the schema, the figure atom, the keys and rules, and the smaller parts. */
 import type { AnyExtension } from '@tiptap/core'
 import { Gapcursor, Placeholder, UndoRedo } from '@tiptap/extensions'
+import { Alternatives } from './alternatives'
 import { Behaviour, type BehaviourOptions } from './behaviour'
 import { Figure, type FigureHost } from './figure'
 import { LinkTails, UniqueIds } from './extras'
@@ -11,7 +12,7 @@ const HINT: Record<string, string> = { docTitle: 'Title', docSubtitle: 'Subtitle
 
 export function docExtensions(host: FigureHost, behaviour: BehaviourOptions, proposal?: ProposalOptions): AnyExtension[] {
   return [
-    ...schemaExtensions(), Figure.configure({ host }), Behaviour.configure(behaviour),
+    ...schemaExtensions(), Alternatives, Figure.configure({ host }), Behaviour.configure(behaviour),
     ...(proposal ? [ProposalPreview.configure(proposal)] : []),
     LinkTails, UniqueIds, UndoRedo, Gapcursor,
     // An empty paragraph says so only while it has the cursor; the rest show what they are.

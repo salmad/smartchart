@@ -1,7 +1,7 @@
 /* The editor's keys and rules. Inside one block ProseMirror does the work. Where a key or a rule changes a section's
    edge it is made on the flat list of blocks (structure.ts), with the same pure ops the doc tools use. */
 import { Extension, type Editor } from '@tiptap/core'
-import { Plugin, TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 import { Fragment, Node as PMNode, Slice } from '@tiptap/pm/model'
 import { parseText } from '@/engine/docs/ops'
@@ -32,6 +32,10 @@ function syncSelection(view: EditorView) {
   // A cursor inside a figure belongs to the figure's own editor, not to this one.
   const at = s.anchorNode instanceof Element ? s.anchorNode : s.anchorNode.parentElement
   if (at?.closest('.doc-fig')) return
+  // A group of other ways the editor selected whole (for ↑ ↓) is not the DOM's to turn into a cursor: the DOM's
+  // selection then spans the group's words.
+  const sel = view.state.selection
+  if (sel instanceof NodeSelection && sel.node.type.name === 'alternatives') return
   try {
     const a = view.posAtDOM(s.anchorNode, s.anchorOffset), f = view.posAtDOM(s.focusNode, s.focusOffset), cur = view.state.selection
     if (a === cur.anchor && f === cur.head) return
@@ -97,7 +101,8 @@ export const Behaviour = Extension.create<BehaviourOptions>({
         if (type === 'docSubtitle') return focusAfter(ed(), 'docSubtitle')
         // A heading, or a quote: the part after the cursor is a new paragraph under it.
         const inQuote = type === 'paragraph' && $from.node(-1)?.type.name === 'blockquote'
-        if (type !== 'sectionHead' && !inQuote) return false
+        // Inside a group of other ways the flat list sees the group as one block: ProseMirror splits the quote there.
+        if (type !== 'sectionHead' && (!inQuote || $from.node(-2)?.type.name === 'alternatives')) return false
         // A selection is typed over: it goes first, then the split is where it started.
         if (!empty) ed().commands.deleteSelection()
         return flat((list, i, offset): Op | null => { const key = list[i].key, r = splitText(list, key, offset); return { list: r.list, focus: { key: r.key, at: 0 } } })

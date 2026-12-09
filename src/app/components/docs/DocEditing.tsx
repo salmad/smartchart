@@ -8,6 +8,8 @@ import { toProse } from '@/engine/docs/prose'
 import { DocEditor } from './DocEditor'
 import { EditBar } from './DocBar'
 import { ProposalBar } from './ProposalBar'
+import { AlternativesBar } from '../AlternativesBar'
+import { groupAt } from './editor/alternatives'
 import { proposalsForBlock, type ProposalShowing } from './proposal-preview'
 import { useDocEdit } from './useDocEdit'
 import { useLinkedFigures } from './useLinkedFigures'
@@ -136,6 +138,23 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
     onActiveProposal?.(null)
   }
 
+  // The group of other ways the cursor is in, or that is selected: its bar floats bottom centre while it is.
+  const group = edit.editor && !source ? groupAt(edit.editor) : null
+  // The bar floats at the foot of the window, centred over the page (not the window: the chat sits beside the page).
+  const pageEl = useRef<HTMLDivElement>(null), barEl = useRef<HTMLDivElement>(null), hasGroup = !!group
+  useEffect(() => {
+    const page = pageEl.current, bar = barEl.current
+    if (!hasGroup || !page || !bar) return
+    const place = () => { const r = page.getBoundingClientRect(); bar.style.setProperty('--l', `${r.left}px`); bar.style.setProperty('--w', `${r.width}px`) }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(page)
+    window.addEventListener('resize', place)
+    return () => { ro.disconnect(); window.removeEventListener('resize', place) }
+  }, [hasGroup])
+  // Focus goes back to the page at once (not a frame later), so ↑ ↓ and ⌘Z that follow reach the editor.
+  const run = (f: (e: NonNullable<typeof edit.editor>, id: string) => void) => { if (!edit.editor || !group) return; edit.editor.view.focus(); f(edit.editor, group.id) }
+
   return (
     <>
       {confirm}
@@ -149,7 +168,17 @@ export function DocEditing({ doc, docId, look, save, onDone, stale, comments, ch
             </div>
           )}
           {/* Kept while the file is open: the editor holds the draft and its undo. */}
-          <div hidden={!!source}><DocEditor edit={edit} theme={look.theme} accent={look.accent} docId={docId} linked={linked} /></div>
+          <div ref={pageEl} hidden={!!source}><DocEditor edit={edit} theme={look.theme} accent={look.accent} docId={docId} linked={linked} /></div>
+          {group && (
+            <div ref={barEl} className="pointer-events-none fixed bottom-6 left-[var(--l,0px)] z-30 flex w-[var(--w,100%)] justify-center px-4" data-print-hide>
+              <AlternativesBar className="pointer-events-auto max-w-[min(100%,640px)] shadow-[0_0_0_1px_theme(colors.line-2),0_8px_24px_-12px_rgb(0_0_0/0.25)]"
+                at={group.ways.findIndex((m) => m.id === group.shown.id) + 1} count={group.ways.length} label={group.shown.label} why={group.shown.why}
+                name="Other ways for this block" keys={group.selected ? '↑↓ ways' : undefined} disabled={edit.saving}
+                onStep={(dir) => run((e, id) => e.commands.stepAlternative(id, dir))}
+                onKeep={() => run((e, id) => e.commands.keepAlternatives(id))}
+                onDismiss={() => run((e, id) => e.commands.dismissAlternative(id, group.shown.id))} />
+            </div>
+          )}
           {active && <ProposalBar proposals={grouped.length ? grouped : [active]} active={active} index={proposalIndex} showing={showing} canEdit
             busy={proposalBusy} keepsDoc={edit.current() ?? doc} onShowing={setShowing} onIndex={setProposalIndex} onApprove={() => void approve()} onCancel={() => void cancel()} />}
         </>,

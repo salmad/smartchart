@@ -200,16 +200,16 @@ suggestions are gone, with stored proposals carried over.
 
 ### 3b. The doc editor
 
-- [ ] T044 [P] [US2] Write failing tests in tests/unit/docs-alternatives-node.test.ts: the Tiptap container node
+- [X] T044 (Also: ↑ ↓ on a selected group step and keep it selected.) [P] [US2] Write failing tests in tests/unit/docs-alternatives-node.test.ts: the Tiptap container node
   (content `block+`, attrs shown + others) round-trips through the editor schema; typing, splitting and deleting
   inside change only the shown blocks; switching is one Undo step
-- [ ] T045 [US2] Create src/app/components/docs/editor/alternatives.ts and register it in editor/index.ts and
+- [X] T045 (Registered in editor/index.ts; the node is in the `block` group, so the schema needs no edit. Its content names every block but another group, so groups cannot nest. A group whose shown words are all deleted is dismissed in the same Undo step (appendTransaction). behaviour.ts: Enter in a quote inside a group is ProseMirror's, and syncSelection leaves a selected group alone.) [US2] Create src/app/components/docs/editor/alternatives.ts and register it in editor/index.ts and
   editor/schema.ts. Make T044 pass
-- [ ] T046 [P] [US2] Write failing Playwright tests in tests/browser/doc-alternatives.spec.ts (seeded doc, stubbed
+- [X] T046 (Share link and Markdown export are covered by the unit tests of T042; "Other ways from the block handle" moves to T049, which makes doc alternatives.) [P] [US2] Write failing Playwright tests in tests/browser/doc-alternatives.spec.ts (seeded doc, stubbed
   model): grey "k/N" margin chip and hairline ring; the same `AlternativesBar` floats bottom centre; ↑ ↓ swap in place
   with the rest of the page not moving; Keep and Dismiss as on slides; Other ways from the block handle; Download →
   Markdown and share link show only the shown blocks
-- [ ] T047 [US2] Show the chip and ring, reuse `AlternativesBar` unchanged, wire ↑ ↓ for the focused block and add
+- [X] T047 (Decided: while typing, ↑ ↓ move the cursor; a press on the chip selects the group, and ↑ ↓ then switch ways, as on a slide. The bar floats at the window's foot, centred over the page. The chip is in the right margin from 1180px; below, the margin can be 32px, so it sits inside the group's top right.) [US2] Show the chip and ring, reuse `AlternativesBar` unchanged, wire ↑ ↓ for the focused block and add
   Other ways to src/app/components/docs/BlockHandle.tsx, in src/app/components/docs/DocEditing.tsx and DocScreen.tsx.
   Make T046 pass
 
@@ -219,6 +219,11 @@ suggestions are gone, with stored proposals carried over.
   spare keeps every figure, name and date and lists what it drops (FR-014); candidates validated with the doc checks
   and `keepCheck`
 - [ ] T049 [US2] Add doc mode to `otherWays()` in src/engine/agent/alternatives.ts. Make T048 pass
+- [ ] T049a [US2] Add **Other ways** to src/app/components/docs/BlockHandle.tsx (moved from T047), running doc-mode
+  `otherWays()` on the block and adding the group; a Playwright test in tests/browser/doc-alternatives.spec.ts with a
+  stubbed model
+- [ ] T049b [US2] A doc viewer reads only the shown way, as a deck viewer does: `selectShown` on the docs API's text and
+  version blobs for the viewer role in api/_lib/docs.ts, with a test in tests/unit/api-workspaces.test.ts
 - [ ] T050 [P] [US5] Extend tests/unit/tools-alternatives.test.ts for doc targets of `add_alternatives` and
   `choose_alternative` (adjacent `blockIds` only, `markdown` or `figure` items) and tests/unit/doc-tools.test.ts for
   `get_doc` showing the `<!-- 3 ways: … -->` line
