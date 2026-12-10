@@ -206,6 +206,8 @@ test('drags a bar, its end, and a click still opens', async ({ page }) => {
 })
 
 test('drops a dateless issue onto the timeline', async ({ page }) => {
+  // The Dec tick is found by its label, which today's marker hides in December: fix the day so the test holds all year.
+  await page.clock.setFixedTime(new Date('2026-11-16T12:00:00Z'))
   await openFreshRoadmap(page)
   await seedSixIssues(page, {
     i_done: { start: '2026-10-01', due: '2026-10-20', status: 'done' },
@@ -243,6 +245,8 @@ test('drops a dateless issue onto the timeline', async ({ page }) => {
 })
 
 test('clicks a dateless lane to set dates', async ({ page }) => {
+  // The Dec tick is found by its label, which today's marker hides in December: fix the day so the test holds all year.
+  await page.clock.setFixedTime(new Date('2026-11-16T12:00:00Z'))
   await openFreshRoadmap(page)
   await seedSixIssues(page, {
     i_fr_b: { start: undefined, due: undefined },
