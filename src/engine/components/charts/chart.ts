@@ -192,7 +192,8 @@ function lines(box: HTMLElement, chart: Chart, W: number, H: number, _markers: M
   const endY = Object.fromEntries(ends.map((e) => [e.i, e.y]));
   spec.series.forEach((s, si) => {
     const pts = s.values.map((v, i) => [x(i), y(v)]), d = pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(""), slot = slots[si];
-    if (s.area !== false && slot === "focus") g += `<path d="${d}L${pw},${y(0)}L0,${y(0)}Z" fill="url(#gA)"/>`;
+    // The fill is decoration: it never takes the pointer, so a click or right-click reaches the line under it.
+    if (s.area !== false && slot === "focus") g += `<path d="${d}L${pw},${y(0)}L0,${y(0)}Z" fill="url(#gA)" pointer-events="none"/>`;
     g += `<path class="ln c-${slot} ${s.dashed ? "dashed" : ""}" data-series="${si}" d="${d}"/>`;
     const [lx, ly] = pts.at(-1) ?? [0, 0];
     g += `<circle class="pt solid c-${slot}" cx="${lx}" cy="${ly}" r="10"/>`;

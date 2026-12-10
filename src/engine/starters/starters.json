@@ -3425,7 +3425,7 @@
     "{",
     "  \"caption\": \"SME card issuers · scored on published terms\",",
     "  \"table\": {",
-    "    \"columns\": [{ \"label\": \"Issuer\" }, { \"label\": \"Limit\" }, { \"label\": \"Approval\" }, { \"label\": \"Rewards\" }, { \"label\": \"No fees\" }],",
+    "    \"columns\": [{ \"label\": \"Issuer\" }, { \"label\": \"Limit\", \"icon\": \"credit-card\" }, { \"label\": \"Approval\", \"icon\": \"clock\" }, { \"label\": \"Rewards\", \"icon\": \"coins\" }, { \"label\": \"No fees\", \"icon\": \"receipt\" }],",
     "    \"rows\": [",
     "      { \"cells\": [\"Amex Business\", \"◕\", \"◑\", \"●\", \"○\"] },",
     "      { \"cells\": [\"Revolut Business\", \"◑\", \"●\", \"◔\", \"◑\"] },",
