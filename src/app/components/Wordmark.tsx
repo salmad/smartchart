@@ -18,7 +18,7 @@ export function HomeLink({ onSite }: { onSite: () => void }) {
   return (
     <a href="/home" onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onSite() }}
       className="flex flex-none items-center gap-2 whitespace-nowrap rounded-md font-display text-[17px] font-extrabold leading-none tracking-[-.01em] text-ink outline-none transition-colors [font-stretch:78%] hover:text-ink-2 focus-visible:ring-1 focus-visible:ring-ring">
-      <Mark className="size-5" rule="stroke-line-2" />Occam
+      <Mark className="size-5" rule="stroke-line-2" /><span className="max-[900px]:sr-only">Occam</span>
     </a>
   )
 }

@@ -31,7 +31,7 @@ test('a PDF, a Word doc, a spreadsheet and a CSV are read in the browser and go 
   await expect(chips).toContainText('segments.csv3 rows')
 
   await page.getByRole('textbox').fill('Make the Q3 case')
-  await page.getByRole('button', { name: /Make slides/ }).click()
+  await page.getByRole('button', { name: /Make a deck/ }).click()
   await expect(chips).toHaveCount(0)
   await expect.poll(() => sent.length).toBeGreaterThan(0)
   const body = sent.join('\n')

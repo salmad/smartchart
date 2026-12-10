@@ -87,9 +87,9 @@ export function Bar(p: BarProps) {
       </Toggle>}
       {p.comments && <CommentsToggle tour="comments" keys="C" open={p.comments.open} count={p.comments.count} onClick={p.comments.onToggle} />}
       <BarDivider />
-      {p.onEdit && <Button variant="outline" onClick={p.onEdit} disabled={p.busy} title="Edit this slide (E)"><Pencil aria-hidden className="!size-3.5" strokeWidth={1.75} />Edit</Button>}
+      {p.onEdit && <Button variant="outline" onClick={p.onEdit} disabled={p.busy} title="Edit this slide (E)" className="max-[900px]:px-2.5"><Pencil aria-hidden className="!size-3.5" strokeWidth={1.75} /><span className="max-[900px]:sr-only">Edit</span></Button>}
       {p.hasSlides && p.shareId && <div data-tour="share" className="max-[900px]:hidden"><ShareMenu key={p.shareId ?? 'here'} target={p.shareTarget ?? 'deck'} id={p.shareId} downloads={deckDownloads(p.onPdf)} /></div>}
-      {p.hasSlides && <Button onClick={p.onPresent} title="Present in its own tab, so you can keep editing here. In it, P opens the presenter view: the next slide, your speaker notes and a timer."><Play aria-hidden className="!size-3.5" strokeWidth={2} />Present <kbd className="max-[900px]:hidden">F</kbd></Button>}
+      {p.hasSlides && <Button onClick={p.onPresent} className="max-[900px]:px-2.5" title="Present in its own tab, so you can keep editing here. In it, P opens the presenter view: the next slide, your speaker notes and a timer."><Play aria-hidden className="!size-3.5" strokeWidth={2} /><span className="max-[900px]:sr-only">Present</span> <kbd className="max-[900px]:hidden">F</kbd></Button>}
       <AccountMenu account={p.account} onTour={p.onTour} onReview={p.onReview} />
     </AppBar>
   )

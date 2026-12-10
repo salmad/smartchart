@@ -31,6 +31,11 @@ const STYLES: [Style, string, string][] = [
   ['pitch', 'Pitch', 'One bold claim, big numbers, little text.'],
 ]
 
+/** Past this many characters a message is material to turn into a deck, not one slide's content (spec 004). */
+const LONG = 600
+/** The empty deck's button: a file or long material makes the few slides that carry the argument. */
+export const startWord = (text: string, files: number) => (files > 0 || text.trim().length > LONG ? 'Make a deck' : 'Make a slide')
+
 /** A file on its way in: read to text in the browser, or why it couldn't be. */
 type Pending = { id: number; name: string } & ({ state: 'reading' } | { state: 'ready'; file: Attached } | { state: 'failed'; why: string })
 
@@ -134,7 +139,7 @@ export function Composer({ chips, canSend, busy, onSend, onClear, canClear, hint
           </TooltipTrigger>
           <TooltipContent>Attach a PDF, Word, Excel, CSV or text file</TooltipContent>
         </Tooltip>
-        <Button type="submit" disabled={!canSubmit}>{start ? (ready.length > 1 ? 'Make slides' : 'Make a slide') : action ?? 'Send'}</Button>
+        <Button type="submit" disabled={!canSubmit}>{start ? startWord(text, ready.length) : action ?? 'Send'}</Button>
       </div>
     </form>
   )

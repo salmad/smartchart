@@ -74,3 +74,25 @@ test('on a phone, the sidebar and agent toggles open the workspace and chat', as
   await page.getByRole('button', { name: 'Show the agent' }).click()
   await expect(page.getByRole('complementary', { name: 'Chat' })).toBeVisible()
 })
+
+// Spec 004: a sidebar left open on a laptop does not trap a phone, and the bar's controls never overlap.
+test('on a phone, a sidebar saved open starts closed, closes on a tap over the agent, and keeps the laptop choice', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('smartchart.decksOpen', '1'); localStorage.setItem('smartchart.chatOpen', '1'); sessionStorage.setItem('seeded', '1') } })
+  await open(page, 375, 812)
+  await expect(decks(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Show the sidebar' }).click()
+  await expect(decks(page)).toBeVisible()
+  // Where the agent's sheet is: the backdrop is on top, so the tap closes the sidebar.
+  await page.mouse.click(360, 700)
+  await expect(decks(page)).toHaveCount(0)
+  expect(await page.evaluate(() => localStorage.getItem('smartchart.decksOpen'))).toBe('1')
+})
+
+test('on a phone, no two controls in the bar overlap', async ({ page }) => {
+  await open(page, 375, 812)
+  const boxes = await page.locator('header').first().evaluate((h) => [...h.querySelectorAll('button, a')]
+    .map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => [r.left, r.right]))
+  boxes.sort((a, b) => a[0] - b[0])
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i][0]).toBeGreaterThanOrEqual(boxes[i - 1][1] - 0.5)
+  expect(boxes.at(-1)?.[1] ?? 0).toBeLessThanOrEqual(375)
+})

@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import assert from "node:assert/strict";
 import { TOOLS, agentSystem, stateBlock, workingBlock } from "../../src/engine/agent/agent-prompt";
 
-test("four tools; patch_slide takes a set and an optional reply", () => {
-  assert.deepEqual(TOOLS.map((t) => t.function.name), ["create_slide", "edit_slide", "patch_slide", "read_slide"]);
+test("the agent's tools; patch_slide takes a set and an optional reply", () => {
+  assert.deepEqual(TOOLS.map((t) => t.function.name), ["create_slide", "edit_slide", "patch_slide", "name_deck", "read_slide"]);
   const p = TOOLS[2].function.parameters;
   assert.deepEqual(p.required, ["slideId", "set"]);
   assert.ok(p.properties.reply);

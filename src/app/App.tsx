@@ -59,7 +59,7 @@ import type { UserLook } from '@/engine/look'
 import { useUserLook } from './useUserLook'
 import { useAppChrome } from './useAppChrome'
 import { UserLookContext, type UserLookControls } from './user-look-context'
-import { ROOMY, usePanel } from './panel'
+import { NARROW, ROOMY, usePanel } from './panel'
 import { lazyScreen, whenIdle } from './lazy-screen'
 
 // Screens not needed for the first paint load when they are first shown, and once the browser is idle after boot, so the
@@ -111,7 +111,7 @@ export function App({ route, account, repo, backup, workspaces, docs, roadmaps, 
   }, [booted])
   // Your decks (⌘\) and the chat (⌘L) down the left. The chat is open unless hidden; the decks start hidden on a
   // laptop-width window, where the slide needs the room, until the maker opens them.
-  const [decksOpen, toggleDecks] = usePanel(DECKS_OPEN, '\\', () => matchMedia(ROOMY).matches)
+  const [decksOpen, toggleDecks] = usePanel(DECKS_OPEN, '\\', () => matchMedia(ROOMY).matches, NARROW)
   const [chatOpen, toggleChat] = usePanel(CHAT_OPEN, 'l')
   // The workspace open in the app: the most recently used, until another is picked in the sidebar.
   const ws = useWorkspace(workspaces, (w) => { onWorkspace(w?.id ?? null); app.dispatch({ type: 'set', patch: { workspaceId: w?.id ?? null, role: w?.role ?? null } }) }, account.id === DEV_ACCOUNT.id ? undefined : account.id)
