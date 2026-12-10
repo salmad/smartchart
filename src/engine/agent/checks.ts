@@ -64,7 +64,7 @@ function sourceCheck(s: Slide): Check | null {
   if (s.template === "table" && !tableHasNumericData(s)) return null;
   if (!hasFigures(s) && !numbersIn(claimText(s)).length) return null;
   const ok = !!(s.source || s.footnote);
-  return { id: "R8", ok, msg: ok ? "Figures say where they come from" : "Figures with no source or footnote: add the source the user gave, or ask them for one; never invent one" };
+  return { id: "R8", ok, msg: ok ? "Figures say where they come from" : "Figures with no source or footnote: add where they come from" };
 }
 
 // "2019–20" and "2019–2020" name a period: only the year counts, not the shorthand end.
@@ -124,7 +124,7 @@ export function ruleChecks(s: Slide, style: Style, lines: number): Check[] {
     const head = style === "pitch" ? `${s.title} ${s.subtitle || ""}` : s.title;
     // A framed contrast can carry its point in the negative or positive colour instead.
     const titled = hasFocusSpan(head) || (!!s.framed && /\[-.+?-\]|\[\+.+?\+\]/.test(head));
-    add("R4", fc === 1 && titled, fc !== 1 ? `${fc} focus elements; exactly one should stand out` : titled ? "One focus element, highlighted in the title" :  style === "pitch" ? "Focus element is not highlighted with [[…]] in the title or subtitle" : "Focus element is not highlighted in the title with [[…]]");
+    add("R4", fc === 1 && titled, fc !== 1 ? `${fc} focus elements; exactly one should stand out` : titled ? "One focus element, highlighted in the title" :  style === "pitch" ? "The point isn't highlighted in the title or subtitle" : "The point isn't highlighted in the title");
   }
   if (s.template === "chart" && !isTimeline(s)) add("R5", UNIT.test(s.chart?.format || "") || (s.chart?.series || []).some((x) => UNIT.test(x.format || "")), "Chart values carry a unit");
   if (s.template === "number") add("R5", UNIT.test(s.number?.value || "") || /\d/.test(s.number?.value || "") === false, UNIT.test(s.number?.value || "") ? "The big number carries a unit" : "The big number has no unit");
