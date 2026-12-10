@@ -41,8 +41,8 @@ export function AlternativesBar({ at, count, label, why, name, keys, finding = f
       <span className="flex-none font-mono text-[11px] tabular-nums text-ink-2" aria-live="polite">{at} of {count}</span>
       <i aria-hidden className="mx-1 h-3.5 w-px flex-none bg-line-2" />
       <span className="flex min-w-0 items-baseline gap-2">
-        <b className="flex-none font-medium text-ink">{finding ? 'Finding alternatives…' : label}</b>
-        {!finding && why && <span className="truncate text-ink-2" title={why}>{why}</span>}
+        <b className="min-w-0 truncate font-medium text-ink">{finding ? 'Finding alternatives…' : label}</b>
+        {!finding && why && <span className="truncate text-ink-2 max-[900px]:hidden" title={why}>{why}</span>}
       </span>
       {keys && <kbd className="ml-2 flex-none font-sans text-[11px] text-ink-3 max-[1300px]:hidden">{keys}</kbd>}
       <span className="ml-auto flex flex-none items-center gap-0.5 pl-2">

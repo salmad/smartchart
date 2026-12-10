@@ -21,7 +21,9 @@ import { makeAlternatives } from "./alternatives.js";
 /** `alts`: the slide's other alternatives (src/engine/alternatives.ts); a write changes the shown one only. */
 export interface AgentSlide { id: string; slide: Slide | null; pending?: boolean; issues: string[]; warnings: string[]; checks?: Check[]; alts?: Alts }
 /** `comments`: notes people left on slides; the agent can resolve them (resolve_comment), and the caller takes them back. */
-export interface AgentDeck { style: Style; theme: Theme; slides: AgentSlide[]; comments?: DeckComment[] }
+export interface AgentDeck { style: Style; theme: Theme; slides: AgentSlide[]; comments?: DeckComment[]
+  /** The deck's own name; null until the maker or the agent names it (spec 004). */
+  name?: string | null }
 /** Renders and measures a slide: layout issues, with the title's line count and the L5 warnings set on it. */
 export type MeasureFn = ((slide: Slide, index: number) => string[]) & { lines: number; warnings?: string[] };
 export interface TraceStep { step: string; detail: string; model: string; ms?: number; tokensIn?: number; tokensOut?: number }
@@ -47,7 +49,7 @@ export interface TurnArgs {
 }
 
 /* Tool arguments come from the model's JSON; each tool reads the fields it needs. */
-interface ToolArgs { about?: string; after?: string; template?: string; replace?: string; slideId?: string; slide?: unknown; set?: unknown; reply?: unknown; commentId?: string }
+interface ToolArgs { name?: string; about?: string; after?: string; template?: string; replace?: string; slideId?: string; slide?: unknown; set?: unknown; reply?: unknown; commentId?: string }
 /** Every tool result shape in one: an error, a write result, or a create/read result. */
 interface ToolOut {
   error?: string; applied?: boolean; issues?: string[]; warnings?: string[]; elsewhere?: string[]; changed?: string[]
@@ -59,6 +61,10 @@ interface ToolOut {
   /** Reserved slides still to write this turn. */
   todo?: string
   resolved_comment?: string
+  /** The deck's name after name_deck. */
+  named?: string
+  /** On create_slide while the deck has no name: name it in the same step. */
+  unnamed?: string
   /** Up to two softer ideas (e.g. chart annotations); offer them, do not add without the user. */
   suggestions?: string[]
 }
@@ -67,6 +73,9 @@ interface CallResult { clean: boolean; name: string; out: ToolOut; args: ToolArg
 type Draft = Slide & Record<string, unknown>;
 
 const MAX_TOOL_CALLS = 10, SHORTEN_ROUNDS = 2;
+/** A deck name longer than this is cut (spec 004). */
+export const NAME_MAX = 60;
+const UNNAMED = "The deck has no name yet: in the same step as edit_slide, call name_deck with 2 to 5 plain words naming what the deck is about (the company, project or topic), not the slide's point.";
 export const NAMED_MARK = /\b(bars?|columns?|lines?|line chart|area|histogram)\b/i;
 // Intents where a clean write finishes the request, so code ends the turn without a reply call.
 const DONE_BY: Record<string, boolean> = { new_slide: true, change_template: true, edit_selected: true };
@@ -180,7 +189,9 @@ export async function runTurn({ text, deck, history, working, selection, edited 
       [...working].forEach((id) => { if (!read.has(id) && !written.has(id)) working.delete(id); });
       const decided: Record<string, string> = template === "cards" && lead ? { "cards.lead": lead } : {};
       const example = exampleFor(template, style, lead);
-      return { slideId, template, probabilities, decided, card: describe(template, style), example: example === "(none)" ? null : JSON.parse(example) };
+      // An unnamed deck: the reminder sits where the model looks when it writes (spec 004).
+      const naming = deck.name?.trim() ? {} : { unnamed: UNNAMED };
+      return { slideId, template, probabilities, decided, card: describe(template, style), example: example === "(none)" ? null : JSON.parse(example), ...naming };
     },
 
     async edit_slide({ slideId, slide }) {
@@ -230,6 +241,14 @@ export async function runTurn({ text, deck, history, working, selection, edited 
       return { resolved_comment: commentId };
     },
 
+    async name_deck({ name }) {
+      const n = typeof name === "string" ? name.replace(/\s+/g, " ").trim().slice(0, NAME_MAX) : "";
+      if (!n) return { error: "name: give the deck a name of 2 to 5 words." };
+      deck.name = n;
+      onChange?.(deck);
+      return { named: n };
+    },
+
     async read_slide({ slideId }) {
       const item = find(slideId);
       if (!item || item.pending || !item.slide) return unknown(slideId);
@@ -259,7 +278,7 @@ export async function runTurn({ text, deck, history, working, selection, edited 
   // The working set starts with the selected slide only; the agent reads others when it needs them.
   working.clear();
   if (selection?.slideId && find(selection.slideId)?.slide) working.add(selection.slideId);
-  history.push({ role: "user", content: `${stateBlock({ style, theme: deck.theme, slides: visible(), selection, edited, comments: deck.comments })}\n\n${text}` });
+  history.push({ role: "user", content: `${stateBlock({ style, theme: deck.theme, name: deck.name ?? null, slides: visible(), selection, edited, comments: deck.comments })}\n\n${text}` });
   const routed = await preStep({ text: brief, deck, selection, jev });
   const pre: Pre = intent ? { ...routed, intent, p: 1 } : routed;
   turnPre = pre;
@@ -297,8 +316,10 @@ export async function runTurn({ text, deck, history, working, selection, edited 
     // A sure single-slide request that ends on a clean write needs no reply call: code writes the reply.
     // Not while a slide written this turn has open comments: the agent may still resolve the ones it just addressed.
     const noted = [...written].some((id) => openComments(deck.comments ?? [], id).length);
-    const finishing = sure && DONE_BY[pre.intent] && !noted && done.every((r) => r.name === "edit_slide" || r.name === "patch_slide");
-    const last = done[done.length - 1];
+    // Naming the deck alongside the write (spec 004) does not keep the turn going.
+    const writes = done.filter((r) => r.name === "edit_slide" || r.name === "patch_slide");
+    const finishing = sure && DONE_BY[pre.intent] && !noted && writes.length > 0 && done.every((r) => writes.includes(r) || r.name === "name_deck");
+    const last = writes[writes.length - 1] ?? done[done.length - 1];
     if (clean && !carried && finishing) carried = message.content?.trim() || codeReply(pre.intent, last, find(last.args?.slideId)?.slide || deck.slides.find((x) => written.has(x.id))?.slide);
     // Reserved slides still unwritten keep the turn going (the tool result lists them).
     if (clean && carried && !unwritten().length && !noted) { reply = carried; history.push({ role: "assistant", content: reply }); }
@@ -393,6 +414,7 @@ function summary(name: string, out: ToolOut): string {
   if (name === "create_slide") return `${out.slideId} · ${out.template}`;
   if (name === "read_slide") return `${out.slideId} · ${out.template}`;
   if (name === "resolve_comment") return `resolved ${out.resolved_comment}`;
+  if (name === "name_deck") return out.named ?? out.error ?? "";
   // A write without an error always carries its issues list.
   const issues = out.issues ?? [];
   if (!out.applied) return `not applied · ${issues.length} shape error${issues.length === 1 ? "" : "s"}: ${issues.join(" | ")}`;

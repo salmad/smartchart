@@ -30,16 +30,16 @@ interface Props {
     the middle, the agent's toggle and the page's controls on the right (the side its panel opens on). One height (h-bar, the `bar` spacing token); ScreenBody is what goes under it. */
 export function AppBar({ sidebarOpen, onToggleSidebar, chat, onSite, crumbs, onOpenPage, title, badge, center, children }: Props) {
   return (
-    <header className={cn('h-bar flex-none items-center border-b border-line pl-3 pr-4 max-[900px]:flex max-[900px]:gap-3 max-[900px]:px-4',
+    <header className={cn('h-bar flex-none items-center border-b border-line pl-3 pr-4 max-[900px]:flex max-[900px]:gap-2 max-[900px]:px-3',
       center !== undefined ? 'grid grid-cols-[1fr_auto_1fr] gap-6' : 'flex gap-3')}>
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3 max-[900px]:gap-2">
         {/* Each panel's toggle sits on its side: the sidebar's here, the agent's at the right. */}
         <Toggle open={sidebarOpen} onClick={onToggleSidebar} label={`${sidebarOpen ? 'Hide' : 'Show'} the sidebar`} keys="⌘\\"><PanelLeft className="size-[18px]" strokeWidth={1.75} /></Toggle>
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-[13px]">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1 items-center gap-2 text-[13px] max-[900px]:overflow-hidden">
           <HomeLink onSite={onSite} />
           {title !== undefined && (
             <>
-              <span aria-hidden className="text-ink-3">/</span>
+              <span aria-hidden className="text-ink-3 max-[900px]:hidden">/</span>
               <Crumbs crumbs={crumbs} onOpen={(r) => onOpenPage?.(r)} />
               {title}
             </>
@@ -48,7 +48,8 @@ export function AppBar({ sidebarOpen, onToggleSidebar, chat, onSite, crumbs, onO
         </nav>
       </div>
       {center}
-      <div className="flex min-w-0 items-center justify-end gap-2.5 max-[900px]:gap-2">
+      {/* On a phone the page's controls keep their size and the breadcrumb gives way (spec 004). */}
+      <div className="flex min-w-0 items-center justify-end gap-2.5 max-[900px]:flex-none max-[900px]:gap-1">
         {chat && <Toggle open={chat.open} onClick={chat.onToggle} label={`${chat.open ? 'Hide' : 'Show'} the agent`} keys="⌘L"><Sparkles className="size-[17px]" strokeWidth={1.75} /></Toggle>}
         {children}
       </div>

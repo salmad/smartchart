@@ -167,10 +167,10 @@ export function Editor({ state: s, healthKnown, deck, chips, bar, onSend, onClea
                 alts={cur?.alts ? { at: positionOf(cur), count: countOf(cur) } : null} />
               {/* Under the slide and as wide as it: how its checks stand, then the deck as a filmstrip. */}
               <section className={`mx-auto flex min-w-0 max-w-[calc(100%-4rem)] flex-col gap-2 pb-5 max-[900px]:contents ${SLIDE_W} ${UNDER_SLIDE}`}>
-                <div className="flex h-7 items-center justify-between gap-4 max-[900px]:order-1 max-[900px]:px-4">
+                <div className="flex h-7 items-center justify-between gap-4 max-[900px]:order-1 max-[900px]:h-auto max-[900px]:flex-wrap max-[900px]:gap-y-2 max-[900px]:px-4">
                   <div data-tour="checks" className="min-w-0 flex-none"><Checks item={items[current]} /></div>
                   {cur?.alts && shownAlt && (
-                    <AlternativesBar className="max-w-[min(100%,640px)]" at={positionOf(cur)} count={countOf(cur)} label={shownAlt.label} why={shownAlt.why}
+                    <AlternativesBar className="max-w-[min(100%,640px)] max-[900px]:w-full max-[900px]:max-w-full" at={positionOf(cur)} count={countOf(cur)} label={shownAlt.label} why={shownAlt.why}
                       name={`Alternatives to slide ${current + 1}`} keys="↑↓ alternatives · ←→ slides" disabled={lock}
                       onStep={(dir) => onAlts(cur.id, { kind: 'step', dir })} onKeep={() => onAlts(cur.id, { kind: 'keep' })}
                       onDismiss={() => onAlts(cur.id, { kind: 'dismiss', altId: cur.alts?.shown.id ?? '' })} />
