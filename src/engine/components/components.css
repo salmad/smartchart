@@ -358,7 +358,7 @@
 .c-pos { --c: var(--pos); --t: var(--pos-text, var(--pos)); } .c-total { --t: var(--fg); } .c-neg { --c: var(--neg); --t: var(--neg-text, var(--neg)); }
 .lbl { position: absolute; white-space: nowrap; line-height: 1; }
 .a-bc { transform: translate(-50%, -100%); } .a-tc { transform: translate(-50%, 0); } .a-mc { transform: translate(-50%, -50%); }
-.a-tl { transform: translate(0, -100%); } .a-tc0 { transform: none; } .a-br { transform: translate(-100%, -100%); } .a-tr { transform: translate(-100%, 0); }
+.a-tl { transform: translate(0, -100%); } .a-mr { transform: translate(-100%, -50%); } .a-tc0 { transform: none; } .a-br { transform: translate(-100%, -100%); } .a-tr { transform: translate(-100%, 0); }
 /* Value labels carry a halo in the background colour: a target line behind one is cut, never crossed. */
 .v-lbl { font: 500 var(--lbl)/1 var(--mono); color: var(--muted); background: var(--bg); padding: 3px 5px; border-radius: 4px; }
 .v-lbl[class*=" c-"] { color: var(--t); }
