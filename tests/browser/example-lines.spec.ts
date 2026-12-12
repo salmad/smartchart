@@ -22,7 +22,11 @@ test('example line counts are locked', async ({ page }) => {
         const k = slide.getBoundingClientRect().width / 1920
         return [...slide.querySelectorAll('*')]
           .filter((el) => !el.children.length && el.textContent?.trim())
-          .map((el) => Math.round(el.getBoundingClientRect().height / k / parseFloat(getComputedStyle(el).lineHeight)))
+          // An inline run (a highlight inside a title) counts its line boxes: its height is the face's ascent plus
+          // descent per line, taller than the line height in faces with tall metrics (Mona Sans).
+          .map((el) => getComputedStyle(el).display === 'inline'
+            ? new Set([...el.getClientRects()].map((r) => Math.round(r.top))).size
+            : Math.round(el.getBoundingClientRect().height / k / parseFloat(getComputedStyle(el).lineHeight)))
       })
     }
   }

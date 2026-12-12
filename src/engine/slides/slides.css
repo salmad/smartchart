@@ -36,11 +36,12 @@
   font-family: var(--display); font-weight: 800; font-stretch: 78%; line-height: 1.02; letter-spacing: -.012em;
   max-width: 1620px; text-wrap: balance;
 }
-/* Pitch: the topic on one line, the claim in the subtitle below it. */
+/* Pitch: the topic on one line, the claim in the subtitle below it. Sentence case; caps only on cover and section. */
 .style-pitch .title {
-  font-family: var(--display); font-weight: 900; font-stretch: 62%; text-transform: uppercase;
-  line-height: .86; letter-spacing: -.005em; word-spacing: .05em;
+  font-family: var(--display); font-weight: 800; font-stretch: 75%;
+  line-height: .86; letter-spacing: -.022em;
 }
+.style-pitch:is(.t-cover, .t-section) .title { text-transform: uppercase; letter-spacing: -.01em; text-wrap: balance; }
 .style-pitch:not(.t-cover, .t-section) .title { white-space: nowrap; }
 .subtitle { margin-top: 30px; max-width: 1480px; font-size: 48px; line-height: 1.2; font-weight: 500; letter-spacing: -.012em; color: var(--fg); text-wrap: balance; }
 .spacer { flex: 1 0 40px; }
@@ -69,7 +70,7 @@
 .big-c { margin-top: 56px; max-width: 1300px; font-size: 52px; line-height: 1.2; font-weight: 500; letter-spacing: -.012em; text-wrap: balance; }
 .q-mark { font-family: var(--display); font-weight: 900; font-size: 220px; line-height: .6; height: 96px; color: var(--focus); }
 .q-text { max-width: 1500px; font-family: var(--display); font-weight: 800; font-stretch: 78%; font-size: 84px; line-height: 1.04; letter-spacing: -.01em; text-wrap: balance; }
-.style-pitch .q-text { font-weight: 900; font-stretch: 62%; text-transform: uppercase; font-size: 104px; line-height: .9; }
+.style-pitch .q-text { font-weight: 800; font-stretch: 75%; font-size: 104px; line-height: .98; letter-spacing: -.018em; }
 .q-who { margin-top: 56px; display: flex; align-items: center; gap: 24px; font-size: 34px; color: var(--fg-2); }
 .q-who::before { content: ""; flex: none; width: 64px; height: 4px; background: var(--focus); }
 
@@ -91,7 +92,7 @@
 .agenda.many .t { font-size: 44px; }
 .agenda.many .s { font-size: 24px; }
 .style-pitch .agenda li { grid-template-columns: 120px minmax(0, 860px) 1fr; }
-.style-pitch .agenda .t { font-weight: 900; font-stretch: 62%; text-transform: uppercase; font-size: 64px; line-height: .9; }
+.style-pitch .agenda .t { font-weight: 800; font-stretch: 75%; font-size: 64px; line-height: .98; letter-spacing: -.018em; }
 .style-pitch .agenda.many .t { font-size: 50px; }
 .agenda-empty { margin-top: 64px; max-width: 900px; font-size: 34px; line-height: 1.35; color: var(--muted); padding-top: 28px; border-top: 1px solid var(--line); }
 /* Pitch with a takeaway: the halves give up a little size for the line under them. */

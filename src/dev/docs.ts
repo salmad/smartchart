@@ -4,7 +4,7 @@ import '@/fonts.css'
 import '@/engine/components/components.css'
 import '@/engine/docs/doc.css'
 import { BLOCK_STARTERS, DOC_STARTERS, starterDoc } from '@/engine/starters'
-import { mountDoc } from '@/engine/docs/mount'
+import { loadFaces, mountDoc } from '@/engine/docs/mount'
 import { parseDoc } from '@/engine/docs/parse'
 import { chartLabelLints, colourLints, diagramIssuesAt } from '@/engine/slides/lints'
 import { esc } from '@/engine/components/text'
@@ -36,8 +36,7 @@ const link = (params: Record<string, string>, label: string, current: boolean) =
 bar.innerHTML = [link({ blocks: '1' }, 'Figure starters', blocks), ...DOC_STARTERS.map((s) => link({ doc: s.id, blocks: '' }, s.label, !blocks && s === starter)),
   link({ theme: 'paper' }, 'Paper', (doc.theme ?? 'paper') === 'paper'), link({ theme: 'ink' }, 'Ink', doc.theme === 'ink')].join('')
 
-void Promise.all(['800 100px Archivo', '900 100px Archivo', '400 30px Geist', '600 30px Geist', 'italic 400 30px Geist', 'italic 600 30px Geist', 'italic 800 100px Archivo', "500 20px 'Geist Mono'"].map((f) => document.fonts.load(f)))
-  .then(() => document.fonts.ready).then(() => {
+void loadFaces().then(() => {
     mountDoc(root, doc, blocks ? 'dev-blocks' : `dev-${starter.id}`)
     const figs = [...root.querySelectorAll<HTMLElement>('.doc-fig .fig')]
     const issues = figs.flatMap((fig) => [...chartLabelLints(fig, fig.offsetWidth), ...colourLints(fig), ...diagramIssuesAt(fig).map((x) => x.msg)].map((m) => `#${fig.closest<HTMLElement>('.doc-fig')?.id ?? 'code'}: ${m}`))
