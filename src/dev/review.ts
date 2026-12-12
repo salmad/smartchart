@@ -5,6 +5,7 @@ import '@/fonts.css'
 import '@/engine/slides/slides.css'
 import { MENU, catalogue, describe, validateDeck } from '@/engine/slides/schema'
 import { contexts, mountSlide } from '@/engine/slides/render'
+import { loadFaces } from '@/engine/docs/mount'
 import { esc } from '@/engine/components/text'
 import { fitIssues, layoutLints } from '@/engine/slides/lints'
 import { FOOTER, STARTERS } from '@/engine/starters'
@@ -126,5 +127,4 @@ document.querySelectorAll<HTMLElement>('.seg').forEach((seg) => seg.querySelecto
   render()
 })))
 // Load every face before measuring; otherwise charts and headlines lay out in the fallback font.
-void Promise.all(['800 100px Archivo', '900 100px Archivo', '400 30px Geist', '600 30px Geist', 'italic 400 30px Geist', 'italic 600 30px Geist', 'italic 800 100px Archivo', "500 20px 'Geist Mono'"].map((f) => document.fonts.load(f)))
-  .then(() => document.fonts.ready).then(render)
+void loadFaces().then(render)

@@ -3,13 +3,14 @@
 import '@/fonts.css'
 import '@/engine/slides/slides.css'
 import { mountSlide } from '@/engine/slides/render'
+import { loadFaces } from '@/engine/docs/mount'
 import { fitIssues, layoutLints, type LayoutLints } from '@/engine/slides/lints'
 import type { Slide, Style, Theme } from '@/engine/types'
 
 export type LintResult = { fit: string[]; bodyTop: number | null } & LayoutLints
 declare global { interface Window { lint?: (slide: Slide, style: Style, theme?: Theme) => Promise<LintResult>; cols?: (slide: Slide, style: Style, width: number) => Promise<string[]>; ready?: boolean } }
 
-const fonts = Promise.all(['800 100px Archivo', '900 100px Archivo', '400 30px Geist', '600 30px Geist', 'italic 400 30px Geist', 'italic 600 30px Geist', 'italic 800 100px Archivo', "500 20px 'Geist Mono'"].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)
+const fonts = loadFaces()
 window.lint = async (slide, style, theme = 'ink') => {
   await fonts
   const deck = { style, theme, accent: null, footer: 'Fixture', slides: [slide] }
