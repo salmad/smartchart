@@ -35,7 +35,7 @@
 .nw { white-space: nowrap; }
 .hl-focus { color: var(--focus); } .hl-neg { color: var(--neg); } .hl-pos { color: var(--pos); }
 .slide strong, .fig strong { font-weight: 700; }
-:where(.slide, .fig) :is(p, h4, li) { text-wrap: pretty; } /* no specificity: a block's own text-wrap (the subtitle's balance) wins */
+:where(.slide, .fig) :is(p, .note h3, li) { text-wrap: pretty; } /* no specificity: a block's own text-wrap (the subtitle's balance) wins */
 .bullets { list-style: none; display: grid; gap: 14px; }
 .bullets li { padding-left: 40px; position: relative; }
 .bullets li::before { content: "—"; position: absolute; left: 0; color: var(--muted); }
@@ -48,11 +48,11 @@
 .note { display: grid; grid-template-columns: 60px 1fr; align-content: start; padding-bottom: 30px; }
 .note:last-child { padding-bottom: 0; }
 .note .n { font: 600 25px/1.4 var(--mono); color: var(--focus); }
-.note h4 { font-size: 25px; font-weight: 700; line-height: 1.4; }
+.note h3 { font-size: 25px; font-weight: 700; line-height: 1.4; }
 .note p { margin-top: 2px; font-size: 25px; line-height: 1.4; color: var(--fg-2); }
 .style-pitch .note { grid-template-columns: 76px 1fr; }
 .style-pitch .note .n { font-size: 30px; line-height: 1.2; }
-.style-pitch .note h4 { font-size: 40px; font-weight: 600; line-height: 1.2; }
+.style-pitch .note h3 { font-size: 40px; font-weight: 600; line-height: 1.2; }
 .style-pitch .note p { margin-top: 8px; }
 /* Beside notes, a short table shares their height: rows grow evenly instead of leaving a hole below. */
 .split.with-table > .main .tbl { height: 100%; }
@@ -632,7 +632,7 @@
 .fig .shout { text-transform: none; }
 .fig.style-consulting .big-v { font-size: 112px; }
 .fig .cards.value .v { font-size: 72px; }
-.fig :is(.tbl td, .note h4, .note p, .note .n, .card .bullets, .cards.framed .bullets, .card p, .sum p, .steps p, .steps .t) { font-size: 30px; }
+.fig :is(.tbl td, .note h3, .note p, .note .n, .card .bullets, .cards.framed .bullets, .card p, .sum p, .steps p, .steps .t) { font-size: 30px; }
 .fig.k-callout .callout p { font-size: 34px; }
 /* Table: one header style; cells wrap onto tidy lines and hang from the top, so a two-line cell never floats its row. */
 .fig .tbl td { line-height: 1.35; vertical-align: top; padding-top: 14px; padding-bottom: 14px; text-wrap: pretty; }

@@ -51,14 +51,18 @@ function placeLabels(box: HTMLElement, pts: MatrixPoint[], X: (v: number) => num
       [cx + r, cy - h * 1.5 - 4], [cx + r, cy + h / 2 + 4], [cx - r - w, cy - h * 1.5 - 4], [cx - r - w, cy + h / 2 + 4]];
     return at.map(([l, t]) => ({ l, r: l + w, t, b: t + h }));
   });
+  // A point label close to a quadrant name reads as one phrase with it ("Acme The gap"): a side within a label's
+  // height of a name costs more than any later side, but less than any overlap, so it never buys a collision.
+  const nameGap = Math.round(labelPx(box));
   const pad = (c: Rect): Rect => ({ l: c.l - 6, r: c.r + 6, t: c.t - 6, b: c.b + 6 });
   const cost = (i: number, k: number, pick: number[]) => {
     const c = cands[i][k], w = c.r - c.l, h = c.b - c.t;
     const out = (Math.max(0, plot.l - c.l) + Math.max(0, c.r - plot.r)) * h + (Math.max(0, plot.t - c.t) + Math.max(0, c.b - plot.b)) * w;
     const near = (o: Rect) => (hits(c, o, 6) ? overlap(pad(c), o) + 50 : 0);
+    const beside = (o: Rect) => (hits(c, o, nameGap) ? 20 : 0);
     const others = pick.reduce((sum, kj, j) => sum + (j !== i && kj >= 0 ? near(cands[j][kj]) : 0), 0);
     // A label over a dot hides the data: it costs four times a label over a name or another label.
-    return out * 20 + names.reduce((sum, o) => sum + near(o), 0) + 4 * dots.reduce((sum, o) => sum + near(o), 0) + others + k;
+    return out * 20 + names.reduce((sum, o) => sum + near(o) + beside(o), 0) + 4 * dots.reduce((sum, o) => sum + near(o), 0) + others + k;
   };
   // Greedy first (the focus label first, so it gets its best side), then a few rounds where each label moves to its
   // best side given all the others: a label boxed in by a neighbour can push it aside.
