@@ -1,7 +1,7 @@
 // src/app/edit/EditMenu.tsx
 /* The slide's own right-click menu (replacing the browser's): everything that can be done to what is under the pointer,
    from the same actions as the floating bar and the keys. Shift + right-click still opens the browser's (spellcheck). */
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { actionsFor, type Action, type Target } from '@/engine/slides/actions'
 import { settingsFor } from '@/engine/slides/settings'
 import { ContextMenu, ContextMenuCheckboxItem, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuShortcut, ContextMenuTrigger } from '@/app/components/ui/context-menu'
@@ -34,7 +34,15 @@ export interface MenuLook { content: string; item: string; separator: string; la
 
 export function EditMenu({ edit, surface, deckStyle, onChart, look, children }: { edit: SlideEdit; surface: Surface | null; deckStyle: Style; onChart: (which: number) => void; look?: MenuLook; children: ReactNode }) {
   const [target, setTarget] = useState<Target>({ kind: 'slide' }), [chartAt, setChartAt] = useState(0)
+  // What the right button went down on: a press can redraw the slide before the menu opens, and the menu is about what
+  // the maker pressed, not what is under the pointer after the redraw.
+  const pressed = useRef<{ t: Target; at: number } | null>(null)
   const half = edit.draft.halves?.[chartAt]
+  /** The target under an element, and the half it is in (a pair's left or right). */
+  const read = (el: EventTarget | null) => {
+    const node = el instanceof Element ? el : null, host = node?.closest<HTMLElement>('[data-chart], [data-grid]')
+    return { t: targetAt(node, edit.target), at: Number(host?.dataset.chart || host?.dataset.grid || 0) }
+  }
   const actions = actionsFor(target, edit.draft, deckStyle), settings = settingsFor(target, edit.draft, deckStyle)
   const field = target.kind === 'text'
   const rows = (items: Action[]) => items.map((a) => a.checked !== undefined
@@ -43,14 +51,13 @@ export function EditMenu({ edit, surface, deckStyle, onChart, look, children }: 
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild
+        onPointerDownCapture={(e) => { pressed.current = e.button === 2 ? read(e.target) : null }}
         onContextMenuCapture={(e) => {
           // Shift + right-click: the browser's own menu.
           if (e.shiftKey) { e.stopPropagation(); return }
-          const t = targetAt(e.target instanceof Element ? e.target : null, edit.target)
-          setTarget(t); edit.setTarget(t)
-          // The half under the pointer: a pair's left or right.
-          const host = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-chart], [data-grid]') : null
-          setChartAt(Number(host?.dataset.chart || host?.dataset.grid || 0))
+          const { t, at } = pressed.current ?? read(e.target)
+          pressed.current = null
+          setTarget(t); edit.setTarget(t); setChartAt(at)
         }}>
         <div className="absolute inset-0">{children}</div>
       </ContextMenuTrigger>
