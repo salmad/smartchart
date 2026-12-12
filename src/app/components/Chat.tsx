@@ -4,6 +4,7 @@ import type { TraceStep } from '@/engine/agent/agent'
 import type { Message } from '@/app/store'
 import { WORKING } from '@/app/turn'
 import { cn } from '@/app/lib/utils'
+import { plain } from '@/engine/slides/schema'
 import { config } from '@/app/config'
 import { phaseLinesOf } from '@/app/phase'
 import { FileChip } from './FileChip'
@@ -55,7 +56,8 @@ function Bubble({ m, onUndo, busy }: { m: Message; onUndo: Props['onUndo']; busy
   const working = m.kind === 'bot' && !m.text && m.sub === WORKING, trace = config.debug ? m.trace ?? [] : []
   return (
     <div className="grid gap-2 animate-in fade-in-0 slide-in-from-bottom-2 duration-300 ease-out-strong">
-      {m.text.split(/\n{2,}/).filter((p) => p.trim()).map((p, k) => <p key={k} className={cn('whitespace-pre-line', m.kind === 'error' ? 'text-bad' : 'text-ink')}>{p.trim()}</p>)}
+      {/* Occam's words only: slide markup a reply quotes shows as the words it marks (spec 005). */}
+      {replyText(m.text).split(/\n{2,}/).filter((p) => p.trim()).map((p, k) => <p key={k} className={cn('whitespace-pre-line', m.kind === 'error' ? 'text-bad' : 'text-ink')}>{p.trim()}</p>)}
       {m.sub && !(working && trace.length) && (working || config.debug || m.trace === undefined) && <p className="flex items-center gap-2 text-[13px] text-ink-2">{working && <Glint />}{working ? <Thinking lines={phaseLinesOf(m.trace)} /> : m.sub}</p>}
       {trace.length > 0 && <Trace trace={trace} pending={working} />}
       {/* As Cursor's checkpoints: the deck as it was before this request, one click away. Versions keeps the rest. */}
@@ -85,3 +87,6 @@ function Trace({ trace, pending }: { trace: TraceStep[]; pending: boolean }) {
     </ul>
   )
 }
+
+/** A reply as the maker reads it: highlight, colour, bold and link markup out, the words kept, line breaks kept. */
+export const replyText = (text: string): string => text.split('\n').map(plain).join('\n')
