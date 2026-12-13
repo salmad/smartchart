@@ -165,22 +165,23 @@ function placeTarget(box: HTMLElement, el: HTMLElement, W: number) {
 // Lines with dashed gridlines and big direct end labels instead of a legend.
 function lines(box: HTMLElement, chart: Chart, W: number, H: number, _markers: Marker[], { slots }: SeriesColours) {
   const spec = asBars(chart);
-  // The right gutter holds the end labels: as wide as the widest one, measured at this style's size.
-  box.innerHTML = spec.series.map((s) => `<div class="lbl end${spec.series.length >= 5 ? " compact" : ""}"><b>${fmt(s.format || spec.format, s.values.at(-1) ?? 0)}</b><span>${esc(s.name)}</span></div>`).join("");
-  const k = box.getBoundingClientRect().width / box.clientWidth || 1;
-  const widest = Math.max(0, ...[...box.querySelectorAll(".end")].map((el) => el.getBoundingClientRect().width / k));
-  const P = { t: 40, r: Math.max(200, Math.ceil(widest) + 44), b: labelPx(box) + 26 }, pw = W - P.r, ph = H - P.t - P.b, n = spec.categories.length;
   // The scale runs from zero, or from a round step below the lowest value when one is negative, to a round step above the highest.
   const vals = spec.series.flatMap((s) => s.values), max = Math.max(...vals), min = Math.min(0, ...vals);
-  // Tick labels sit on the side of their gridline away from zero, so the lowest one keeps a label's room under it.
-  const step = niceStep((max - min) / 3), top = Math.ceil(max / step) * step, bot = Math.floor(min / step) * step, under = bot < 0 ? labelPx(box) + 12 : 0;
-  const x = (i: number) => (i / (n - 1)) * pw, y = (v: number) => P.t + ph - under - ((v - bot) / (top - bot)) * (ph - under);
+  const step = niceStep((max - min) / 3), top = Math.ceil(max / step) * step, bot = Math.floor(min / step) * step;
+  const ticks: number[] = [];
+  for (let j = Math.round(bot / step); j <= Math.round(top / step); j++) if (j || bot < 0) ticks.push(j * step);
+  // Measured first, at this style's size: the right gutter holds the end labels, the left one the scale. Every line
+  // starts at the first category, so a scale drawn inside the plot would sit where the lines begin.
+  box.innerHTML = spec.series.map((s) => `<div class="lbl end${spec.series.length >= 5 ? " compact" : ""}"><b>${fmt(s.format || spec.format, s.values.at(-1) ?? 0)}</b><span>${esc(s.name)}</span></div>`).join("")
+    + ticks.map((v) => lbl("tick", 0, 0, "tc0", fmt(spec.format, v))).join("");
+  const k = box.getBoundingClientRect().width / box.clientWidth || 1, wide = (sel: string) => Math.max(0, ...[...box.querySelectorAll(sel)].map((el) => el.getBoundingClientRect().width / k));
+  const P = { t: 40, r: Math.max(200, Math.ceil(wide(".end")) + 44), b: labelPx(box) + 26, l: Math.ceil(wide(".tick")) + 20 }, pw = W - P.l - P.r, ph = H - P.t - P.b, n = spec.categories.length;
+  const x = (i: number) => P.l + (i / (n - 1)) * pw, y = (v: number) => P.t + ph - ((v - bot) / (top - bot)) * ph;
   let g = `<defs><linearGradient id="gA" x1="0" x2="0" y1="0" y2="1"><stop class="area-top" offset="0"/><stop class="area-bot" offset="1"/></linearGradient></defs>`, t = "";
-  // Zero inside the plot is the zero line: drawn stronger than the gridlines and labelled like them.
-  for (let j = Math.round(bot / step); j <= Math.round(top / step); j++) { const v = j * step;
-    if (v || bot < 0) t += v < 0 ? lbl("tick", 0, y(v) + 8, "tc0", fmt(spec.format, v)) : lbl("tick", 0, y(v) - 10, "tl", fmt(spec.format, v));
-    if (v) g += `<line class="gridline" x1="0" x2="${pw}" y1="${y(v)}" y2="${y(v)}"/>`; }
-  g += `<line class="base${bot < 0 ? " zero" : ""}" x1="0" x2="${pw}" y1="${y(0)}" y2="${y(0)}"/>`;
+  // Each value sits in the gutter, level with its gridline. Zero inside the plot is the zero line: drawn stronger than the gridlines and labelled like them.
+  ticks.forEach((v) => { t += lbl("tick", P.l - 20, y(v), "mr", fmt(spec.format, v));
+    if (v) g += `<line class="gridline" x1="${P.l}" x2="${P.l + pw}" y1="${y(v)}" y2="${y(v)}"/>`; });
+  g += `<line class="base${bot < 0 ? " zero" : ""}" x1="${P.l}" x2="${P.l + pw}" y1="${y(0)}" y2="${y(0)}"/>`;
   // The first and last categories align to the plot's edges, so the last never runs into the end labels.
   spec.categories.forEach((c, i) => { t += lbl("cat", x(i), P.t + ph + 16, i === 0 ? "tc0" : i === n - 1 ? "tr" : "tc", esc(c)); });
   // End labels: stacked apart when two series end at similar values (spec 4.2a).
@@ -193,7 +194,7 @@ function lines(box: HTMLElement, chart: Chart, W: number, H: number, _markers: M
   spec.series.forEach((s, si) => {
     const pts = s.values.map((v, i) => [x(i), y(v)]), d = pts.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join(""), slot = slots[si];
     // The fill is decoration: it never takes the pointer, so a click or right-click reaches the line under it.
-    if (s.area !== false && slot === "focus") g += `<path d="${d}L${pw},${y(0)}L0,${y(0)}Z" fill="url(#gA)" pointer-events="none"/>`;
+    if (s.area !== false && slot === "focus") g += `<path d="${d}L${P.l + pw},${y(0)}L${P.l},${y(0)}Z" fill="url(#gA)" pointer-events="none"/>`;
     g += `<path class="ln c-${slot} ${s.dashed ? "dashed" : ""}" data-series="${si}" d="${d}"/>`;
     const [lx, ly] = pts.at(-1) ?? [0, 0];
     g += `<circle class="pt solid c-${slot}" cx="${lx}" cy="${ly}" r="10"/>`;

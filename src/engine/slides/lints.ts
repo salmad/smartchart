@@ -164,6 +164,17 @@ function hostLabelLints(slide: HTMLElement, host: Element, width: number): strin
   host.querySelectorAll(".plot :is(.bar, .pt, .ln)").forEach((m) => { const r = box(m), c = cats.find((c) => r.l < c.r && c.l < r.r && r.b > c.t + 1);
     if (c) out.push(`chart: a ${m.matches(".bar") ? "bar" : m.matches(".pt") ? "point" : "line"} runs into the category labels (C1)`); });
   labels.forEach(({ el, r }) => { if (r.l < H.l - 2 || r.r > H.r + 2 || r.t < H.t - 2 || r.b > H.b + 2) out.push(`chart: label ${what(el)} runs outside the chart area (C1)`); });
+  // No line runs through a scale label: the value under it would be unreadable.
+  const ticks = labels.filter(({ el }) => el.matches(".tick"));
+  if (ticks.length) host.querySelectorAll<SVGGeometryElement>(".plot .ln").forEach((ln) => {
+    const m = ln.getScreenCTM();
+    if (!m) return;
+    for (let d = 0, L = ln.getTotalLength(); d <= L; d += 6) {
+      const p = ln.getPointAtLength(d).matrixTransform(m), x = (p.x - R.left) / k, y = (p.y - R.top) / k;
+      const hit = ticks.find(({ r }) => x > r.l && x < r.r && y > r.t && y < r.b);
+      if (hit) { out.push(`chart: a line runs through the scale label ${what(hit.el)} (C1)`); return; }
+    }
+  });
   for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
     const [a, b] = [labels[i].r, labels[j].r];
     if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) out.push(`chart: labels ${what(labels[i].el)} and ${what(labels[j].el)} overlap (C1)`);
